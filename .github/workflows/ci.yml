@@ -58,6 +58,9 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Dependency review (new vulnerable or copyleft dependencies)
         if: github.event_name == 'pull_request'
+        # Needs "Dependency graph" on in the repository's security settings. Until then it reports
+        # "not supported" without failing the build; remove continue-on-error once it is on.
+        continue-on-error: true
         uses: actions/dependency-review-action@v4
         with:
           fail-on-severity: high
@@ -106,7 +109,9 @@ jobs:
         with:
           target: http://localhost:3000/docs-json
           format: openapi
-          fail_action: false
+          rules_file_name: .zap/rules.tsv
+          # Fails on new FAIL-level alerts; reviewed false positives are ignored in the rules file.
+          fail_action: true
           allow_issue_writing: false
           cmd_options: -a
       - if: always()

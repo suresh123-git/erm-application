@@ -1,0 +1,3 @@
+# ZAP API scan rule overrides (rule id, action, note). Reviewed 21 Dec 2026.
+100001	IGNORE	(Unexpected Content-Type: 404s for probed paths answer application/problem+json, by design, RFC 9457)
+110009	IGNORE	(Full Path Disclosure: false positive on the RFC 9457 "instance" field, which is the request URL path, not a file path)
