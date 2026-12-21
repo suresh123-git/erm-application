@@ -18,8 +18,12 @@ export class ZodPipe<T extends z.ZodType> implements PipeTransform<unknown, z.in
 }
 
 /** Documents a zod body schema in OpenAPI. */
+/**
+ * Request bodies are documented in input mode: a field with a default is optional for the client,
+ * and a body that may be omitted entirely is marked not required.
+ */
 export const ApiZodBody = (schema: z.ZodType) =>
-  ApiBody({ schema: z.toJSONSchema(schema, { target: 'openapi-3.0' }) as object });
+  ApiBody({ schema: z.toJSONSchema(schema, { target: 'openapi-3.0', io: 'input' }) as object, required: !schema.safeParse(undefined).success });
 
 export const uuidParam = z.string().uuid();
 export const ApiCursorQuery = () => (target: object, key: string | symbol, desc: PropertyDescriptor) => {

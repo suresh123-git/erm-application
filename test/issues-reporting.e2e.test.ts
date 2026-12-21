@@ -148,7 +148,8 @@ describe('board packs', () => {
     await t.http.post('/v1/board-packs').set(w.ten.auth(w.owner.token)).send({ period: '2026-Q4' }).expect(403);
     const c = await t.http.post('/v1/board-packs').set(w.ten.auth(w.manager.token)).send({ period: '2026-Q4' }).expect(201);
     pack = c.body;
-    expect(c.body).toMatchObject({ status: 'draft', period: '2026-Q4', data: { from: '2026-10-01', to: '2026-12-31' } });
+    // Indian tenants use an April fiscal year: Q4 of FY 2026-27 is January to March 2027.
+    expect(c.body).toMatchObject({ status: 'draft', period: '2026-Q4', data: { from: '2027-01-01', to: '2027-03-31' } });
     expect(c.body.data.risks.top[0]).toMatchObject({ riskNo: risk.riskNo });
     expect(c.body.contentSha256).toMatch(/^[0-9a-f]{64}$/);
 

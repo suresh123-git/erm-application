@@ -271,8 +271,7 @@
                   "email",
                   "name",
                   "orgUnitId"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -355,8 +354,7 @@
                       "inactive"
                     ]
                   }
-                },
-                "additionalProperties": false
+                }
               }
             }
           }
@@ -434,17 +432,14 @@
                       "required": [
                         "object",
                         "activity"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   }
                 },
                 "required": [
                   "code",
-                  "name",
-                  "permissions"
-                ],
-                "additionalProperties": false
+                  "name"
+                ]
               }
             }
           }
@@ -554,12 +549,10 @@
                       "required": [
                         "object",
                         "activity"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   }
-                },
-                "additionalProperties": false
+                }
               }
             }
           }
@@ -680,10 +673,8 @@
                 "required": [
                   "userId",
                   "roleId",
-                  "scopeOrgId",
-                  "includeChildren"
-                ],
-                "additionalProperties": false
+                  "scopeOrgId"
+                ]
               }
             }
           }
@@ -795,8 +786,7 @@
                   "code",
                   "name",
                   "type"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -890,8 +880,7 @@
                       ]
                     }
                   }
-                },
-                "additionalProperties": false
+                }
               }
             }
           }
@@ -945,6 +934,16 @@
                     "type": "string",
                     "pattern": "^[a-z]{2}$"
                   },
+                  "timeZone": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "fiscalYearStartMonth": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 12
+                  },
                   "admin": {
                     "type": "object",
                     "properties": {
@@ -968,17 +967,14 @@
                       "idpSubject",
                       "email",
                       "name"
-                    ],
-                    "additionalProperties": false
+                    ]
                   }
                 },
                 "required": [
                   "code",
                   "name",
-                  "region",
                   "admin"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -1045,6 +1041,300 @@
         ]
       }
     },
+    "/v1/platform/tenants/{id}/status": {
+      "post": {
+        "operationId": "TenantController_status",
+        "parameters": [
+          {
+            "name": "x-platform-key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "active",
+                      "suspended",
+                      "closed"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 5,
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "status",
+                  "reason"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Platform"
+        ]
+      }
+    },
+    "/v1/platform/tenants/{id}/limits": {
+      "patch": {
+        "operationId": "TenantController_limits",
+        "parameters": [
+          {
+            "name": "x-platform-key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "requestsPerMinute": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "exclusiveMinimum": true,
+                    "maximum": 9007199254740991
+                  },
+                  "userRequestsPerMinute": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "exclusiveMinimum": true,
+                    "maximum": 9007199254740991
+                  },
+                  "storageBytes": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "exclusiveMinimum": true,
+                    "maximum": 9007199254740991
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Platform"
+        ]
+      }
+    },
+    "/v1/platform/tenants/{id}/purge": {
+      "post": {
+        "operationId": "TenantController_purge",
+        "parameters": [
+          {
+            "name": "x-platform-key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "confirmCode": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 40
+                  }
+                },
+                "required": [
+                  "confirmCode"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Platform"
+        ]
+      }
+    },
+    "/v1/tenant/settings": {
+      "get": {
+        "operationId": "TenantSelfController_settings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Tenant"
+        ]
+      },
+      "patch": {
+        "operationId": "TenantSelfController_update",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "timeZone": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "fiscalYearStartMonth": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 12
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Tenant"
+        ]
+      }
+    },
+    "/v1/tenant/exports": {
+      "get": {
+        "operationId": "TenantSelfController_exports",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Tenant"
+        ]
+      },
+      "post": {
+        "operationId": "TenantSelfController_createExport",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Tenant"
+        ]
+      }
+    },
+    "/v1/tenant/exports/{id}/download": {
+      "get": {
+        "operationId": "TenantSelfController_download",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Tenant"
+        ]
+      }
+    },
     "/v1/config/number-ranges": {
       "get": {
         "operationId": "CustomizingController_listRanges",
@@ -1102,10 +1392,8 @@
                   }
                 },
                 "required": [
-                  "prefix",
-                  "padding"
-                ],
-                "additionalProperties": false
+                  "prefix"
+                ]
               }
             }
           }
@@ -1195,11 +1483,8 @@
                   "objectType",
                   "key",
                   "label",
-                  "dataType",
-                  "required",
-                  "options"
-                ],
-                "additionalProperties": false
+                  "dataType"
+                ]
               }
             }
           }
@@ -1259,8 +1544,7 @@
                   "active": {
                     "type": "boolean"
                   }
-                },
-                "additionalProperties": false
+                }
               }
             }
           }
@@ -1370,6 +1654,341 @@
         ]
       }
     },
+    "/v1/notifications/read-all": {
+      "post": {
+        "operationId": "NotificationController_readAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
+    "/v1/notification-templates": {
+      "get": {
+        "operationId": "NotificationController_templates",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
+    "/v1/me/notification-preferences": {
+      "get": {
+        "operationId": "NotificationController_prefs",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Notifications"
+        ]
+      },
+      "put": {
+        "operationId": "NotificationController_setPrefs",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "preferences": {
+                    "maxItems": 100,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "templateCode": {
+                          "type": "string",
+                          "maxLength": 80,
+                          "pattern": "^(\\*|[a-z_]+\\.\\*|[a-z_]+\\.[a-z_]+)$"
+                        },
+                        "email": {
+                          "type": "string",
+                          "enum": [
+                            "immediate",
+                            "digest",
+                            "off"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "templateCode",
+                        "email"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "preferences"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
+    "/v1/chat-channels": {
+      "get": {
+        "operationId": "NotificationController_channels",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Notifications"
+        ]
+      },
+      "post": {
+        "operationId": "NotificationController_createChannel",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "teams",
+                      "slack"
+                    ]
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 100
+                  },
+                  "url": {
+                    "type": "string",
+                    "maxLength": 2000,
+                    "format": "uri"
+                  },
+                  "templates": {
+                    "minItems": 1,
+                    "maxItems": 50,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 80,
+                      "pattern": "^(\\*|[a-z_]+\\.\\*|[a-z_]+\\.[a-z_]+)$"
+                    }
+                  }
+                },
+                "required": [
+                  "kind",
+                  "name",
+                  "url",
+                  "templates"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
+    "/v1/chat-channels/{id}": {
+      "delete": {
+        "operationId": "NotificationController_removeChannel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
+    "/v1/delegations": {
+      "post": {
+        "operationId": "WorkflowController_delegate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "delegatorId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "delegateId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "roleId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "validFrom": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                  },
+                  "validTo": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "delegateId",
+                  "validTo",
+                  "reason"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Workflow"
+        ]
+      },
+      "get": {
+        "operationId": "WorkflowController_delegationsMine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Workflow"
+        ]
+      }
+    },
+    "/v1/delegations/{id}": {
+      "delete": {
+        "operationId": "WorkflowController_revoke",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Workflow"
+        ]
+      }
+    },
     "/v1/inbox": {
       "get": {
         "operationId": "WorkflowController_inbox",
@@ -1423,8 +2042,7 @@
                 },
                 "required": [
                   "decision"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -1503,8 +2121,7 @@
                 },
                 "required": [
                   "action"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -1575,10 +2192,8 @@
                 },
                 "required": [
                   "code",
-                  "name",
-                  "parentId"
-                ],
-                "additionalProperties": false
+                  "name"
+                ]
               }
             }
           }
@@ -1631,8 +2246,7 @@
                   "active": {
                     "type": "boolean"
                   }
-                },
-                "additionalProperties": false
+                }
               }
             }
           }
@@ -1693,8 +2307,7 @@
                 "required": [
                   "code",
                   "name"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -1747,10 +2360,8 @@
                 },
                 "required": [
                   "code",
-                  "name",
-                  "unit"
-                ],
-                "additionalProperties": false
+                  "name"
+                ]
               }
             }
           }
@@ -1871,11 +2482,8 @@
                 "required": [
                   "code",
                   "name",
-                  "orgUnitId",
-                  "parentId",
-                  "ownerId"
-                ],
-                "additionalProperties": false
+                  "orgUnitId"
+                ]
               }
             }
           }
@@ -1946,8 +2554,7 @@
                       "retired"
                     ]
                   }
-                },
-                "additionalProperties": false
+                }
               }
             }
           }
@@ -2045,10 +2652,8 @@
                         }
                       },
                       "required": [
-                        "driverCategoryId",
                         "description"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   },
                   "impacts": {
@@ -2072,10 +2677,8 @@
                         }
                       },
                       "required": [
-                        "impactCategoryId",
                         "description"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   },
                   "objectiveIds": {
@@ -2098,13 +2701,8 @@
                   "title",
                   "orgUnitId",
                   "categoryId",
-                  "ownerId",
-                  "drivers",
-                  "impacts",
-                  "objectiveIds",
-                  "ext"
-                ],
-                "additionalProperties": false
+                  "ownerId"
+                ]
               }
             }
           }
@@ -2186,15 +2784,13 @@
                         "format": "uuid",
                         "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                       }
-                    },
-                    "additionalProperties": false
+                    }
                   }
                 },
                 "required": [
                   "ids",
                   "changes"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -2305,10 +2901,8 @@
                         }
                       },
                       "required": [
-                        "driverCategoryId",
                         "description"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   },
                   "impacts": {
@@ -2331,10 +2925,8 @@
                         }
                       },
                       "required": [
-                        "impactCategoryId",
                         "description"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   },
                   "objectiveIds": {
@@ -2350,8 +2942,7 @@
                     "type": "object",
                     "additionalProperties": {}
                   }
-                },
-                "additionalProperties": false
+                }
               }
             }
           }
@@ -2455,8 +3046,7 @@
                 },
                 "required": [
                   "reason"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -2514,8 +3104,7 @@
                 "required": [
                   "decision",
                   "rationale"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -2610,8 +3199,7 @@
                       },
                       "required": [
                         "level"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   },
                   "overrideBand": {
@@ -2642,10 +3230,8 @@
                   }
                 },
                 "required": [
-                  "kind",
-                  "ratings"
-                ],
-                "additionalProperties": false
+                  "kind"
+                ]
               }
             }
           }
@@ -2712,10 +3298,8 @@
                 "required": [
                   "title",
                   "ownerId",
-                  "dueDate",
-                  "evidenceRequired"
-                ],
-                "additionalProperties": false
+                  "dueDate"
+                ]
               }
             }
           }
@@ -2779,10 +3363,8 @@
                 },
                 "required": [
                   "name",
-                  "query",
-                  "shared"
-                ],
-                "additionalProperties": false
+                  "query"
+                ]
               }
             }
           }
@@ -2900,11 +3482,8 @@
                 "required": [
                   "code",
                   "title",
-                  "categoryId",
-                  "defaultDrivers",
-                  "defaultImpacts"
-                ],
-                "additionalProperties": false
+                  "categoryId"
+                ]
               }
             }
           }
@@ -2965,15 +3544,13 @@
                       "required": [
                         "orgUnitId",
                         "ownerId"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   }
                 },
                 "required": [
                   "targets"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -3078,8 +3655,7 @@
                       },
                       "required": [
                         "level"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   },
                   "overrideBand": {
@@ -3108,8 +3684,7 @@
                     "type": "string",
                     "maxLength": 4000
                   }
-                },
-                "additionalProperties": false
+                }
               }
             }
           }
@@ -3200,8 +3775,7 @@
                   "code",
                   "name",
                   "definition"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -3264,8 +3838,7 @@
                 "required": [
                   "definition",
                   "ratings"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -3337,8 +3910,7 @@
                     "maxLength": 200
                   },
                   "definition": {}
-                },
-                "additionalProperties": false
+                }
               }
             }
           }
@@ -3361,6 +3933,52 @@
     "/v1/scoring-profiles/{id}/activate": {
       "post": {
         "operationId": "RiskController_activate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "default": {},
+                "type": "object",
+                "properties": {
+                  "effectiveFrom": {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Risks"
+        ]
+      }
+    },
+    "/v1/scoring-profiles/{id}/cancel-schedule": {
+      "post": {
+        "operationId": "RiskController_cancelSchedule",
         "parameters": [
           {
             "name": "id",
@@ -3428,12 +4046,9 @@
                 },
                 "required": [
                   "name",
-                  "kind",
                   "scopeOrgId",
-                  "includeChildren",
                   "dueDate"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -3568,15 +4183,35 @@
                     "type": "string",
                     "format": "date",
                     "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
+                  "kriLimits": {
+                    "default": [],
+                    "maxItems": 50,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "indicatorId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "limit": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "indicatorId",
+                        "limit"
+                      ]
+                    }
                   }
                 },
                 "required": [
                   "orgUnitId",
-                  "categoryId",
                   "statement",
                   "toleranceScore"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -3778,8 +4413,7 @@
                     "type": "string",
                     "maxLength": 4000
                   }
-                },
-                "additionalProperties": false
+                }
               }
             }
           }
@@ -3914,17 +4548,14 @@
                   "code",
                   "kind",
                   "name",
-                  "riskId",
                   "orgUnitId",
                   "unit",
                   "frequency",
                   "direction",
                   "amber",
                   "red",
-                  "ownerId",
-                  "source"
-                ],
-                "additionalProperties": false
+                  "ownerId"
+                ]
               }
             }
           }
@@ -3980,15 +4611,13 @@
                         "periodEnd",
                         "value",
                         "code"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   }
                 },
                 "required": [
                   "values"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -4108,8 +4737,7 @@
                   "active": {
                     "type": "boolean"
                   }
-                },
-                "additionalProperties": false
+                }
               }
             }
           }
@@ -4161,8 +4789,7 @@
                 "required": [
                   "periodEnd",
                   "value"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -4306,8 +4933,7 @@
                   "severity",
                   "orgUnitId",
                   "ownerId"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -4427,8 +5053,7 @@
                       "in_progress"
                     ]
                   }
-                },
-                "additionalProperties": false
+                }
               }
             }
           }
@@ -4495,10 +5120,8 @@
                 "required": [
                   "title",
                   "ownerId",
-                  "dueDate",
-                  "evidenceRequired"
-                ],
-                "additionalProperties": false
+                  "dueDate"
+                ]
               }
             }
           }
@@ -4546,8 +5169,7 @@
                 },
                 "required": [
                   "note"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -4603,8 +5225,7 @@
                 "required": [
                   "decision",
                   "note"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -4658,8 +5279,7 @@
                 "required": [
                   "newDue",
                   "reason"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -4721,8 +5341,7 @@
                 },
                 "required": [
                   "decision"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -5010,8 +5629,7 @@
                 "required": [
                   "hold",
                   "reason"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -5128,8 +5746,7 @@
                   "title",
                   "assigneeId",
                   "dueDate"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -5181,8 +5798,7 @@
                 },
                 "required": [
                   "documentId"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -5236,8 +5852,7 @@
                 },
                 "required": [
                   "decision"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -5347,12 +5962,9 @@
                   "type",
                   "nature",
                   "frequency",
-                  "keyControl",
                   "ownerId",
-                  "orgUnitId",
-                  "ext"
-                ],
-                "additionalProperties": false
+                  "orgUnitId"
+                ]
               }
             }
           }
@@ -5399,10 +6011,8 @@
                 },
                 "required": [
                   "period",
-                  "scopeOrgId",
-                  "includeChildren"
-                ],
-                "additionalProperties": false
+                  "scopeOrgId"
+                ]
               }
             }
           }
@@ -5524,8 +6134,7 @@
                     "type": "object",
                     "additionalProperties": {}
                   }
-                },
-                "additionalProperties": false
+                }
               }
             }
           }
@@ -5584,8 +6193,7 @@
                 "required": [
                   "period",
                   "result"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -5645,11 +6253,7 @@
                     "type": "string",
                     "maxLength": 4000
                   }
-                },
-                "required": [
-                  "coverage"
-                ],
-                "additionalProperties": false
+                }
               }
             }
           }
@@ -5745,11 +6349,7 @@
                     "type": "string",
                     "maxLength": 4000
                   }
-                },
-                "required": [
-                  "designRating"
-                ],
-                "additionalProperties": false
+                }
               }
             }
           }
@@ -5926,10 +6526,8 @@
                   "controlId",
                   "period",
                   "testerId",
-                  "dueDate",
-                  "method"
-                ],
-                "additionalProperties": false
+                  "dueDate"
+                ]
               }
             }
           }
@@ -5991,12 +6589,9 @@
                 "required": [
                   "period",
                   "scopeOrgId",
-                  "includeChildren",
-                  "keyOnly",
                   "testerId",
                   "dueDate"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -6107,8 +6702,7 @@
                       },
                       "required": [
                         "description"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   },
                   "samples": {
@@ -6137,16 +6731,14 @@
                       "required": [
                         "reference",
                         "result"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   },
                   "conclusion": {
                     "type": "string",
                     "maxLength": 8000
                   }
-                },
-                "additionalProperties": false
+                }
               }
             }
           }
@@ -6228,8 +6820,7 @@
                 },
                 "required": [
                   "decision"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -6331,8 +6922,7 @@
                   "orgUnitId",
                   "applicable",
                   "rationale"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -6434,11 +7024,8 @@
                   }
                 },
                 "required": [
-                  "title",
-                  "cyber",
-                  "personalDataInvolved"
-                ],
-                "additionalProperties": false
+                  "title"
+                ]
               }
             }
           }
@@ -6551,8 +7138,7 @@
                       "pattern": "^[a-z_]{2,40}$"
                     }
                   }
-                },
-                "additionalProperties": false
+                }
               }
             }
           }
@@ -6663,8 +7249,7 @@
                       "external"
                     ]
                   }
-                },
-                "additionalProperties": false
+                }
               }
             }
           }
@@ -6729,8 +7314,7 @@
                   "linkedType",
                   "linkedId",
                   "role"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -6809,8 +7393,7 @@
                   "amount",
                   "currency",
                   "bookedOn"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -6874,8 +7457,7 @@
                   "title",
                   "severity",
                   "ownerId"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -6956,8 +7538,7 @@
                 },
                 "required": [
                   "submissionRef"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -7005,8 +7586,7 @@
                 },
                 "required": [
                   "reason"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -7202,6 +7782,14 @@
                       "monthly"
                     ]
                   },
+                  "format": {
+                    "default": "xlsx",
+                    "type": "string",
+                    "enum": [
+                      "xlsx",
+                      "pdf"
+                    ]
+                  },
                   "recipients": {
                     "minItems": 1,
                     "maxItems": 50,
@@ -7217,8 +7805,7 @@
                   "exportType",
                   "frequency",
                   "recipients"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -7301,8 +7888,7 @@
                 },
                 "required": [
                   "period"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -7398,8 +7984,7 @@
                     "type": "string",
                     "maxLength": 8000
                   }
-                },
-                "additionalProperties": false
+                }
               }
             }
           }
@@ -7590,8 +8175,7 @@
                 "required": [
                   "url",
                   "eventTypes"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -7651,8 +8235,7 @@
                     "type": "string",
                     "maxLength": 500
                   }
-                },
-                "additionalProperties": false
+                }
               }
             }
           }
@@ -7860,11 +8443,8 @@
                     "required": [
                       "baseUrl",
                       "email",
-                      "projectKey",
-                      "issueType",
-                      "minSeverity"
-                    ],
-                    "additionalProperties": false
+                      "projectKey"
+                    ]
                   },
                   "apiToken": {
                     "type": "string",
@@ -7877,8 +8457,7 @@
                   "name",
                   "settings",
                   "apiToken"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -7924,8 +8503,7 @@
                 },
                 "required": [
                   "active"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -8021,10 +8599,8 @@
                         "idpSubject",
                         "email",
                         "name",
-                        "orgUnitCode",
-                        "active"
-                      ],
-                      "additionalProperties": false
+                        "orgUnitCode"
+                      ]
                     }
                   },
                   "fullSync": {
@@ -8037,11 +8613,8 @@
                   }
                 },
                 "required": [
-                  "users",
-                  "fullSync",
-                  "dryRun"
-                ],
-                "additionalProperties": false
+                  "users"
+                ]
               }
             }
           }
@@ -8132,8 +8705,7 @@
                   "name",
                   "target",
                   "mapping"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -8259,8 +8831,7 @@
                   "target",
                   "fileName",
                   "rows"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -8332,11 +8903,7 @@
                     "default": false,
                     "type": "boolean"
                   }
-                },
-                "required": [
-                  "includeDuplicates"
-                ],
-                "additionalProperties": false
+                }
               }
             }
           }
@@ -8381,6 +8948,171 @@
         ],
         "tags": [
           "Imports"
+        ]
+      }
+    },
+    "/v1/me/work": {
+      "get": {
+        "operationId": "WorkController_mine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/v1/users/{id}/work": {
+      "get": {
+        "operationId": "WorkController_work",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/v1/users/{id}/handover": {
+      "post": {
+        "operationId": "WorkController_handover",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "toUserId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "types": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "RISK",
+                        "CONTROL",
+                        "ACTION_PLAN",
+                        "ISSUE",
+                        "INDICATOR",
+                        "OBJECTIVE",
+                        "INCIDENT",
+                        "CONTROL_TEST",
+                        "RISK_ASSESSMENT",
+                        "EVIDENCE_REQUEST"
+                      ]
+                    }
+                  },
+                  "dryRun": {
+                    "default": true,
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "toUserId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/v1/admin/orphaned-work": {
+      "get": {
+        "operationId": "WorkController_orphaned",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/v1/users/{id}/erase": {
+      "post": {
+        "operationId": "WorkController_erase",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Users"
         ]
       }
     }

@@ -27,6 +27,8 @@ const campaignCreate = z.object({
 });
 const seriesQuery = z.object({ from: z.iso.date().optional(), to: z.iso.date().optional() });
 
+const activateInput = z.object({ effectiveFrom: z.iso.date().optional() }).default({});
+
 @ApiTags('Risks')
 @ApiBearerAuth()
 @Controller()
@@ -241,8 +243,16 @@ export class RiskController {
   @Post('scoring-profiles/:id/activate')
   @HttpCode(200)
   @RequirePermission('CONFIG', 'CHANGE')
-  activate(@CurrentUser() u: string, @Param('id', new ZodPipe(uuidParam)) id: string) {
-    return this.db.tx((q) => this.assessments.activateProfile(q, u, id));
+  @ApiZodBody(activateInput)
+  activate(@CurrentUser() u: string, @Param('id', new ZodPipe(uuidParam)) id: string, @Body(new ZodPipe(activateInput)) body: z.infer<typeof activateInput>) {
+    return this.db.tx((q) => this.assessments.activateProfile(q, u, id, body.effectiveFrom));
+  }
+
+  @Post('scoring-profiles/:id/cancel-schedule')
+  @HttpCode(200)
+  @RequirePermission('CONFIG', 'CHANGE')
+  cancelSchedule(@Param('id', new ZodPipe(uuidParam)) id: string) {
+    return this.db.tx((q) => this.assessments.cancelScheduledProfile(q, id));
   }
 
   // ----- campaigns -----
@@ -267,21 +277,21 @@ export class RiskController {
   // ----- appetite -----
   @Get('appetite')
   @RequirePermission('APPETITE', 'DISPLAY', 'any')
-  appetiteList() {
-    return this.db.tx((q) => this.appetite.list(q));
+  appetiteList(@CurrentUser() u: string) {
+    return this.db.tx((q) => this.appetite.list(q, u));
   }
 
   @Get('appetite/status')
   @RequirePermission('APPETITE', 'DISPLAY', 'any')
-  appetiteStatus() {
-    return this.db.tx((q) => this.appetite.status(q));
+  appetiteStatus(@CurrentUser() u: string) {
+    return this.db.tx((q) => this.appetite.status(q, u));
   }
 
   @Get('appetite/breaches')
   @ApiQuery({ name: 'status', required: false, enum: ['open', 'resolved'] })
   @RequirePermission('APPETITE', 'DISPLAY', 'any')
-  breaches(@Query('status', new ZodPipe(z.enum(['open', 'resolved']).default('open'))) status: 'open' | 'resolved') {
-    return this.db.tx((q) => this.appetite.breaches(q, status));
+  breaches(@CurrentUser() u: string, @Query('status', new ZodPipe(z.enum(['open', 'resolved']).default('open'))) status: 'open' | 'resolved') {
+    return this.db.tx((q) => this.appetite.breaches(q, u, status));
   }
 
   @Post('appetite')

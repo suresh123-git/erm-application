@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { CanActivate, ExecutionContext, HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
@@ -20,6 +21,8 @@ const unauthorized = (detail: string) => new ApiError(HttpStatus.UNAUTHORIZED, '
 export class AuthGuard implements CanActivate {
   private readonly log = new Logger(AuthGuard.name);
   private readonly tenantCache = new Map<string, { active: boolean; at: number }>();
+  /** Tokens this server has already recorded, so a sign-in is logged once, not on every request. */
+  private readonly seenTokens = new Set<string>();
 
   constructor(
     private readonly reflector: Reflector,
@@ -52,7 +55,23 @@ export class AuthGuard implements CanActivate {
       q.one<{ id: string; status: string }>('SELECT id, status FROM app_user WHERE idp_subject = $1', [subject]),
     );
     if (!user) throw forbidden('No user is provisioned for this identity in the tenant');
-    if (user.status !== 'active') throw forbidden('This user is inactive');
+    const tokenHash = createHash('sha256').update(match[1]!).digest('hex');
+    if (user.status !== 'active') {
+      if (this.remember(`x:${tokenHash}`)) await this.db.txAs(tenantId, user.id, (q) => this.events.record(q, 'auth.refused_inactive', { userId: user.id }));
+      throw forbidden('This user is inactive');
+    }
+    // First use of a token = a sign-in (AUD-04). Recorded once across servers via user_session.
+    if (this.remember(tokenHash)) {
+      await this.db.txAs(tenantId, user.id, async (q) => {
+        const fresh = await q.one(
+          'INSERT INTO user_session (tenant_id, user_id, token_hash, ip, user_agent) VALUES ($1, $2, $3, $4, $5) ON CONFLICT DO NOTHING RETURNING 1',
+          [tenantId, user.id, tokenHash, req.ip ?? null, (req.headers['user-agent'] ?? '').slice(0, 300)],
+        );
+        if (!fresh) return;
+        await q.query('UPDATE app_user SET last_sign_in_at = now() WHERE id = $1', [user.id]);
+        await this.events.record(q, 'auth.sign_in', { userId: user.id });
+      });
+    }
 
     const ctx = Context.get();
     if (!ctx) throw new Error('request context missing');
@@ -68,6 +87,14 @@ export class AuthGuard implements CanActivate {
       });
       if (!ok) throw forbidden(`Missing permission ${need.object}/${need.activity}`);
     }
+    return true;
+  }
+
+  /** True the first time this server sees a key; bounded memory. */
+  private remember(key: string): boolean {
+    if (this.seenTokens.has(key)) return false;
+    if (this.seenTokens.size > 50_000) this.seenTokens.clear();
+    this.seenTokens.add(key);
     return true;
   }
 

@@ -18,7 +18,18 @@ export type SecurityEventType =
   | 'evidence.legal_hold_lifted'
   | 'regulatory.clock_overdue'
   | 'report.exported'
-  | 'board_pack.released';
+  | 'board_pack.released'
+  | 'auth.sign_in'
+  | 'auth.refused_inactive'
+  | 'tenant.exported'
+  | 'tenant.export_downloaded'
+  | 'tenant.status_changed'
+  | 'tenant.limits_changed'
+  | 'tenant.settings_changed'
+  | 'user.handover'
+  | 'user.erased'
+  | 'delegation.created'
+  | 'delegation.revoked';
 
 @Injectable()
 export class SecurityEventService {

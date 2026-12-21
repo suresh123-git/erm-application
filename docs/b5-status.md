@@ -38,6 +38,21 @@ Updated 21 Dec 2026.
 | PRD-07 Operations runbook: SLOs, alerts, dashboards | Done | docs/runbooks/operations.md. Left: load into your Prometheus and alerting stack once it is chosen |
 | PRD-08 Multi-server and failure tests | Done | `test/production-safety.e2e.test.ts`: two servers on one database, lock contention, runaway query, deadlock retry, pool exhaustion, limits, quota, metrics |
 
+## Backend completion, 21 Dec 2026 (open Phase 1 items that needed nothing external)
+
+| Task | Status | What exists / what is left |
+|---|---|---|
+| WFL-04 Delegation and out-of-office | Done | ADR-035 |
+| WFL-05 Notifications: email, in-app, Teams/Slack, digests | Done | SMTP adapter tested against a live SMTP conversation; Teams and Slack channels; daily digest; preferences (ADR-034) |
+| APP-02 Tolerance bound to scores and KRIs | Done | KRI limits inside appetite statements (ADR-039) |
+| CFG-01 Versioned, effective-dated customizing | Done | Scoring profiles can be scheduled for a future date; switch at local midnight. Custom fields were already versioned |
+| AUD-04 Security event log | Done | Sign-ins and refused sign-ins added; exports were already logged |
+| RPT-04 Scheduled PDF and XLSX exports | Done | PDF schedules; ready notices go out by email or digest |
+| Leaver handover (gap audit) | Done | ADR-036 |
+| Tenant time zone and fiscal year (gap audit) | Done | ADR-037 |
+| Tenant suspension, offboarding export, purge, DPDP erasure (gap audit) | Done | ADR-036, ADR-038 |
+| Route × role permission matrix (gap audit) | Done | ADR-040; found and fixed one over-broad list |
+
 ## Also changed by B5
 - **Appetite:** approving a statement now checks risks that already have scores, not only the next assessment.
 - **Performance:**

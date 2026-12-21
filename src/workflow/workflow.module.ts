@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Module, Param, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Module, Param, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import { ApiZodBody, uuidParam, ZodPipe } from '../common/zod.js';
@@ -9,6 +9,7 @@ import { NotificationsModule } from '../notifications/notifications.js';
 import { DECISIONS } from './definition.js';
 import { WorkflowRegistry } from './registry.js';
 import { WorkflowService } from './workflow.service.js';
+import { delegationCreate, DelegationService } from './delegation.service.js';
 
 const decisionSchema = z.object({ decision: z.enum(DECISIONS), comment: z.string().trim().max(2000).optional() });
 const actionSchema = z.object({ action: z.string().regex(/^[a-z][a-z_]{1,39}$/), comment: z.string().trim().max(2000).optional() });
@@ -20,7 +21,25 @@ export class WorkflowController {
   constructor(
     private readonly db: Db,
     private readonly wf: WorkflowService,
+    private readonly delegations: DelegationService,
   ) {}
+
+  /** Out-of-office: let someone decide your approvals for a while. Admins can set it for others. */
+  @Post('delegations')
+  @ApiZodBody(delegationCreate)
+  delegate(@CurrentUser() actor: string, @Body(new ZodPipe(delegationCreate)) body: z.infer<typeof delegationCreate>) {
+    return this.db.tx((q) => this.delegations.create(q, actor, body));
+  }
+
+  @Get('delegations')
+  delegationsMine(@CurrentUser() actor: string) {
+    return this.db.tx((q) => this.delegations.mine(q, actor));
+  }
+
+  @Delete('delegations/:id')
+  revoke(@CurrentUser() actor: string, @Param('id', new ZodPipe(uuidParam)) id: string) {
+    return this.db.tx((q) => this.delegations.revoke(q, actor, id));
+  }
 
   @Get('inbox')
   inbox(@CurrentUser() userId: string) {
@@ -51,7 +70,7 @@ export class WorkflowController {
 @Module({
   imports: [IamModule, NotificationsModule],
   controllers: [WorkflowController],
-  providers: [WorkflowRegistry, WorkflowService],
-  exports: [WorkflowRegistry, WorkflowService],
+  providers: [WorkflowRegistry, WorkflowService, DelegationService],
+  exports: [WorkflowRegistry, WorkflowService, DelegationService],
 })
 export class WorkflowModule {}

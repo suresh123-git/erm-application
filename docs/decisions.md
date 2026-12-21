@@ -279,3 +279,58 @@ Short architecture decision records. Newest last.
 - `/metrics` (bearer token, required in production) exposes request latency by route template, in-flight requests, pool connections, job outcomes and last success, outbox and webhook backlog, rate-limit refusals, database retries, and Node runtime metrics. Labels never contain tenant or user ids.
 - Tracing loads before the app (`node --import ./dist/tracing.js`) and stays off unless an OTLP endpoint is configured. It covers HTTP, Express and pg; SQL spans carry no parameter values.
 - Each response carries `trace-id`. The access log line carries `requestId`, `traceId` and `tenantId`.
+
+## ADR-034 Notification delivery: queued in the transaction, sent by a dispatcher
+**Decision:**
+- `notify()` writes the in-app notification and queues email and team-channel deliveries in the same transaction, so nothing is sent for a change that rolled back.
+- Urgent templates (approvals, incidents, regulator deadlines, appetite breaches, failed controls) are emailed at once. The rest go into one daily digest at `DIGEST_LOCAL_HOUR` in the tenant's time zone, listing only items still unread.
+- Users choose `immediate`, `digest` or `off` per template or prefix.
+- The dispatcher claims deliveries with leases, sends outside transactions, and retries at 1 min, 5 min, 30 min and 2 h. Inactive and erased users are skipped.
+- **Channels:**
+  - Email goes over SMTP, which covers SES, SendGrid, Microsoft 365 and Gmail.
+  - Teams gets an Adaptive Card, Slack gets text. Both go through the outbound URL guard, and webhook URLs are encrypted like other integration secrets.
+- Message texts live in one template catalog, with HTML escaped and payload values stripped of control characters.
+
+## ADR-035 Approval delegation without loopholes
+**Decision:**
+- A person (or an admin with `DELEGATION CHANGE`) lets a delegate decide their approvals for up to 180 days, for all their approver roles or one. Delegations for the same scope cannot overlap.
+- The delegate sees the steps in their inbox, gets copied on new requests, and decides with `on_behalf_of` recorded on the step and in the audit log.
+- Delegation never chains.
+- A delegate can never approve a request started by themselves or by the person they cover, so a manager cannot route their own request to a friend.
+- Handing over a leaver's work also revokes delegations where the leaver is the delegate.
+
+## ADR-036 Leavers: hand over work, then erase personal data
+**Decision:**
+- Ten kinds of open work are tracked per person: risks, controls, actions, issues, KRIs, objectives, incidents, control tests, draft assessments and evidence requests.
+- A handover moves them to one recipient. It is a dry run by default. Items the recipient could not see or work on are skipped with a reason, as is a control test the recipient would be testing their own control in.
+- A daily job tells administrators about people deactivated in the last day who still hold work. `GET /v1/admin/orphaned-work` lists all of them.
+- **DPDP erasure** works only on an inactive user who holds no open work:
+  - The account row stays, so records keep a valid owner, but is pseudonymised.
+  - Personal notifications, preferences and sessions are deleted.
+  - The tamper-evident audit history is kept under the legal-retention exception. The erasure entry itself records no personal values.
+
+## ADR-037 Tenant time zone and fiscal year
+**Decision:**
+- Each transaction for a tenant runs with the PostgreSQL `TimeZone` set to the tenant's zone. As a result, `current_date`, "overdue", ageing, digests, schedules and period bounds all mean the tenant's local day, with no per-query handling.
+- Periods (`YYYY-Qn`, `YYYY-Hn`, `YYYY-FY`) count from the tenant's fiscal start month. `2026-FY` is the fiscal year that starts in 2026 (FY 2026-27 for an April start).
+- New Indian tenants default to Asia/Kolkata and April; other regions to UTC and January.
+- Existing tenants were set to January, so their frozen board packs and attestation periods keep their meaning.
+
+## ADR-038 Tenant lifecycle: suspend, export, close, purge
+**Decision:**
+- **Suspend and reactivate:** platform operators can suspend a tenant (sign-ins refused within a minute, jobs skip it) and reactivate it.
+- **Close:** closing is final. A closed tenant cannot be reopened through the API.
+- **Export:** tenant administrators (`TENANT EXPORT`) can export everything as gzipped NDJSON, read with a cursor. Encrypted credentials are redacted, and the export is hashed and audited.
+- **Purge:** 30 days after closure, a purge deletes every row of the tenant in foreign-key-safe passes, and only when the tenant code is repeated. Append-only guards allow deletes only for the tenant being purged, via a session flag that only the purge function sets.
+
+## ADR-039 Sign-in events and KRI appetite limits
+**Decision:**
+- **Sign-ins (AUD-04):** the first use of each token is recorded once as `auth.sign_in` (token hash only), even across servers, and updates `last_sign_in_at`. Refused sign-ins of inactive users are recorded too. Session records follow security-event retention.
+- **KRI appetite limits (APP-02):** appetite statements can carry limits for KRIs.
+  - The newest approved limit judges each indicator's newest value.
+  - Breaches open and resolve on capture, and approving a statement checks current values at once.
+  - Correcting an old period never reopens a breach.
+  - KRI breaches appear on the CRO dashboard and in board packs.
+
+## ADR-040 A permission matrix over every route
+**Decision:** `test/permission-matrix.e2e.test.ts` calls every route in the OpenAPI document as three people who must not see tenant A's Finance records: another tenant's administrator, an employee, and an HR-scoped risk owner. Path ids are filled with real records. It fails on any 5xx, on any protected id in a 2xx body, and on any 2xx change to a protected record. On its first run it found that appetite statements were listed tenant-wide. They are now scoped: a user sees statements for their units and for the group units above them.

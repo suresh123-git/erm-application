@@ -1,4 +1,7 @@
-import { Module, OnModuleInit } from '@nestjs/common';
+import { Injectable, Module, OnModuleInit } from '@nestjs/common';
+import { Cron } from '@nestjs/schedule';
+import { Db } from '../database/db.service.js';
+import { JobRunner } from '../ops/jobs.js';
 import { CustomizingModule } from '../customizing/customizing.js';
 import { EvidenceModule } from '../evidence/evidence.module.js';
 import { IssuesModule } from '../issues/issues.js';
@@ -17,10 +20,32 @@ import { SavedViewService, TemplateService } from './templates.service.js';
 
 const review = (slaHours: number) => ({ approval: { stepCode: 'risk_manager_review', approverRole: 'RISK_MANAGER', slaHours } });
 
+/** Applies date-effective configuration (CFG-01): scheduled scoring profiles, per tenant at local midnight. */
+@Injectable()
+class ConfigActivation {
+  constructor(
+    private readonly db: Db,
+    private readonly jobs: JobRunner,
+    private readonly assessments: AssessmentService,
+  ) {}
+
+  @Cron(process.env.CONFIG_ACTIVATION_CRON ?? '2 * * * *', { name: 'config-activation' })
+  cron() {
+    return this.jobs.run('config-activation', () => this.runAll());
+  }
+
+  async runAll() {
+    const tenants = await this.db.global((q) => q.query<{ id: string }>("SELECT id FROM tenant WHERE status = 'active'"));
+    let activated = 0;
+    for (const t of tenants) activated += await this.db.txAs(t.id, null, (q) => this.assessments.activateDueProfiles(q));
+    return { activated };
+  }
+}
+
 @Module({
   imports: [IamModule, WorkflowModule, NotificationsModule, CustomizingModule, IssuesModule, EvidenceModule],
   controllers: [TaxonomyController, RiskController],
-  providers: [TaxonomyService, ObjectiveService, RiskService, AssessmentService, AppetiteService, ActionService, IndicatorService, TemplateService, SavedViewService],
+  providers: [ConfigActivation, TaxonomyService, ObjectiveService, RiskService, AssessmentService, AppetiteService, ActionService, IndicatorService, TemplateService, SavedViewService],
   exports: [RiskService, AssessmentService, AppetiteService],
 })
 export class RiskModule implements OnModuleInit {

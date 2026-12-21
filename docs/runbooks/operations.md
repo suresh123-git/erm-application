@@ -25,6 +25,22 @@
 | `STORAGE_QUOTA_BYTES` | 50 GiB | Per-tenant override in `tenant.limits.storageBytes` |
 | `HTTP_REQUEST_TIMEOUT_MS` | 60 000 | Upper bound for a whole request, including uploads |
 
+## Email and team channels
+- Set `MAIL_TRANSPORT=smtp`, `SMTP_URL` and `MAIL_FROM`. Use a sender domain with SPF, DKIM and DMARC.
+  - Example `SMTP_URL`: `smtps://user:pass@email-smtp.ap-south-1.amazonaws.com:465`.
+- Set `APP_BASE_URL` so messages link into the web app.
+- **Delivery timing:** urgent notifications go within a minute; the rest are sent once a day at `DIGEST_LOCAL_HOUR`, each tenant's local time.
+- **Failures:** failed sends retry over about 2.5 hours, then show as `failed` in `notification_delivery`.
+- **Team channels:** tenant admins add Teams or Slack incoming-webhook URLs (`POST /v1/chat-channels`) and choose which notifications go there.
+
+## Tenant operations (platform key)
+- **Suspend or reactivate:** `POST /v1/platform/tenants/{id}/status`. Takes effect within a minute on every server.
+- **Limits:** `PATCH /v1/platform/tenants/{id}/limits` sets requests per minute and storage.
+- **Offboarding:**
+  1. The tenant admin exports their data (`POST /v1/tenant/exports`).
+  2. Close the tenant (`status: closed`).
+  3. After 30 days, purge it (`POST /v1/platform/tenants/{id}/purge` with the tenant code). Purge is irreversible; backups age out under their own retention.
+
 ## Observability
 - **Metrics:** `GET /metrics` in Prometheus format, with `Authorization: Bearer $METRICS_TOKEN` (required in production). Labels never carry tenant or user ids.
 - **Tracing:** set `OTEL_EXPORTER_OTLP_ENDPOINT`, plus `OTEL_SERVICE_NAME` if wanted. Every request, Express route and SQL statement becomes a span. SQL spans carry the statement text but not parameter values. Responses carry a `trace-id` header.

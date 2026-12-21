@@ -27,3 +27,7 @@ export class SecretBox {
   }
 }
 export const SECRET_BOX = Symbol('SECRET_BOX');
+
+import type { AppConfig } from '../common/config.js';
+/** Provider factory shared by every module that seals secrets (webhooks, connectors, chat channels). */
+export const secretBoxFactory = (c: AppConfig) => (c.INTEGRATION_SECRET_KEY ? new SecretBox(c.INTEGRATION_SECRET_KEY) : null);

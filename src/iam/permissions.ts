@@ -1,6 +1,6 @@
 /** Permission = object code + activity, like an SAP authorization object with its ACTVT field. */
 export const OBJECTS = {
-  IAM_USER: ['CREATE', 'CHANGE', 'DISPLAY'],
+  IAM_USER: ['CREATE', 'CHANGE', 'DISPLAY', 'HANDOVER', 'ERASE'],
   IAM_ROLE: ['CREATE', 'CHANGE', 'DISPLAY', 'DELETE'],
   IAM_ASSIGNMENT: ['CREATE', 'DISPLAY', 'DELETE'],
   ORG_UNIT: ['CREATE', 'CHANGE', 'DISPLAY'],
@@ -24,6 +24,8 @@ export const OBJECTS = {
   BOARD_PACK: ['PREPARE', 'APPROVE', 'DISPLAY'],
   INTEGRATION: ['CHANGE', 'DISPLAY'],
   IMPORT: ['RUN', 'DISPLAY'],
+  TENANT: ['EXPORT', 'CHANGE'],
+  DELEGATION: ['CHANGE'],
 } as const;
 
 const allOf = (...objects: ObjectCode[]): [ObjectCode, string][] => objects.flatMap((o) => OBJECTS[o].map((a) => [o, a] as [ObjectCode, string]));

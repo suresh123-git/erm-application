@@ -10,6 +10,7 @@ import { Db, Tx } from '../database/db.service.js';
 import { BLOB_STORE, BlobStore, sha256 } from '../evidence/storage.js';
 import { AuthzService, coversOrg } from '../iam/authz.service.js';
 import { NotificationService } from '../notifications/notifications.js';
+import { tenantCalendar } from '../tenancy/calendar.js';
 import { Column, toPdf, toXlsx } from './render.js';
 
 export const heatmapQuery = z.object({
@@ -20,7 +21,7 @@ export const heatmapQuery = z.object({
 export const cellQuery = heatmapQuery.extend({ likelihood: z.coerce.number().int().min(1).max(10), impact: z.coerce.number().int().min(1).max(10) });
 export const EXPORT_TYPES = ['risk_register', 'issues', 'incidents'] as const;
 export type ExportType = (typeof EXPORT_TYPES)[number];
-export const scheduleInput = z.object({ exportType: z.enum(EXPORT_TYPES), frequency: z.enum(['weekly', 'monthly']), recipients: z.array(z.string().uuid()).min(1).max(50) });
+export const scheduleInput = z.object({ exportType: z.enum(EXPORT_TYPES), frequency: z.enum(['weekly', 'monthly']), format: z.enum(['xlsx', 'pdf']).default('xlsx'), recipients: z.array(z.string().uuid()).min(1).max(50) });
 
 const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
@@ -134,6 +135,11 @@ export class ReportingService {
       risksByResidualBand: Object.fromEntries(bands.map((b) => [b.band ?? 'unscored', b.n])),
       topRisks,
       openAppetiteBreaches: appetite?.open ?? 0,
+      openKriAppetiteBreaches: (await q.one<{ n: number }>(
+        `SELECT count(*)::int AS n FROM appetite_breach b JOIN indicator i ON i.tenant_id = b.tenant_id AND i.id = b.indicator_id
+          WHERE b.status = 'open' AND ${coversOrg('INDICATOR', 'DISPLAY', 'i.org_unit_id', '$1')}`,
+        [user],
+      ))?.n ?? 0,
       kriStatus: Object.fromEntries(kri.map((k) => [k.status, k.n])),
       openIssues: { bySeverity: Object.fromEntries(issues.map((i) => [i.severity, i.n])), overdue: issues.reduce((s, i) => s + i.overdue, 0) },
       actions,
@@ -164,8 +170,7 @@ export class ReportingService {
 
   /** A control owner's controls with their latest test, this quarter's attestation and open issues. */
   async controlOwnerDashboard(q: Tx, user: string) {
-    const now = new Date();
-    const quarter = `${now.getUTCFullYear()}-Q${Math.floor(now.getUTCMonth() / 3) + 1}`;
+    const { quarter } = await tenantCalendar(q);
     const controls = await q.query(
       `SELECT c.id, c.control_no, c.title, c.key_control, t.result AS last_test_result, t.signed_off_at AS last_tested_at,
               a.result AS attestation, (a.id IS NULL) AS attestation_due
@@ -267,22 +272,24 @@ export class ReportingService {
     const found = await q.query<{ id: string }>("SELECT id FROM app_user WHERE id = ANY($1::uuid[]) AND status = 'active'", [input.recipients]);
     if (found.length !== new Set(input.recipients).size) throw badRequest('invalid_recipient', 'Every recipient must be an active user');
     const id = newId();
-    await q.query('INSERT INTO export_schedule (tenant_id, id, export_type, frequency, recipients, owner_id) VALUES ($1, $2, $3, $4, $5, $6)', [q.tenantId, id, input.exportType, input.frequency, [...new Set(input.recipients)], user]);
+    await q.query('INSERT INTO export_schedule (tenant_id, id, export_type, frequency, format, recipients, owner_id) VALUES ($1, $2, $3, $4, $5, $6, $7)', [q.tenantId, id, input.exportType, input.frequency, input.format, [...new Set(input.recipients)], user]);
     await this.audit.record(q, { objectType: 'EXPORT_SCHEDULE', objectId: id, action: 'create', after: { ...input } });
-    return q.one('SELECT id, export_type, frequency, recipients, owner_id, last_run_on, active FROM export_schedule WHERE id = $1', [id]);
+    return q.one('SELECT id, export_type, frequency, format, recipients, owner_id, last_run_on, active FROM export_schedule WHERE id = $1', [id]);
   }
 
   listSchedules(q: Tx, user: string) {
-    return q.query('SELECT id, export_type, frequency, recipients, owner_id, last_run_on, active FROM export_schedule WHERE owner_id = $1 ORDER BY created_at', [user]);
+    return q.query('SELECT id, export_type, frequency, format, recipients, owner_id, last_run_on, active FROM export_schedule WHERE owner_id = $1 ORDER BY created_at', [user]);
   }
 
   /**
    * Runs due schedules. Each recipient gets a file built with their own visibility, so a schedule
    * never shows anyone more than they could see themselves. Recipients who lack the permission get nothing.
    */
-  async runSchedules(q: Tx, today = new Date().toISOString().slice(0, 10)) {
-    const due = await q.query<{ id: string; exportType: ExportType; recipients: string[] }>(
-      `SELECT id, export_type, recipients FROM export_schedule WHERE active AND (last_run_on IS NULL OR
+  async runSchedules(q: Tx, day?: string) {
+    // "Today" in the tenant's time zone, so a weekly schedule runs on the tenant's day.
+    const today = day ?? (await tenantCalendar(q)).today;
+    const due = await q.query<{ id: string; exportType: ExportType; format: 'xlsx' | 'pdf'; recipients: string[] }>(
+      `SELECT id, export_type, format, recipients FROM export_schedule WHERE active AND (last_run_on IS NULL OR
          (frequency = 'weekly' AND last_run_on <= $1::date - 7) OR (frequency = 'monthly' AND last_run_on <= ($1::date - interval '1 month')::date))`,
       [today],
     );
@@ -292,14 +299,16 @@ export class ReportingService {
       for (const r of s.recipients) {
         if (!(await this.authz.has(q, r, obj, act))) continue;
         const { rows, columns, title } = await this.rowsFor(q, r, s.exportType);
-        const body = await toXlsx(rows, columns, title);
+        const body = s.format === 'pdf'
+          ? await toPdf(title, `Scheduled ${today} · ${rows.length} rows`, [{ heading: title, table: { headers: columns.map((c) => c.header), rows: rows.map((x) => columns.map((c) => fmt(c.value(x)))) } }], new Date())
+          : await toXlsx(rows, columns, title);
         const fid = newId();
-        const key = `${q.tenantId}/exports/${fid}.xlsx`;
+        const key = `${q.tenantId}/exports/${fid}.${s.format}`;
         await this.store.put(key, body);
         await q.query('INSERT INTO export_file (tenant_id, id, schedule_id, export_type, format, storage_key, sha256, size_bytes, created_for) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)', [
-          q.tenantId, fid, s.id, s.exportType, 'xlsx', key, sha256(body), body.length, r,
+          q.tenantId, fid, s.id, s.exportType, s.format, key, sha256(body), body.length, r,
         ]);
-        await this.notifications.notify(q, [r], 'report.export_ready', { exportFileId: fid, exportType: s.exportType, rows: rows.length });
+        await this.notifications.notify(q, [r], 'report.export_ready', { exportFileId: fid, exportType: s.exportType, format: s.format, rows: rows.length });
         files++;
       }
       await q.query('UPDATE export_schedule SET last_run_on = $2 WHERE id = $1', [s.id, today]);

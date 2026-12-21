@@ -15,7 +15,7 @@ export class ApiError extends HttpException {
 export const notFound = (what: string) => new ApiError(HttpStatus.NOT_FOUND, 'not_found', `${what} not found`);
 export const forbidden = (detail = 'You do not have permission for this action') =>
   new ApiError(HttpStatus.FORBIDDEN, 'forbidden', detail);
-export const conflict = (code: string, detail: string) => new ApiError(HttpStatus.CONFLICT, code, detail);
+export const conflict = (code: string, detail: string, extra: Record<string, unknown> = {}) => new ApiError(HttpStatus.CONFLICT, code, detail, extra);
 export const badRequest = (code: string, detail: string, extra: Record<string, unknown> = {}) =>
   new ApiError(HttpStatus.BAD_REQUEST, code, detail, extra);
 export const preconditionFailed = () =>

@@ -9,6 +9,7 @@ import { assertDifferentActors, AuthzService, COVERS } from '../iam/authz.servic
 import { NotificationService } from '../notifications/notifications.js';
 import { Decision, findTransition, WorkflowDefinition } from './definition.js';
 import { WorkflowRegistry } from './registry.js';
+import { DelegationService } from './delegation.service.js';
 
 interface Instance {
   id: string;
@@ -42,6 +43,7 @@ export class WorkflowService {
     private readonly authz: AuthzService,
     private readonly audit: AuditService,
     private readonly notifications: NotificationService,
+    private readonly delegations: DelegationService,
   ) {}
 
   /** Starts a workflow for a business object. Only one open instance per object is allowed. */
@@ -88,13 +90,23 @@ export class WorkflowService {
     const inst = await this.lockInstance(q, step.instanceId);
     assertDifferentActors(inst.startedBy, actor, 'you cannot approve your own request');
     const holders = await this.authz.roleHolders(q, step.approverRoleId, inst.orgUnitId);
-    if (!holders.includes(actor)) throw forbidden('You do not hold the approver role for this org unit');
-    await q.query('UPDATE approval_step SET decision = $2, decided_by = $3, decided_at = now(), comment = $4 WHERE id = $1', [
+    let onBehalfOf: string | null = null;
+    if (!holders.includes(actor)) {
+      // A delegate may decide for an absent holder, but never for the requester themselves.
+      const covering = (await this.delegations.onBehalfOf(q, actor, step.approverRoleId, holders)).filter((d) => d !== inst.startedBy);
+      if (!covering.length) throw forbidden('You do not hold the approver role for this org unit');
+      onBehalfOf = covering[0]!;
+    }
+    await q.query('UPDATE approval_step SET decision = $2, decided_by = $3, decided_at = now(), comment = $4, on_behalf_of = $5 WHERE id = $1', [
       step.id,
       decision,
       actor,
       comment ?? null,
+      onBehalfOf,
     ]);
+    if (onBehalfOf) {
+      await this.audit.record(q, { objectType: 'WORKFLOW_INSTANCE', objectId: inst.id, action: 'update', before: null, after: { stepId: step.id, decidedBy: actor, onBehalfOf } });
+    }
     const next = await this.transition(q, this.definition(inst.objectType), inst, decision, actor);
     await this.notifications.notify(q, [inst.startedBy], 'approval.decided', {
       instanceId: inst.id, objectType: inst.objectType, objectId: inst.objectId, decision, state: next.state,
@@ -118,14 +130,31 @@ export class WorkflowService {
   async inbox(q: Tx, userId: string) {
     const approvals = await q.query(
       `SELECT st.id AS step_id, st.step_code, st.sla_due_at, st.escalated_at, st.created_at,
-              wi.id AS instance_id, wi.object_type, wi.object_id, wi.state, wi.org_unit_id, wi.started_by
+              wi.id AS instance_id, wi.object_type, wi.object_id, wi.state, wi.org_unit_id, wi.started_by,
+              (SELECT d.delegator_id FROM approval_delegation d
+                WHERE d.delegate_id = $1 AND d.revoked_at IS NULL AND now() BETWEEN d.valid_from AND d.valid_to
+                  AND (d.role_id IS NULL OR d.role_id = st.approver_role_id) AND d.delegator_id <> wi.started_by
+                  AND NOT EXISTS (SELECT 1 FROM user_role ur JOIN org_unit s ON s.tenant_id = ur.tenant_id AND s.id = ur.scope_org_id
+                                    JOIN org_unit t ON t.tenant_id = ur.tenant_id AND t.id = wi.org_unit_id
+                                   WHERE ur.user_id = $1 AND ur.role_id = st.approver_role_id AND ${COVERS})
+                  AND EXISTS (SELECT 1 FROM user_role ur JOIN org_unit s ON s.tenant_id = ur.tenant_id AND s.id = ur.scope_org_id
+                                JOIN org_unit t ON t.tenant_id = ur.tenant_id AND t.id = wi.org_unit_id
+                               WHERE ur.user_id = d.delegator_id AND ur.role_id = st.approver_role_id AND ${COVERS})
+                LIMIT 1) AS on_behalf_of
          FROM approval_step st
          JOIN workflow_instance wi ON wi.tenant_id = st.tenant_id AND wi.id = st.instance_id
         WHERE st.decision IS NULL AND wi.started_by <> $1
-          AND EXISTS (SELECT 1 FROM user_role ur
+          AND (EXISTS (SELECT 1 FROM user_role ur
                         JOIN org_unit s ON s.tenant_id = ur.tenant_id AND s.id = ur.scope_org_id
                         JOIN org_unit t ON t.tenant_id = ur.tenant_id AND t.id = wi.org_unit_id
                        WHERE ur.user_id = $1 AND ur.role_id = st.approver_role_id AND ${COVERS})
+            -- or as a delegate of a holder, unless that holder started the request
+            OR EXISTS (SELECT 1 FROM approval_delegation d
+                         JOIN user_role ur ON ur.tenant_id = d.tenant_id AND ur.user_id = d.delegator_id AND ur.role_id = st.approver_role_id
+                         JOIN org_unit s ON s.tenant_id = ur.tenant_id AND s.id = ur.scope_org_id
+                         JOIN org_unit t ON t.tenant_id = ur.tenant_id AND t.id = wi.org_unit_id
+                        WHERE d.delegate_id = $1 AND d.revoked_at IS NULL AND now() BETWEEN d.valid_from AND d.valid_to
+                          AND (d.role_id IS NULL OR d.role_id = st.approver_role_id) AND d.delegator_id <> wi.started_by AND ${COVERS}))
         ORDER BY st.sla_due_at NULLS LAST, st.created_at`,
       [userId],
     );
@@ -230,7 +259,8 @@ export class WorkflowService {
       [q.tenantId, stepId, inst.id, approval.stepCode, role.id, approval.slaHours],
     );
     const holders = (await this.authz.roleHolders(q, role.id, inst.orgUnitId)).filter((u) => u !== inst.startedBy);
-    await this.notifications.notify(q, holders, 'approval.requested', {
+    const delegates = (await this.delegations.delegatesOf(q, holders, role.id)).filter((u) => u !== inst.startedBy);
+    await this.notifications.notify(q, [...holders, ...delegates], 'approval.requested', {
       stepId, instanceId: inst.id, objectType: inst.objectType, objectId: inst.objectId,
     });
   }

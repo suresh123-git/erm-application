@@ -37,11 +37,20 @@ const schema = z
     DB_LOCK_TIMEOUT_MS: z.coerce.number().int().min(100).max(120_000).default(5_000),
     DB_IDLE_TX_TIMEOUT_MS: z.coerce.number().int().min(1_000).max(600_000).default(30_000),
     DB_CONNECT_TIMEOUT_MS: z.coerce.number().int().min(100).max(60_000).default(5_000),
+    RATE_LIMIT_IP_PER_MIN: z.coerce.number().int().min(1).default(600),
     RATE_LIMIT_USER_PER_MIN: z.coerce.number().int().min(1).default(600),
     RATE_LIMIT_TENANT_PER_MIN: z.coerce.number().int().min(1).default(6_000),
     STORAGE_QUOTA_BYTES: z.coerce.number().int().min(1).default(50 * 1024 ** 3),
     METRICS_TOKEN: z.string().min(16).optional(),
     SHUTDOWN_GRACE_MS: z.coerce.number().int().min(0).max(120_000).default(10_000),
+    // Email: "log" only logs (development), "memory" keeps messages for tests, "smtp" sends through SMTP_URL
+    // (works with SES, SendGrid, Microsoft 365 and Gmail SMTP endpoints).
+    MAIL_TRANSPORT: z.enum(['log', 'memory', 'smtp']).default('log'),
+    SMTP_URL: z.string().optional(),
+    MAIL_FROM: z.string().default('ERM <no-reply@erm.local>'),
+    // Links in emails and chat messages point here (the web app). Without it, messages carry no links.
+    APP_BASE_URL: z.string().url().optional(),
+    DIGEST_LOCAL_HOUR: z.coerce.number().int().min(0).max(23).default(8),
     HTTP_REQUEST_TIMEOUT_MS: z.coerce.number().int().min(1_000).max(600_000).default(60_000),
   })
   .superRefine((c, ctx) => {
@@ -53,6 +62,8 @@ const schema = z
     if (c.NODE_ENV === 'production' && (c.OUTBOUND_ALLOW_HTTP || c.OUTBOUND_ALLOW_PRIVATE)) {
       ctx.addIssue({ code: 'custom', message: 'OUTBOUND_ALLOW_HTTP and OUTBOUND_ALLOW_PRIVATE are not allowed in production' });
     }
+    if (c.MAIL_TRANSPORT === 'smtp' && !c.SMTP_URL) ctx.addIssue({ code: 'custom', message: 'SMTP_URL is required when MAIL_TRANSPORT=smtp' });
+    if (c.NODE_ENV === 'production' && c.MAIL_TRANSPORT === 'memory') ctx.addIssue({ code: 'custom', message: 'MAIL_TRANSPORT=memory is for tests only' });
     if (c.NODE_ENV === 'production' && !c.METRICS_TOKEN) ctx.addIssue({ code: 'custom', message: 'METRICS_TOKEN is required in production' });
     if (c.AUTH_MODE === 'oidc' && !c.OIDC_ISSUER) ctx.addIssue({ code: 'custom', message: 'OIDC_ISSUER is required when AUTH_MODE=oidc' });
   });

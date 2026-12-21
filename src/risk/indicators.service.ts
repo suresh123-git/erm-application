@@ -5,6 +5,7 @@ import { badRequest, notFound, preconditionFailed } from '../common/errors.js';
 import { newId } from '../common/ids.js';
 import type { Tx } from '../database/db.service.js';
 import { AuthzService, coversOrg } from '../iam/authz.service.js';
+import { AppetiteService } from './appetite.service.js';
 import { IssueService } from '../issues/issues.js';
 import { NotificationService } from '../notifications/notifications.js';
 
@@ -53,6 +54,7 @@ export class IndicatorService {
     private readonly authz: AuthzService,
     private readonly notifications: NotificationService,
     private readonly issues: IssueService,
+    private readonly appetite: AppetiteService,
   ) {}
 
   async get(q: Tx, user: string, id: string): Promise<Indicator> {
@@ -146,7 +148,10 @@ export class IndicatorService {
         description: `${ind.name}: ${value} at ${periodEnd} (red threshold ${ind.red}).`, severity: 'high', orgUnitId: ind.orgUnitId, ownerId: ind.ownerId,
       });
     }
-    return { indicatorId: ind.id, code: ind.code, periodEnd, value, status, consecutiveBreaches: streak, corrected: !!prev, issue };
+    // Appetite limits judge the newest value only; a late correction to an old period does not reopen a breach.
+    const newest = await q.one<{ periodEnd: string }>('SELECT period_end FROM indicator_value WHERE indicator_id = $1 ORDER BY period_end DESC LIMIT 1', [ind.id]);
+    const appetite = newest?.periodEnd === periodEnd ? await this.appetite.evaluateKri(q, ind.id, value) : 'not_latest';
+    return { indicatorId: ind.id, code: ind.code, periodEnd, value, status, consecutiveBreaches: streak, corrected: !!prev, issue, appetite };
   }
 
   /** Bulk feed (API or CSV): each row succeeds or fails on its own, and the response says which. */

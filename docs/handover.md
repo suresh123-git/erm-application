@@ -35,7 +35,10 @@ The sandbox includes:
 | Retries | Send an `Idempotency-Key` on POSTs that create things or run imports and loads; retries replay the first result |
 | Visibility | Records outside the user's scope return 404, not 403. Don't show "no access" pages for them |
 | Paging | Lists take `limit` and `cursor` and return `{ items, nextCursor }` where paged |
-| Approvals | `GET /v1/inbox` lists the user's open approval steps; decide with `POST /v1/approvals/{stepId}/decision` |
+| Approvals | `GET /v1/inbox` lists the user's open approval steps, including ones they cover as a delegate (`onBehalfOf`); decide with `POST /v1/approvals/{stepId}/decision`. Out-of-office: `POST /v1/delegations` |
+| Settings and dates | `GET /v1/tenant/settings` gives the tenant's time zone, fiscal year and current periods (`calendar.quarter`, …). Show dates in that zone and build period pickers from it |
+| My work | `GET /v1/me/work` lists everything the user holds; admins use `/v1/users/{id}/work`, `/handover` and `/v1/admin/orphaned-work` |
+| Notification settings | `GET/PUT /v1/me/notification-preferences`; template list at `/v1/notification-templates` |
 | Notifications | `GET /v1/notifications`; each item has a `templateCode` and `payload` for building the message and link |
 | Files | Upload with multipart (`POST /v1/documents`); download through `GET /v1/documents/{id}/download-url`, a link valid for 5 minutes |
 | Exports | `GET /v1/reports/exports/{type}/{xlsx or pdf}` returns the file; schedules are under `/v1/reports/export-schedules` |
