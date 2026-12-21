@@ -1,0 +1,43 @@
+import { z } from 'zod';
+
+const secret = (name: string) => z.string().min(32, `${name} must be at least 32 characters`);
+
+const schema = z
+  .object({
+    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    PORT: z.coerce.number().int().min(1).max(65535).default(3000),
+    LOG_LEVEL: z.enum(['error', 'warn', 'log', 'debug', 'verbose']).default('log'),
+    DATABASE_URL: z.string().url(),
+    DB_POOL_MAX: z.coerce.number().int().min(1).max(100).default(10),
+    AUTH_MODE: z.enum(['oidc', 'dev']).default('oidc'),
+    AUTH_DEV_SECRET: z.string().optional(),
+    OIDC_ISSUER: z.string().optional(),
+    OIDC_AUDIENCE: z.string().default('erm-api'),
+    OIDC_JWKS_URI: z.string().optional(),
+    TENANT_CLAIM: z.string().default('tid'),
+    PLATFORM_API_KEY: secret('PLATFORM_API_KEY'),
+    ANCHOR_DIR: z.string().default('./var/anchors'),
+    CORS_ORIGINS: z.string().default(''),
+    SLA_SWEEP_CRON: z.string().default('*/5 * * * *'),
+    ANCHOR_CRON: z.string().default('15 0 * * *'),
+  })
+  .superRefine((c, ctx) => {
+    if (c.AUTH_MODE === 'dev') {
+      if (c.NODE_ENV === 'production') ctx.addIssue({ code: 'custom', message: 'AUTH_MODE=dev is not allowed in production' });
+      if (!c.AUTH_DEV_SECRET || c.AUTH_DEV_SECRET.length < 32)
+        ctx.addIssue({ code: 'custom', message: 'AUTH_DEV_SECRET must be at least 32 characters when AUTH_MODE=dev' });
+    }
+    if (c.AUTH_MODE === 'oidc' && !c.OIDC_ISSUER) ctx.addIssue({ code: 'custom', message: 'OIDC_ISSUER is required when AUTH_MODE=oidc' });
+  });
+
+export type AppConfig = z.infer<typeof schema>;
+export const APP_CONFIG = Symbol('APP_CONFIG');
+
+export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
+  const parsed = schema.safeParse(env);
+  if (!parsed.success) {
+    const issues = parsed.error.issues.map((i) => `${i.path.join('.') || 'config'}: ${i.message}`).join('; ');
+    throw new Error(`Invalid configuration: ${issues}`);
+  }
+  return parsed.data;
+}

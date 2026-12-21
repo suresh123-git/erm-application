@@ -1,0 +1,50 @@
+import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
+import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
+import { ScheduleModule } from '@nestjs/schedule';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { AuditModule } from './audit/audit.module.js';
+import { APP_CONFIG, AppConfig } from './common/config.js';
+import { IdempotencyInterceptor } from './common/idempotency.interceptor.js';
+import { ProblemFilter } from './common/problem.filter.js';
+import { RequestContextMiddleware } from './common/request-context.middleware.js';
+import { CustomizingModule } from './customizing/customizing.js';
+import { DatabaseModule } from './database/database.module.js';
+import { HealthController } from './health/health.controller.js';
+import { IamModule } from './iam/iam.module.js';
+import { NotificationsModule } from './notifications/notifications.js';
+import { TenancyModule } from './tenancy/tenancy.module.js';
+import { WorkflowModule } from './workflow/workflow.module.js';
+
+@Module({})
+export class AppModule implements NestModule {
+  static forRoot(config: AppConfig, opts: { schedule?: boolean } = {}) {
+    return {
+      module: AppModule,
+      global: true,
+      imports: [
+        ThrottlerModule.forRoot([{ ttl: 60_000, limit: 600 }]),
+        ...(opts.schedule === false ? [] : [ScheduleModule.forRoot()]),
+        DatabaseModule,
+        AuditModule,
+        IamModule,
+        TenancyModule,
+        CustomizingModule,
+        NotificationsModule,
+        WorkflowModule,
+      ],
+      controllers: [HealthController],
+      providers: [
+        { provide: APP_CONFIG, useValue: config },
+        // Throttling runs before authentication (the auth guard is registered by IamModule).
+        { provide: APP_GUARD, useClass: ThrottlerGuard },
+        { provide: APP_FILTER, useClass: ProblemFilter },
+        { provide: APP_INTERCEPTOR, useClass: IdempotencyInterceptor },
+      ],
+      exports: [APP_CONFIG],
+    };
+  }
+
+  configure(consumer: MiddlewareConsumer): void {
+    consumer.apply(RequestContextMiddleware).forRoutes('*path');
+  }
+}

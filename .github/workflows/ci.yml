@@ -1,0 +1,42 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 3s --health-retries 20
+    env:
+      TEST_DB_OWNER_PASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - name: Unit tests
+        run: npm run test:unit
+      - name: End-to-end tests (includes cross-tenant leak tests)
+        run: npm run test:e2e
+      - run: npm run build
+      - name: Export the API contract
+        run: node dist/scripts/export-openapi.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: openapi
+          path: openapi.json
+      - run: npm audit --omit=dev --audit-level=high

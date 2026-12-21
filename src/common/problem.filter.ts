@@ -1,0 +1,56 @@
+import { ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus, Logger } from '@nestjs/common';
+import { STATUS_CODES } from 'node:http';
+import type { Request, Response } from 'express';
+import { ApiError } from './errors.js';
+import { Context } from './context.js';
+
+const PG_CODES: Record<string, [HttpStatus, string, string]> = {
+  '23505': [HttpStatus.CONFLICT, 'duplicate', 'A record with the same unique value already exists'],
+  '23503': [HttpStatus.BAD_REQUEST, 'invalid_reference', 'A referenced record does not exist'],
+  '23514': [HttpStatus.BAD_REQUEST, 'constraint_violation', 'A value is outside the allowed range'],
+  '42501': [HttpStatus.FORBIDDEN, 'forbidden', 'This operation is not permitted'],
+};
+
+/** Renders every error as RFC 9457 problem details, without leaking internals. */
+@Catch()
+export class ProblemFilter implements ExceptionFilter {
+  private readonly log = new Logger('Errors');
+
+  catch(err: unknown, host: ArgumentsHost): void {
+    const res = host.switchToHttp().getResponse<Response>();
+    const req = host.switchToHttp().getRequest<Request>();
+    let status = HttpStatus.INTERNAL_SERVER_ERROR;
+    let code = 'internal_error';
+    let detail = 'An unexpected error occurred';
+    let extra: Record<string, unknown> = {};
+
+    if (err instanceof ApiError) {
+      status = err.getStatus();
+      code = err.code;
+      detail = err.message;
+      extra = err.extra;
+    } else if (err instanceof HttpException) {
+      status = err.getStatus();
+      code = (HttpStatus[status] ?? 'error').toLowerCase();
+      const body = err.getResponse();
+      detail = typeof body === 'string' ? body : ((body as { message?: string }).message ?? err.message);
+    } else if (typeof err === 'object' && err && 'code' in err && typeof err.code === 'string' && PG_CODES[err.code]) {
+      [status, code, detail] = PG_CODES[err.code]!;
+    }
+
+    if (status >= 500) this.log.error({ msg: 'unhandled error', err: err instanceof Error ? err.stack : String(err) });
+    res
+      .status(status)
+      .type('application/problem+json')
+      .json({
+        type: `https://errors.erm.local/${code}`,
+        title: STATUS_CODES[status] ?? 'Error',
+        status,
+        code,
+        detail,
+        instance: req.originalUrl,
+        requestId: Context.get()?.requestId,
+        ...extra,
+      });
+  }
+}

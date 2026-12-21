@@ -1,0 +1,39 @@
+# Local development stack: PostgreSQL, a one-off migration job, and the API.
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: erm
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 3s
+      retries: 20
+
+  migrate:
+    build: .
+    command: ["node", "--experimental-strip-types", "--no-warnings", "scripts/migrate.ts"]
+    environment:
+      DATABASE_OWNER_URL: postgres://postgres:postgres@db:5432/erm
+      APP_DB_PASSWORD: change-me-app
+    depends_on:
+      db: { condition: service_healthy }
+
+  api:
+    build: .
+    environment:
+      NODE_ENV: development
+      PORT: 3000
+      DATABASE_URL: postgres://erm_app:change-me-app@db:5432/erm
+      AUTH_MODE: dev
+      AUTH_DEV_SECRET: dev-only-secret-change-me-at-least-32-chars
+      PLATFORM_API_KEY: dev-platform-key-change-me-at-least-32-chars
+      ANCHOR_DIR: /tmp/anchors
+    ports: ["3000:3000"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+volumes:
+  pgdata:
