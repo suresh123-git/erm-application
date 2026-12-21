@@ -18,7 +18,10 @@ export const OBJECTS = {
   CONTROL_TEST: ['PLAN', 'EXECUTE', 'REVIEW', 'DISPLAY'],
   COMPLIANCE: ['CHANGE', 'DISPLAY'],
   EVIDENCE: ['UPLOAD', 'DISPLAY', 'REQUEST', 'LEGAL_HOLD'],
-  ISSUE: ['CREATE', 'CHANGE', 'DISPLAY'],
+  ISSUE: ['CREATE', 'CHANGE', 'DISPLAY', 'VALIDATE'],
+  INCIDENT: ['CREATE', 'CHANGE', 'DISPLAY', 'LOSS', 'REGULATORY'],
+  REPORT: ['DISPLAY', 'EXPORT'],
+  BOARD_PACK: ['PREPARE', 'APPROVE', 'DISPLAY'],
 } as const;
 
 const allOf = (...objects: ObjectCode[]): [ObjectCode, string][] => objects.flatMap((o) => OBJECTS[o].map((a) => [o, a] as [ObjectCode, string]));
@@ -70,9 +73,13 @@ export const SYSTEM_ROLES: SystemRole[] = [
       ['COMPLIANCE', 'DISPLAY'],
       ['EVIDENCE', 'DISPLAY'],
       ['ISSUE', 'DISPLAY'],
+      ['INCIDENT', 'DISPLAY'],
+      ['REPORT', 'DISPLAY'],
+      ['BOARD_PACK', 'DISPLAY'],
     ],
   },
-  { code: 'EMPLOYEE', name: 'Employee', permissions: [['ORG_UNIT', 'DISPLAY']] },
+  // Anyone can report an incident; they see only their own reports.
+  { code: 'EMPLOYEE', name: 'Employee', permissions: [['ORG_UNIT', 'DISPLAY'], ['INCIDENT', 'CREATE']] },
   {
     // Second line: owns the framework, approves assessments and treatments, runs campaigns.
     code: 'RISK_MANAGER',
@@ -93,7 +100,8 @@ export const SYSTEM_ROLES: SystemRole[] = [
       ['COMPLIANCE', 'DISPLAY'],
       ['EVIDENCE', 'DISPLAY'],
       ['EVIDENCE', 'REQUEST'],
-      ...allOf('ISSUE'),
+      ...allOf('ISSUE', 'INCIDENT', 'REPORT'),
+      ['BOARD_PACK', 'PREPARE'],
     ],
   },
   {
@@ -120,6 +128,9 @@ export const SYSTEM_ROLES: SystemRole[] = [
       ['EVIDENCE', 'UPLOAD'],
       ['EVIDENCE', 'DISPLAY'],
       ['ISSUE', 'DISPLAY'],
+      ['INCIDENT', 'CREATE'],
+      ['INCIDENT', 'DISPLAY'],
+      ['REPORT', 'DISPLAY'],
     ],
   },
   {
@@ -145,6 +156,9 @@ export const SYSTEM_ROLES: SystemRole[] = [
     name: 'Compliance officer',
     permissions: [
       ...allOf('COMPLIANCE', 'CONTROL', 'CONTROL_TEST', 'EVIDENCE', 'ISSUE'),
+      ['INCIDENT', 'DISPLAY'],
+      ['INCIDENT', 'REGULATORY'],
+      ['REPORT', 'DISPLAY'],
       ['RISK', 'DISPLAY'],
       ['ORG_UNIT', 'DISPLAY'],
       ['WORKFLOW', 'DISPLAY'],
@@ -152,3 +166,15 @@ export const SYSTEM_ROLES: SystemRole[] = [
     ],
   },
 ];
+
+const riskManager = SYSTEM_ROLES.find((r) => r.code === 'RISK_MANAGER')!;
+SYSTEM_ROLES.push(
+  {
+    // Chief risk officer: everything a risk manager has, plus board pack approval.
+    code: 'CRO',
+    name: 'Chief risk officer',
+    permissions: [...riskManager.permissions, ['BOARD_PACK', 'APPROVE'], ['BOARD_PACK', 'DISPLAY']],
+  },
+  // Board members read released board packs and nothing else.
+  { code: 'BOARD_MEMBER', name: 'Board member (read-only)', permissions: [['BOARD_PACK', 'DISPLAY']] },
+);

@@ -15,7 +15,10 @@ export type SecurityEventType =
   | 'evidence.malware_blocked'
   | 'evidence.integrity_failed'
   | 'evidence.legal_hold_placed'
-  | 'evidence.legal_hold_lifted';
+  | 'evidence.legal_hold_lifted'
+  | 'regulatory.clock_overdue'
+  | 'report.exported'
+  | 'board_pack.released';
 
 @Injectable()
 export class SecurityEventService {

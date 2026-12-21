@@ -131,6 +131,6 @@ export class EvidenceController {
     { provide: BLOB_STORE, inject: [APP_CONFIG], useFactory: (c: AppConfig) => new FileBlobStore(c.EVIDENCE_DIR) },
     { provide: SCANNER, useClass: EicarOnlyScanner },
   ],
-  exports: [EvidenceService],
+  exports: [EvidenceService, BLOB_STORE],
 })
 export class EvidenceModule {}

@@ -13,6 +13,8 @@ import { HealthController } from './health/health.controller.js';
 import { IamModule } from './iam/iam.module.js';
 import { NotificationsModule } from './notifications/notifications.js';
 import { RiskModule } from './risk/risk.module.js';
+import { IncidentsModule } from './incidents/incidents.module.js';
+import { ReportingModule } from './reporting/reporting.module.js';
 import { ControlsModule } from './controls/controls.module.js';
 import { EvidenceModule } from './evidence/evidence.module.js';
 import { IssuesModule } from './issues/issues.js';
@@ -38,7 +40,7 @@ export class AppModule implements NestModule {
         RiskModule,
         IssuesModule,
         EvidenceModule,
-        ControlsModule,
+        ControlsModule, IncidentsModule, ReportingModule,
       ],
       controllers: [HealthController],
       providers: [

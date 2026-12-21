@@ -44,7 +44,7 @@ describe('controls library', () => {
     const res = await t.http.post(`/v1/controls/${other.id}/attestations`).set(w.ten.auth(w.owner.token)).send({ period: '2026-M11', result: 'not_operating', comment: 'Reviewer on leave in November' }).expect(201);
     expect(res.body.issue).toMatchObject({ created: true });
     const issue = await t.http.get(`/v1/issues/${res.body.issue.id}`).set(w.ten.auth(w.owner.token)).expect(200);
-    expect(issue.body).toMatchObject({ sourceType: 'attestation', severity: 'medium', status: 'open' });
+    expect(issue.body.issue).toMatchObject({ sourceType: 'attestation', severity: 'medium', status: 'open' });
   });
 });
 
@@ -86,7 +86,7 @@ describe('control testing', () => {
     expect(res.body.test).toMatchObject({ status: 'signed_off', reviewerId: w.officer.id });
     expect(res.body.issue).toMatchObject({ created: true });
     const issue = await t.http.get(`/v1/issues/${res.body.issue.id}`).set(w.ten.auth(w.owner.token)).expect(200);
-    expect(issue.body).toMatchObject({ sourceType: 'control_test', severity: 'high', ownerId: w.owner.id });
+    expect(issue.body.issue).toMatchObject({ sourceType: 'control_test', severity: 'high', ownerId: w.owner.id });
     const notes = await t.http.get('/v1/notifications').set(w.ten.auth(w.owner.token)).expect(200);
     expect(notes.body.items.some((n: { templateCode: string }) => n.templateCode === 'control.ineffective')).toBe(true);
     // A signed-off test outranks the earlier attestation.
