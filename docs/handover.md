@@ -40,6 +40,7 @@ The sandbox includes:
 | Files | Upload with multipart (`POST /v1/documents`); download through `GET /v1/documents/{id}/download-url`, a link valid for 5 minutes |
 | Exports | `GET /v1/reports/exports/{type}/{xlsx or pdf}` returns the file; schedules are under `/v1/reports/export-schedules` |
 | Imports | Parse .xlsx in the browser, send rows to `POST /v1/imports/json` (dry run), show the report, then `POST /v1/imports/{id}/load` |
+| User text | The API returns what users typed, verbatim. Always render it as text; never use `innerHTML` or `dangerouslySetInnerHTML`, or put it into a URL or script. The ZAP scan stores script payloads on purpose to check this |
 | Events | Webhook receivers verify `webhook-signature` (Standard Webhooks) and dedupe on `webhook-id` |
 
 ## 4. Screens and their main endpoints

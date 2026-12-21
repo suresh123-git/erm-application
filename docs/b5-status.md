@@ -15,7 +15,7 @@ Updated 21 Dec 2026.
 | API-04 First connectors: Jira or ServiceNow, HRIS feed | Done | Jira (issues out, closure comments); HRIS joiners, movers and leavers with safety rails (ADR-025). ServiceNow not built |
 | API-05 Mock server, seed data, sandbox tenant | Done | `npm run mock`, `npm run sandbox`, docs/handover.md |
 | SEC-01 Threat model and external pen test | In progress | Threat model done (docs/security/threat-model.md). Left: external penetration test |
-| SEC-02 SAST, DAST and dependency scanning in CI | Done | CodeQL, gitleaks, npm audit, OWASP ZAP API scan (authenticated; first run: 0 failures, 2 reviewed false positives), Dependabot. Dependency review needs "Dependency graph" switched on in the repository settings |
+| SEC-02 SAST, DAST and dependency scanning in CI | Done | CodeQL, gitleaks, npm audit, OWASP ZAP API scan (authenticated; it found two 500s from NUL bytes, now fixed and tested; three reviewed ignores in `.zap/rules.tsv`), Dependabot. Dependency review needs "Dependency graph" switched on in the repository settings |
 | SEC-03 Backup and restore drill | In progress | Drill script with integrity and RLS checks, run on 2.2M rows. Left: drill against the production provider with point-in-time recovery |
 | SEC-04 SOC 2 and ISO 27001 readiness and policies | In progress | Technical control mapping (docs/security/readiness.md). Left: policies and organisational controls |
 | SEC-05 DPDP and CERT-In readiness | Done | Security events ≥ 180 days (ADR-029), breach runbook, regulator clocks. Hours still under CMP-06 legal review |

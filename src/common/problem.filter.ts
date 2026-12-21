@@ -9,6 +9,14 @@ const PG_CODES: Record<string, [HttpStatus, string, string]> = {
   '23503': [HttpStatus.BAD_REQUEST, 'invalid_reference', 'A referenced record does not exist'],
   '23514': [HttpStatus.BAD_REQUEST, 'constraint_violation', 'A value is outside the allowed range'],
   '42501': [HttpStatus.FORBIDDEN, 'forbidden', 'This operation is not permitted'],
+  // Data exceptions caused by input the validators let through (found by the ZAP scan: a NUL byte).
+  '22021': [HttpStatus.BAD_REQUEST, 'invalid_input', 'The request contains characters that cannot be stored (for example a NUL byte)'],
+  '22P05': [HttpStatus.BAD_REQUEST, 'invalid_input', 'The request contains characters that cannot be stored (for example a NUL byte)'],
+  '22001': [HttpStatus.BAD_REQUEST, 'invalid_input', 'A value is too long'],
+  '22003': [HttpStatus.BAD_REQUEST, 'invalid_input', 'A number is out of range'],
+  '22P02': [HttpStatus.BAD_REQUEST, 'invalid_input', 'A value has the wrong format'],
+  '22007': [HttpStatus.BAD_REQUEST, 'invalid_input', 'A date or time is not valid'],
+  '22008': [HttpStatus.BAD_REQUEST, 'invalid_input', 'A date or time is out of range'],
 };
 
 /** Renders every error as RFC 9457 problem details, without leaking internals. */
