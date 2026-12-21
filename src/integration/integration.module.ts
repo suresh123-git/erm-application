@@ -1,5 +1,6 @@
 import { Body, Controller, Get, Headers, HttpCode, Inject, Injectable, Logger, Module, Param, Patch, Post, Query } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
+import { JobRunner } from '../ops/jobs.js';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import { APP_CONFIG, AppConfig } from '../common/config.js';
@@ -18,6 +19,7 @@ import { eventsQuery, webhookCreate, WebhookService, webhookUpdate } from './web
 /** One loop drives the bus: fan events out to webhooks, deliver, then run connectors; plus log retention. */
 @Injectable()
 export class IntegrationDispatcher {
+  @Inject(JobRunner) private readonly jobs!: JobRunner;
   private readonly log = new Logger(IntegrationDispatcher.name);
   private running = false;
   constructor(
@@ -34,7 +36,12 @@ export class IntegrationDispatcher {
     return { fanned, ...delivery, connectors };
   }
 
+  /** Scheduled entry point: runs on one server per slot (JobRunner). */
   @Cron(process.env.WEBHOOK_CRON ?? '* * * * *', { name: 'integration-dispatch' })
+  cron_runAll() {
+    return this.jobs.run('integration-dispatch', () => this.runAll(), { leaseSeconds: 120 });
+  }
+
   async runAll() {
     if (this.running) return; // never overlap runs within one instance; SKIP LOCKED covers several instances
     this.running = true;
@@ -52,8 +59,13 @@ export class IntegrationDispatcher {
     }
   }
 
-  /** Daily: purge security events past retention (never under 180 days, CERT-In). */
+  /** Scheduled entry point: runs on one server per slot (JobRunner). */
   @Cron(process.env.RETENTION_CRON ?? '45 1 * * *', { name: 'security-event-retention' })
+  cron_purgeSecurityEvents() {
+    return this.jobs.run('security-event-retention', () => this.purgeSecurityEvents(), { leaseSeconds: 900 });
+  }
+
+  /** Daily: purge security events past retention (never under 180 days, CERT-In). */
   async purgeSecurityEvents(): Promise<number> {
     const tenants = await this.db.global((q) => q.query<{ id: string }>('SELECT id FROM tenant'));
     let n = 0;

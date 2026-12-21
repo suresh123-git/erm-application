@@ -1,5 +1,6 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
+import { JobRunner } from '../ops/jobs.js';
 import { z } from 'zod';
 import { AuditService } from '../audit/audit.service.js';
 import { badRequest, conflict, notFound, preconditionFailed } from '../common/errors.js';
@@ -43,6 +44,7 @@ const COLS = 'a.id, a.action_no, a.parent_type, a.parent_id, a.org_unit_id, a.ti
 
 @Injectable()
 export class ActionService {
+  @Inject(JobRunner) private readonly jobs!: JobRunner;
   private readonly log = new Logger(ActionService.name);
   constructor(
     private readonly db: Db,
@@ -153,8 +155,13 @@ export class ActionService {
     return columns.map((c) => ({ ...c, count: c.items.length }));
   }
 
-  /** Daily: tells owners about overdue actions, at most once a day each. */
+  /** Scheduled entry point: runs on one server per slot (JobRunner). */
   @Cron(process.env.ACTION_REMINDER_CRON ?? '30 6 * * *', { name: 'action-reminders' })
+  cron_remindOverdue() {
+    return this.jobs.run('action-reminders', () => this.remindOverdue(), { leaseSeconds: 900 });
+  }
+
+  /** Daily: tells owners about overdue actions, at most once a day each. */
   async remindOverdue(): Promise<number> {
     const tenants = await this.db.global((q) => q.query<{ id: string }>("SELECT id FROM tenant WHERE status = 'active'"));
     let sent = 0;

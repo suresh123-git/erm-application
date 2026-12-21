@@ -1,4 +1,4 @@
-import { Inject, Injectable, OnModuleDestroy } from '@nestjs/common';
+import { Inject, Injectable, OnApplicationShutdown } from '@nestjs/common';
 import pg from 'pg';
 import { Context } from '../common/context.js';
 
@@ -48,7 +48,7 @@ class ClientTx implements Tx {
  * so PostgreSQL row-level security scopes every statement, even one missing a WHERE clause.
  */
 @Injectable()
-export class Db implements OnModuleDestroy {
+export class Db implements OnApplicationShutdown {
   constructor(@Inject(PG_POOL) private readonly pool: pg.Pool) {}
 
   /** Runs fn in a transaction bound to the authenticated request's tenant and user. */
@@ -67,8 +67,38 @@ export class Db implements OnModuleDestroy {
     return this.run(null, null, fn);
   }
 
+  /**
+   * Deadlocks (40P01) and serialization failures (40001) are retried up to twice with jitter:
+   * the whole transaction is rolled back, so re-running fn is safe for database work.
+   */
   private async run<T>(tenantId: string | null, userId: string | null, fn: (q: Tx) => Promise<T>): Promise<T> {
-    const client = await this.pool.connect();
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await this.once(tenantId, userId, fn);
+      } catch (err) {
+        const code = (err as { code?: string }).code;
+        if ((code === '40P01' || code === '40001') && attempt < 3) {
+          this.onRetry?.();
+          await new Promise((r) => setTimeout(r, 20 * attempt + Math.random() * 30));
+          continue;
+        }
+        throw err;
+      }
+    }
+  }
+
+  /** Set by the ops module to count retries without a dependency cycle. */
+  onRetry?: () => void;
+
+  private async once<T>(tenantId: string | null, userId: string | null, fn: (q: Tx) => Promise<T>): Promise<T> {
+    let client: pg.PoolClient;
+    try {
+      client = await this.pool.connect();
+    } catch (err) {
+      // pg reports pool exhaustion as a plain Error; give it a code the problem filter maps to 503.
+      if (/timeout exceeded when trying to connect/i.test((err as Error).message)) throw Object.assign(new Error('database connection pool exhausted'), { code: 'POOL_TIMEOUT' });
+      throw err;
+    }
     try {
       await client.query('BEGIN');
       await client.query("SELECT set_config('app.tenant_id', $1, true), set_config('app.user_id', $2, true)", [
@@ -91,7 +121,8 @@ export class Db implements OnModuleDestroy {
     return r.rows[0]?.ok === 1;
   }
 
-  async onModuleDestroy(): Promise<void> {
+  /** Last step of shutdown, after the HTTP server has finished in-flight requests. */
+  async onApplicationShutdown(): Promise<void> {
     await this.pool.end();
   }
 }

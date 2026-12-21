@@ -1,5 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
+import { JobRunner } from '../ops/jobs.js';
 import { z } from 'zod';
 import { AuditService } from '../audit/audit.service.js';
 import { SecurityEventService } from '../audit/security-event.service.js';
@@ -25,6 +26,7 @@ const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 
 @Injectable()
 export class ReportingService {
+  @Inject(JobRunner) private readonly jobs!: JobRunner;
   private readonly log = new Logger(ReportingService.name);
   constructor(
     private readonly db: Db,
@@ -305,7 +307,12 @@ export class ReportingService {
     return { schedules: due.length, files };
   }
 
+  /** Scheduled entry point: runs on one server per slot (JobRunner). */
   @Cron(process.env.EXPORT_CRON ?? '0 5 * * *', { name: 'scheduled-exports' })
+  cron_runAllTenants() {
+    return this.jobs.run('scheduled-exports', () => this.runAllTenants(), { leaseSeconds: 900 });
+  }
+
   async runAllTenants() {
     const tenants = await this.db.global((q) => q.query<{ id: string }>("SELECT id FROM tenant WHERE status = 'active'"));
     for (const t of tenants) {

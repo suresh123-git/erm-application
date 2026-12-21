@@ -98,6 +98,14 @@ export class EvidenceService {
       await this.securityEvent(q, 'evidence.malware_blocked', { filename: file.originalname.slice(0, 200), sha256: sha256(file.buffer) });
       throw new ApiError(HttpStatus.UNPROCESSABLE_ENTITY, 'malware_detected', 'The file was blocked by the malware scanner');
     }
+    // Storage quota per tenant (tenant.limits.storageBytes, else STORAGE_QUOTA_BYTES). The advisory
+    // lock makes concurrent uploads of one tenant check the quota one at a time.
+    await q.query("SELECT pg_advisory_xact_lock(hashtextextended($1::text || ':storage', 9))", [q.tenantId]);
+    const quota = await q.one<{ used: string; limit: string | null }>("SELECT app_tenant_storage_bytes()::text AS used, (SELECT limits->>'storageBytes' FROM tenant WHERE id = $1) AS limit", [q.tenantId]);
+    const limit = Number(quota?.limit ?? this.cfg.STORAGE_QUOTA_BYTES);
+    if (Number(quota?.used ?? 0) + file.size > limit) {
+      throw new ApiError(HttpStatus.INSUFFICIENT_STORAGE, 'storage_quota_exceeded', `This organisation has used its evidence storage (${Math.round(limit / 1024 ** 2)} MB). Purge documents past retention or ask for a larger quota.`);
+    }
     const hash = sha256(file.buffer);
     const key = `${q.tenantId}/${documentId}/v${version}`;
     await this.store.put(key, file.buffer);
