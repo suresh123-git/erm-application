@@ -1,5 +1,6 @@
 import { ConsoleLogger, INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import helmet from 'helmet';
 import { AppModule } from './app.module.js';
@@ -7,7 +8,7 @@ import { AppConfig } from './common/config.js';
 
 /** Builds the HTTP application. Shared by main.ts, the e2e tests and the OpenAPI export. */
 export async function createApp(config: AppConfig, opts: { schedule?: boolean; logger?: false } = {}): Promise<INestApplication> {
-  const app = await NestFactory.create(AppModule.forRoot(config, opts), {
+  const app = await NestFactory.create<NestExpressApplication>(AppModule.forRoot(config, opts), {
     // JSON lines in production for log shipping; readable text locally.
     logger:
       opts.logger === false
@@ -16,6 +17,8 @@ export async function createApp(config: AppConfig, opts: { schedule?: boolean; l
     bufferLogs: true,
   });
   app.use(helmet());
+  // Indicator feeds can be posted as CSV.
+  app.useBodyParser('text', { type: 'text/csv', limit: '2mb' });
   app.enableCors({
     origin: config.CORS_ORIGINS ? config.CORS_ORIGINS.split(',').map((s) => s.trim()) : false,
     exposedHeaders: ['ETag', 'x-request-id', 'idempotent-replayed'],

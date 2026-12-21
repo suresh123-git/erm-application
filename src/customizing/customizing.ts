@@ -137,6 +137,23 @@ interface StandardField {
 }
 /** Standard fields per object. Each milestone adds its objects here, so forms stay metadata-driven. */
 export const STANDARD_FIELDS: Record<string, StandardField[]> = {
+  RISK: [
+    { key: 'riskNo', label: 'Risk number', dataType: 'text', required: false, readOnly: true },
+    { key: 'title', label: 'Title', dataType: 'text', required: true },
+    { key: 'description', label: 'Description', dataType: 'text', required: false },
+    { key: 'orgUnitId', label: 'Org unit', dataType: 'reference', required: true },
+    { key: 'categoryId', label: 'Category', dataType: 'reference', required: true },
+    { key: 'ownerId', label: 'Owner', dataType: 'reference', required: true },
+    { key: 'status', label: 'Status', dataType: 'select', required: false, readOnly: true, options: ['draft', 'in_review', 'active', 'retired'] },
+    { key: 'treatment', label: 'Treatment', dataType: 'select', required: false, readOnly: true, options: ['accept', 'mitigate', 'transfer', 'avoid'] },
+  ],
+  ACTION_PLAN: [
+    { key: 'title', label: 'Title', dataType: 'text', required: true },
+    { key: 'ownerId', label: 'Owner', dataType: 'reference', required: true },
+    { key: 'dueDate', label: 'Due date', dataType: 'date', required: true },
+    { key: 'status', label: 'Status', dataType: 'select', required: false, options: ['open', 'in_progress', 'done', 'cancelled'] },
+    { key: 'pctDone', label: 'Percent done', dataType: 'number', required: false },
+  ],
   USER: [
     { key: 'name', label: 'Name', dataType: 'text', required: true },
     { key: 'email', label: 'Email', dataType: 'text', required: true },

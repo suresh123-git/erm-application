@@ -74,3 +74,40 @@ Short architecture decision records. Newest last.
 - SAML customers connect through an IdP broker that issues OIDC tokens.
 - MFA is enforced at the IdP.
 - SCIM provisioning is a separate endpoint set (blueprint IAM-02, not started).
+
+## ADR-009 Scoring profiles stored as one validated, versioned definition
+**Decision:**
+- A profile's scales, bands and method (matrix lookup, product or weighted) are one JSON definition, validated by zod: no gaps or overlaps between bands, and a matrix size that matches the scales.
+- A profile is immutable once active. Every assessment pins the exact profile row it used.
+
+**Why:**
+- The blueprint's data dictionary listed separate `scale`, `scale_level`, `rating_band` and `matrix_cell` tables.
+- One immutable document per version is simpler to validate, compare and audit, and it cannot be half-edited.
+- Old assessments keep their meaning when a new version is activated.
+
+**Revisit:** if reporting needs SQL over scale levels, add read-only views that expand the JSON.
+
+## ADR-010 Approved scores go to an append-only ledger
+**Decision:**
+- `risk_score_ledger` holds one row per approved assessment.
+- Current scores come from the view `v_risk_current_score`, created `security_invoker` so row-level security still applies.
+- Draft and in-review scores never reach the ledger.
+
+**Why:** This is the SAP ACDOCA pattern. History, trends and board snapshots come from one source, and there are no stored totals to drift.
+
+## ADR-011 Starter taxonomy uses the public Basel II event types
+**Decision:**
+- Tenants are seeded with seven level-1 enterprise categories.
+- Operational risk is split into the seven public Basel II event types.
+- Seeded categories are editable, and tenants can add their own.
+
+**Why:**
+- The blueprint mentions an ORX-aligned taxonomy. ORX's own reference taxonomy is a member resource, so we do not ship it.
+- The Basel event types are public, and ORX's level 1 aligns with them.
+
+## ADR-012 Org-scoped visibility for business records
+**Decision:**
+- Risks, action plans and indicators are visible to their owner, and to users holding the matching DISPLAY permission through an assignment that covers the record's org unit.
+- Records outside scope return 404, not 403.
+
+**Why:** Business units should not see each other's risks unless a role grants it. A 404 also avoids confirming that a record exists.

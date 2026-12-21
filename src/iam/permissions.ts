@@ -8,6 +8,12 @@ export const OBJECTS = {
   SECURITY_EVENT: ['DISPLAY'],
   CONFIG: ['CHANGE', 'DISPLAY'],
   WORKFLOW: ['DISPLAY'],
+  RISK: ['CREATE', 'CHANGE', 'DISPLAY', 'RETIRE'],
+  RISK_ASSESSMENT: ['CREATE', 'DISPLAY', 'CAMPAIGN'],
+  OBJECTIVE: ['CHANGE', 'DISPLAY'],
+  APPETITE: ['CHANGE', 'APPROVE', 'DISPLAY'],
+  ACTION_PLAN: ['CREATE', 'CHANGE', 'DISPLAY'],
+  INDICATOR: ['CHANGE', 'CAPTURE', 'DISPLAY'],
 } as const;
 
 export type ObjectCode = keyof typeof OBJECTS;
@@ -46,7 +52,49 @@ export const SYSTEM_ROLES: SystemRole[] = [
       ['SECURITY_EVENT', 'DISPLAY'],
       ['CONFIG', 'DISPLAY'],
       ['WORKFLOW', 'DISPLAY'],
+      ['RISK', 'DISPLAY'],
+      ['RISK_ASSESSMENT', 'DISPLAY'],
+      ['OBJECTIVE', 'DISPLAY'],
+      ['APPETITE', 'DISPLAY'],
+      ['ACTION_PLAN', 'DISPLAY'],
+      ['INDICATOR', 'DISPLAY'],
     ],
   },
   { code: 'EMPLOYEE', name: 'Employee', permissions: [['ORG_UNIT', 'DISPLAY']] },
+  {
+    // Second line: owns the framework, approves assessments and treatments, runs campaigns.
+    code: 'RISK_MANAGER',
+    name: 'Risk manager',
+    permissions: [
+      ...(['RISK', 'RISK_ASSESSMENT', 'OBJECTIVE', 'APPETITE', 'ACTION_PLAN', 'INDICATOR'] as const).flatMap((o) =>
+        OBJECTS[o].map((a) => [o, a] as [ObjectCode, string]),
+      ),
+      ['ORG_UNIT', 'DISPLAY'],
+      ['WORKFLOW', 'DISPLAY'],
+      ['CONFIG', 'DISPLAY'],
+      ['AUDIT_LOG', 'DISPLAY'],
+      ['IAM_USER', 'DISPLAY'],
+    ],
+  },
+  {
+    // First line: owns and assesses risks in their org scope, runs actions, captures indicators.
+    code: 'RISK_OWNER',
+    name: 'Risk owner',
+    permissions: [
+      ['RISK', 'CREATE'],
+      ['RISK', 'CHANGE'],
+      ['RISK', 'DISPLAY'],
+      ['RISK_ASSESSMENT', 'CREATE'],
+      ['RISK_ASSESSMENT', 'DISPLAY'],
+      ['OBJECTIVE', 'DISPLAY'],
+      ['APPETITE', 'DISPLAY'],
+      ['ACTION_PLAN', 'CREATE'],
+      ['ACTION_PLAN', 'CHANGE'],
+      ['ACTION_PLAN', 'DISPLAY'],
+      ['INDICATOR', 'CAPTURE'],
+      ['INDICATOR', 'DISPLAY'],
+      ['ORG_UNIT', 'DISPLAY'],
+      ['WORKFLOW', 'DISPLAY'],
+    ],
+  },
 ];

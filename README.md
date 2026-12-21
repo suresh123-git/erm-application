@@ -1,9 +1,10 @@
 # ERM application: backend
 
 Backend for a multi-tenant enterprise risk management (ERM) platform, built **backend-first** to the
-[ERM backend blueprint](https://claude.ai/artifact/Kj1EJn1m2ZE49QieYEGvCR). This repository currently
-delivers milestone **B1: Foundation**. [docs/b1-status.md](docs/b1-status.md) shows the status of each
-blueprint task.
+[ERM backend blueprint](https://claude.ai/artifact/Kj1EJn1m2ZE49QieYEGvCR). Delivered so far:
+
+- **B1 Foundation:** [docs/b1-status.md](docs/b1-status.md)
+- **B2 Risk core:** [docs/b2-status.md](docs/b2-status.md)
 
 **Stack:** NestJS 12 (ES modules) · TypeScript 6 · PostgreSQL 16+ · Vitest · zod · jose
 
@@ -18,6 +19,9 @@ blueprint task.
 | Audit | Change documents (header and field-level old/new values) in the same transaction as every change; a per-tenant SHA-256 hash chain; append-only at the privilege and trigger level; verification API; nightly verification and anchoring |
 | Configuration | Number ranges (gap-free, concurrency-safe), custom fields with validation, a `/v1/metadata/{objectType}` endpoint for metadata-driven forms |
 | Workflow | State-machine engine with approval steps, approver scope by org unit, SLA timers with an overdue sweep, a work inbox, in-app notifications |
+| Risk register (B2) | Org-scoped visibility, R-numbering, approval to go live, filters by taxonomy branch and org subtree, aggregate detail call, bulk update, duplicate warnings, saved views, central templates |
+| Scoring (B2) | Configurable, versioned profiles (matrix lookup, product or weighted); inherent, residual and target assessments pinned to a profile version; overrides need a reason; approved scores posted to an append-only ledger; band escalation; campaigns |
+| Appetite, treatment, actions, KRIs (B2) | Appetite per org unit and category with second-person approval and automatic breach detection; treatment decisions approved by risk managers; numbered action plans with overdue reminders; KRIs and KCIs with RAG, persistent-breach escalation, API and CSV feeds |
 | API conventions | `/v1`; RFC 9457 problem+json errors; ETag/If-Match optimistic locking; Idempotency-Key on POST; cursor paging; OpenAPI at `/docs` |
 
 ## Run it locally
@@ -79,6 +83,7 @@ src/audit/          change documents, hash chain, anchors, security events
 src/customizing/    number ranges, custom fields, metadata
 src/workflow/       state machines, approvals, inbox, SLA sweep
 src/notifications/  in-app notifications, mailer port
+src/risk/           taxonomy, objectives, risks, scoring engine, assessments, appetite, treatment, actions, indicators
 test/               end-to-end suites
 docs/               decisions and B1 status
 ```
@@ -101,3 +106,5 @@ docs/               decisions and B1 status
 6. **Custom fields** live in an `ext jsonb` column, validated with `CustomFieldService.assertValid()`.
 7. **Approvals:** register a `WorkflowDefinition` and call `WorkflowService.start()`.
 8. **Metadata:** add the object's standard fields to `STANDARD_FIELDS` so forms stay metadata-driven.
+9. **Workflow side effects** run in `WorkflowRegistry.onEnter()` hooks, inside the transition's transaction.
+10. **Tenant defaults** (roles, taxonomy, profiles, number ranges) go in `TenantSeedService`, which must stay idempotent. Run `POST /v1/platform/tenants/{id}/seed` after upgrades.

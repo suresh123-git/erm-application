@@ -140,3 +140,58 @@ export async function asApp<T>(tenantId: string | null, fn: (c: pg.Client) => Pr
     await c.end();
   }
 }
+
+export interface RiskWorld {
+  ten: TestTenant;
+  fin: string;
+  hr: string;
+  owner: { id: string; token: string };
+  manager: { id: string; token: string };
+  hrOwner: { id: string; token: string };
+  cat: Record<string, string>;
+}
+
+/** A tenant with Finance and HR units, a Finance risk owner, a tenant-wide risk manager and an HR risk owner. */
+export async function riskWorld(t: TestApp, prefix: string): Promise<RiskWorld> {
+  const ten = await newTenant(t, prefix);
+  const ou = async (code: string) =>
+    (await t.http.post('/v1/org-units').set(ten.auth()).send({ parentId: ten.rootOrgUnitId, code, name: code, type: 'business_unit' }).expect(201)).body.id as string;
+  const fin = await ou('FIN');
+  const hr = await ou('HR');
+  const owner = await newUser(t, ten, fin, 'Owner');
+  const manager = await newUser(t, ten, ten.rootOrgUnitId, 'Manager');
+  const hrOwner = await newUser(t, ten, hr, 'HrOwner');
+  await assign(t, ten, owner.id, await roleId(t, ten, 'RISK_OWNER'), fin);
+  await assign(t, ten, manager.id, await roleId(t, ten, 'RISK_MANAGER'), ten.rootOrgUnitId);
+  await assign(t, ten, hrOwner.id, await roleId(t, ten, 'RISK_OWNER'), hr);
+  const cats = (await t.http.get('/v1/risk-categories').set(ten.auth()).expect(200)).body as { id: string; code: string }[];
+  return { ten, fin, hr, owner, manager, hrOwner, cat: Object.fromEntries(cats.map((c) => [c.code, c.id])) };
+}
+
+/** Approves the open step for an object from the given approver's inbox. */
+export async function approve(t: TestApp, w: { ten: TestTenant }, approverToken: string, objectId: string, decision: 'approve' | 'reject' = 'approve') {
+  const inbox = await t.http.get('/v1/inbox').set(w.ten.auth(approverToken)).expect(200);
+  const step = inbox.body.approvals.find((s: { objectId: string }) => s.objectId === objectId);
+  if (!step) throw new Error(`no open step for ${objectId}`);
+  return t.http.post(`/v1/approvals/${step.stepId}/decision`).set(w.ten.auth(approverToken)).send({ decision }).expect(200);
+}
+
+/** Creates a risk as the owner, submits it and has the manager approve it: an active risk. */
+export async function activeRisk(t: TestApp, w: RiskWorld, title: string): Promise<{ id: string; riskNo: string }> {
+  const r = await t.http.post('/v1/risks').set(w.ten.auth(w.owner.token)).send({ title, orgUnitId: w.fin, categoryId: w.cat.OP_EXECUTION, ownerId: w.owner.id }).expect(201);
+  await t.http.post(`/v1/risks/${r.body.id}/submit`).set(w.ten.auth(w.owner.token)).expect(200);
+  await approve(t, w, w.manager.token, r.body.id);
+  return { id: r.body.id, riskNo: r.body.riskNo };
+}
+
+/** Runs a full assessment (create, rate, submit, approve) and returns it. */
+export async function approvedAssessment(t: TestApp, w: RiskWorld, riskId: string, kind: string, likelihood: number, impact: number) {
+  const a = await t.http
+    .post(`/v1/risks/${riskId}/assessments`)
+    .set(w.ten.auth(w.owner.token))
+    .send({ kind, ratings: { likelihood: { level: likelihood, rationale: 'test' }, impact: { level: impact } } })
+    .expect(201);
+  await t.http.post(`/v1/assessments/${a.body.id}/submit`).set(w.ten.auth(w.owner.token)).expect(200);
+  await approve(t, w, w.manager.token, a.body.id);
+  return a.body as { id: string; finalScore: string; finalBand: string };
+}

@@ -1,14 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
 import { SecurityEventService } from '../audit/security-event.service.js';
-import { conflict } from '../common/errors.js';
+import { conflict, notFound } from '../common/errors.js';
 import { newId } from '../common/ids.js';
 import { Db } from '../database/db.service.js';
 import { AssignmentService } from '../iam/assignments.js';
 import { OrgUnitService } from '../iam/org-units.js';
-import { SYSTEM_ROLES } from '../iam/permissions.js';
 import { RoleService } from '../iam/roles.js';
 import { UserService } from '../iam/users.js';
+import { TenantSeedService } from './seed.service.js';
 
 export const createTenantSchema = z.object({
   code: z.string().regex(/^[a-z0-9][a-z0-9-]{1,39}$/, 'Use lower case letters, digits and hyphens'),
@@ -31,6 +31,7 @@ export class TenantService {
     private readonly users: UserService,
     private readonly assignments: AssignmentService,
     private readonly events: SecurityEventService,
+    private readonly seeder: TenantSeedService,
   ) {}
 
   /** Creates a tenant with its root org unit, system roles and first administrator, atomically. */
@@ -48,26 +49,25 @@ export class TenantService {
       // The bootstrap runs in the same transaction, now bound to the new tenant.
       const q = await g.bindTenant(id);
       const root = await this.orgUnits.createRoot(q, input.name);
-      const roles: Record<string, string> = {};
-      for (const r of SYSTEM_ROLES) {
-        const role = await this.roles.create(
-          q,
-          null,
-          { code: r.code, name: r.name, permissions: r.permissions.map(([object, activity]) => ({ object, activity })) },
-          true,
-        );
-        roles[r.code] = role.id;
-      }
+      await this.seeder.seed(q);
+      const adminRole = (await this.roles.getByCode(q, 'TENANT_ADMIN'))!;
       const admin = await this.users.create(q, null, { ...input.admin, orgUnitId: root.id });
       await this.assignments.assign(
         q,
         null,
-        { userId: admin.id, roleId: roles.TENANT_ADMIN!, scopeOrgId: root.id, includeChildren: true },
+        { userId: admin.id, roleId: adminRole.id, scopeOrgId: root.id, includeChildren: true },
         true,
       );
       await this.events.record(q, 'tenant.created', { code: input.code });
       return { tenant: { id, code: input.code, name: input.name, region: input.region }, rootOrgUnitId: root.id, adminUserId: admin.id };
     });
+  }
+
+  /** Re-runs the idempotent seed for one tenant, e.g. after an upgrade adds roles or permissions. */
+  async reseed(id: string) {
+    const exists = await this.db.global((q) => q.one('SELECT 1 FROM tenant WHERE id = $1', [id]));
+    if (!exists) throw notFound('Tenant');
+    return this.db.txAs(id, null, (q) => this.seeder.seed(q));
   }
 
   list() {

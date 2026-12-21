@@ -56,7 +56,7 @@ export class WorkflowService {
       [q.tenantId, id, defId, input.objectType, input.objectId, input.orgUnitId, def.initial, actor],
     ))!;
     await this.audit.record(q, { objectType: 'WORKFLOW_INSTANCE', objectId: id, action: 'create', after: { state: inst.state, objectType: inst.objectType, objectId: inst.objectId } });
-    await this.enterState(q, def, inst);
+    await this.enterState(q, def, inst, actor, null);
     return inst;
   }
 
@@ -72,7 +72,7 @@ export class WorkflowService {
         [inst.id, actor, comment ?? null],
       );
     }
-    return this.transition(q, def, inst, action);
+    return this.transition(q, def, inst, action, actor);
   }
 
   /** An approver decides an open step. The requester can never approve their own request. */
@@ -93,7 +93,7 @@ export class WorkflowService {
       actor,
       comment ?? null,
     ]);
-    const next = await this.transition(q, this.definition(inst.objectType), inst, decision);
+    const next = await this.transition(q, this.definition(inst.objectType), inst, decision, actor);
     await this.notifications.notify(q, [inst.startedBy], 'approval.decided', {
       instanceId: inst.id, objectType: inst.objectType, objectId: inst.objectId, decision, state: next.state,
     });
@@ -186,7 +186,12 @@ export class WorkflowService {
     return inst;
   }
 
-  private async transition(q: Tx, def: WorkflowDefinition, inst: Instance, action: string): Promise<Instance> {
+  /** Open workflow for a business object, if any. */
+  openFor(q: Tx, objectType: string, objectId: string) {
+    return q.one<Instance>(`SELECT ${ICOLS} FROM workflow_instance WHERE object_type = $1 AND object_id = $2 AND completed_at IS NULL`, [objectType, objectId]);
+  }
+
+  private async transition(q: Tx, def: WorkflowDefinition, inst: Instance, action: string, actor: string): Promise<Instance> {
     const t = findTransition(def, inst.state, action);
     if (!t) throw conflict('invalid_transition', `Action ${action} is not allowed in state ${inst.state}`);
     const final = !!def.states[t.to]?.final;
@@ -196,11 +201,17 @@ export class WorkflowService {
       [inst.id, t.to, final],
     ))!;
     await this.audit.record(q, { objectType: 'WORKFLOW_INSTANCE', objectId: inst.id, action: 'transition', before: { state: inst.state }, after: { state: next.state, lastAction: action } });
-    await this.enterState(q, def, next);
+    await this.enterState(q, def, next, actor, action);
     return next;
   }
 
-  private async enterState(q: Tx, def: WorkflowDefinition, inst: Instance): Promise<void> {
+  private async enterState(q: Tx, def: WorkflowDefinition, inst: Instance, actor: string | null, action: string | null): Promise<void> {
+    for (const hook of this.registry.hooksFor(inst.objectType, inst.state)) {
+      await hook(q, {
+        instanceId: inst.id, objectType: inst.objectType, objectId: inst.objectId, orgUnitId: inst.orgUnitId,
+        state: inst.state, startedBy: inst.startedBy, actorId: actor, action,
+      });
+    }
     const approval = def.states[inst.state]?.approval;
     if (!approval) return;
     const role = await q.one<{ id: string }>('SELECT id FROM role WHERE code = $1', [approval.approverRole]);
