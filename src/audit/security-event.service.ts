@@ -11,7 +11,11 @@ export type SecurityEventType =
   | 'iam.user_status_changed'
   | 'audit.chain_verified'
   | 'audit.chain_broken'
-  | 'tenant.created';
+  | 'tenant.created'
+  | 'evidence.malware_blocked'
+  | 'evidence.integrity_failed'
+  | 'evidence.legal_hold_placed'
+  | 'evidence.legal_hold_lifted';
 
 @Injectable()
 export class SecurityEventService {

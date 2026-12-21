@@ -1,5 +1,7 @@
 import { Module, OnModuleInit } from '@nestjs/common';
 import { CustomizingModule } from '../customizing/customizing.js';
+import { EvidenceModule } from '../evidence/evidence.module.js';
+import { IssuesModule } from '../issues/issues.js';
 import { IamModule } from '../iam/iam.module.js';
 import { NotificationsModule } from '../notifications/notifications.js';
 import { WorkflowRegistry } from '../workflow/registry.js';
@@ -16,7 +18,7 @@ import { SavedViewService, TemplateService } from './templates.service.js';
 const review = (slaHours: number) => ({ approval: { stepCode: 'risk_manager_review', approverRole: 'RISK_MANAGER', slaHours } });
 
 @Module({
-  imports: [IamModule, WorkflowModule, NotificationsModule, CustomizingModule],
+  imports: [IamModule, WorkflowModule, NotificationsModule, CustomizingModule, IssuesModule, EvidenceModule],
   controllers: [TaxonomyController, RiskController],
   providers: [TaxonomyService, ObjectiveService, RiskService, AssessmentService, AppetiteService, ActionService, IndicatorService, TemplateService, SavedViewService],
   exports: [RiskService, AssessmentService, AppetiteService],

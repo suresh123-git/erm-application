@@ -14,7 +14,14 @@ export const OBJECTS = {
   APPETITE: ['CHANGE', 'APPROVE', 'DISPLAY'],
   ACTION_PLAN: ['CREATE', 'CHANGE', 'DISPLAY'],
   INDICATOR: ['CHANGE', 'CAPTURE', 'DISPLAY'],
+  CONTROL: ['CREATE', 'CHANGE', 'DISPLAY', 'ATTEST'],
+  CONTROL_TEST: ['PLAN', 'EXECUTE', 'REVIEW', 'DISPLAY'],
+  COMPLIANCE: ['CHANGE', 'DISPLAY'],
+  EVIDENCE: ['UPLOAD', 'DISPLAY', 'REQUEST', 'LEGAL_HOLD'],
+  ISSUE: ['CREATE', 'CHANGE', 'DISPLAY'],
 } as const;
+
+const allOf = (...objects: ObjectCode[]): [ObjectCode, string][] => objects.flatMap((o) => OBJECTS[o].map((a) => [o, a] as [ObjectCode, string]));
 
 export type ObjectCode = keyof typeof OBJECTS;
 export type Activity = (typeof OBJECTS)[ObjectCode][number];
@@ -58,6 +65,11 @@ export const SYSTEM_ROLES: SystemRole[] = [
       ['APPETITE', 'DISPLAY'],
       ['ACTION_PLAN', 'DISPLAY'],
       ['INDICATOR', 'DISPLAY'],
+      ['CONTROL', 'DISPLAY'],
+      ['CONTROL_TEST', 'DISPLAY'],
+      ['COMPLIANCE', 'DISPLAY'],
+      ['EVIDENCE', 'DISPLAY'],
+      ['ISSUE', 'DISPLAY'],
     ],
   },
   { code: 'EMPLOYEE', name: 'Employee', permissions: [['ORG_UNIT', 'DISPLAY']] },
@@ -74,6 +86,14 @@ export const SYSTEM_ROLES: SystemRole[] = [
       ['CONFIG', 'DISPLAY'],
       ['AUDIT_LOG', 'DISPLAY'],
       ['IAM_USER', 'DISPLAY'],
+      ['CONTROL', 'CREATE'],
+      ['CONTROL', 'CHANGE'],
+      ['CONTROL', 'DISPLAY'],
+      ['CONTROL_TEST', 'DISPLAY'],
+      ['COMPLIANCE', 'DISPLAY'],
+      ['EVIDENCE', 'DISPLAY'],
+      ['EVIDENCE', 'REQUEST'],
+      ...allOf('ISSUE'),
     ],
   },
   {
@@ -95,6 +115,40 @@ export const SYSTEM_ROLES: SystemRole[] = [
       ['INDICATOR', 'DISPLAY'],
       ['ORG_UNIT', 'DISPLAY'],
       ['WORKFLOW', 'DISPLAY'],
+      ['CONTROL', 'DISPLAY'],
+      ['CONTROL', 'ATTEST'],
+      ['EVIDENCE', 'UPLOAD'],
+      ['EVIDENCE', 'DISPLAY'],
+      ['ISSUE', 'DISPLAY'],
+    ],
+  },
+  {
+    // Runs control tests and collects evidence; cannot sign off their own tests.
+    code: 'CONTROL_TESTER',
+    name: 'Control tester',
+    permissions: [
+      ['CONTROL', 'DISPLAY'],
+      ['CONTROL_TEST', 'EXECUTE'],
+      ['CONTROL_TEST', 'DISPLAY'],
+      ['EVIDENCE', 'UPLOAD'],
+      ['EVIDENCE', 'DISPLAY'],
+      ['EVIDENCE', 'REQUEST'],
+      ['ISSUE', 'CREATE'],
+      ['ISSUE', 'DISPLAY'],
+      ['RISK', 'DISPLAY'],
+      ['ORG_UNIT', 'DISPLAY'],
+    ],
+  },
+  {
+    // Second line compliance: frameworks, mappings, applicability, test planning and sign-off.
+    code: 'COMPLIANCE_OFFICER',
+    name: 'Compliance officer',
+    permissions: [
+      ...allOf('COMPLIANCE', 'CONTROL', 'CONTROL_TEST', 'EVIDENCE', 'ISSUE'),
+      ['RISK', 'DISPLAY'],
+      ['ORG_UNIT', 'DISPLAY'],
+      ['WORKFLOW', 'DISPLAY'],
+      ['AUDIT_LOG', 'DISPLAY'],
     ],
   },
 ];

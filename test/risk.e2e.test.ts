@@ -24,7 +24,7 @@ describe('tenant seed', () => {
   it('can be re-run safely after an upgrade', async () => {
     const before = await t.http.get('/v1/risk-categories').set(w.ten.auth()).expect(200);
     const res = await t.http.post(`/v1/platform/tenants/${w.ten.tenantId}/seed`).set('x-platform-key', env.platformKey).expect(200);
-    expect(res.body.rolesSynced).toBe(5);
+    expect(res.body.rolesSynced).toBe(7);
     const after = await t.http.get('/v1/risk-categories').set(w.ten.auth()).expect(200);
     expect(after.body).toHaveLength(before.body.length);
   });

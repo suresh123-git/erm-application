@@ -40,8 +40,11 @@ describe('action plans', () => {
     expect(board.body.find((c: { status: string }) => c.status === 'open').count).toBe(1);
   });
 
-  it('needs evidence to close an action that requires it', async () => {
-    await t.http.patch(`/v1/action-plans/${actionId}`).set(w.ten.auth(w.owner.token)).set('if-match', '"1"').send({ status: 'done' }).expect(400);
+  it('needs uploaded evidence to close an action that requires it', async () => {
+    const res = await t.http.patch(`/v1/action-plans/${actionId}`).set(w.ten.auth(w.owner.token)).set('if-match', '"1"').send({ status: 'done', completionNote: 'Done' }).expect(400);
+    expect(res.body.code).toBe('evidence_required');
+    await t.http.post('/v1/documents').set(w.ten.auth(w.owner.token)).field('objectType', 'ACTION_PLAN').field('objectId', actionId).field('title', 'KYC automation test report')
+      .attach('file', Buffer.from('Automated KYC checks: 50 of 50 test cases passed.'), { filename: 'kyc-test-report.txt', contentType: 'text/plain' }).expect(201);
     const done = await t.http.patch(`/v1/action-plans/${actionId}`).set(w.ten.auth(w.owner.token)).set('if-match', '"1"')
       .send({ status: 'done', completionNote: 'Automated checks live since 12 Dec; test report attached in DMS ref 4411' }).expect(200);
     expect(done.body).toMatchObject({ status: 'done', pctDone: 100 });
@@ -92,6 +95,9 @@ describe('key risk indicators', () => {
       .send('code,period_end,value\nKRI-KYC-PEND,2026-11-30,14\n').expect(200);
     expect(csv.body.results[0]).toMatchObject({ status: 'red', consecutiveBreaches: 3 });
     expect((await notes(w.manager.token)).some((n) => n.templateCode === 'kri.persistent_breach')).toBe(true);
+    expect(csv.body.results[0].issue).toMatchObject({ created: true, issueNo: 'I-000001' });
+    const issues = await t.http.get('/v1/issues?sourceType=kri').set(w.ten.auth(w.owner.token)).expect(200);
+    expect(issues.body[0]).toMatchObject({ sourceId: kri, severity: 'high', status: 'open' });
     await t.http.post('/v1/indicator-values/csv').set(w.ten.auth(w.owner.token)).set('content-type', 'text/csv').send('wrong,header\nx').expect(400);
     const series = await t.http.get(`/v1/indicators/${kri}/values?from=2026-09-01`).set(w.ten.auth(w.owner.token)).expect(200);
     expect(series.body.map((v: { status: string }) => v.status)).toEqual(['amber', 'red', 'red']);

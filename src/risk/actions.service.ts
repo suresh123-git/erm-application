@@ -7,6 +7,7 @@ import { newId } from '../common/ids.js';
 import { Db, Tx } from '../database/db.service.js';
 import { NumberRangeService } from '../customizing/customizing.js';
 import { AuthzService, coversOrg } from '../iam/authz.service.js';
+import { EvidenceService } from '../evidence/evidence.service.js';
 import { NotificationService } from '../notifications/notifications.js';
 import { WorkflowService } from '../workflow/workflow.service.js';
 import { RiskService } from './risks.service.js';
@@ -51,6 +52,7 @@ export class ActionService {
     private readonly risks: RiskService,
     private readonly workflow: WorkflowService,
     private readonly notifications: NotificationService,
+    private readonly evidence: EvidenceService,
   ) {}
 
   // ---------- treatment ----------
@@ -118,7 +120,9 @@ export class ActionService {
     await this.canManage(q, actor, before, 'CHANGE');
     if (['done', 'cancelled'].includes(before.status)) throw conflict('action_closed', 'A closed action cannot be changed');
     const done = input.status === 'done';
-    if (done && before.evidenceRequired && !input.completionNote) throw badRequest('evidence_required', 'This action needs a completion note describing the evidence');
+    if (done && before.evidenceRequired && (await this.evidence.countFor(q, 'ACTION_PLAN', id)) === 0) {
+      throw badRequest('evidence_required', 'Upload evidence to this action before closing it');
+    }
     if (input.ownerId && !(await q.one("SELECT 1 FROM app_user WHERE id = $1 AND status = 'active'", [input.ownerId]))) throw badRequest('invalid_owner', 'The owner does not exist or is inactive');
     const row = await q.one(
       `UPDATE action_plan a SET title = coalesce($3, title), description = CASE WHEN $4 THEN $5 ELSE description END,

@@ -29,7 +29,11 @@ const IMPACTS: [string, string, string][] = [
   ['FINANCIAL', 'Financial loss', 'currency'], ['REPUTATION', 'Reputation', 'rating'], ['REGULATORY', 'Regulatory', 'rating'],
   ['CUSTOMER', 'Customer harm', 'count'], ['OPERATIONS', 'Operational disruption', 'days'], ['SAFETY', 'Health and safety', 'rating'],
 ];
-const RANGES: [string, string][] = [['RISK', 'R-'], ['ACTION', 'A-']];
+const RANGES: [string, string][] = [['RISK', 'R-'], ['ACTION', 'A-'], ['CONTROL', 'C-'], ['CONTROL_TEST', 'CT-'], ['ISSUE', 'I-']];
+/** Starting retention for evidence; tenants set their own per regulator. */
+const RETENTION: [string, number, string][] = [
+  ['DEFAULT', 8, 'Starting value: Companies Act 2013 s.128(5) keeps books of account 8 years. Adjust per regulator.'],
+];
 
 /**
  * Idempotent tenant seed: system roles kept in step with code, starter taxonomy, default scoring
@@ -82,6 +86,9 @@ export class TenantSeedService {
     }
     for (const [type, prefix] of RANGES) {
       await q.query('INSERT INTO number_range (tenant_id, object_type, prefix) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [q.tenantId, type, prefix]);
+    }
+    for (const [type, years, basis] of RETENTION) {
+      await q.query('INSERT INTO retention_rule (tenant_id, object_type, years, basis) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING', [q.tenantId, type, years, basis]);
     }
     await this.audit.record(q, {
       objectType: 'TENANT_SEED',

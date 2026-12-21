@@ -45,6 +45,7 @@ export async function startApp(): Promise<TestApp> {
     AUTH_DEV_SECRET: env.devSecret,
     PLATFORM_API_KEY: env.platformKey,
     ANCHOR_DIR: mkdtempSync(join(tmpdir(), 'erm-anchors-')),
+    EVIDENCE_DIR: mkdtempSync(join(tmpdir(), 'erm-evidence-')),
     LOG_LEVEL: 'error',
   });
   const app = await createApp(config, { schedule: false, logger: false });
@@ -194,4 +195,26 @@ export async function approvedAssessment(t: TestApp, w: RiskWorld, riskId: strin
   await t.http.post(`/v1/assessments/${a.body.id}/submit`).set(w.ten.auth(w.owner.token)).expect(200);
   await approve(t, w, w.manager.token, a.body.id);
   return a.body as { id: string; finalScore: string; finalBand: string };
+}
+
+export interface ControlWorld extends RiskWorld {
+  tester: { id: string; token: string };
+  officer: { id: string; token: string };
+}
+
+/** Adds a Finance control tester and a tenant-wide compliance officer to a risk world. */
+export async function controlWorld(t: TestApp, prefix: string): Promise<ControlWorld> {
+  const w = await riskWorld(t, prefix);
+  const tester = await newUser(t, w.ten, w.fin, 'Tester');
+  const officer = await newUser(t, w.ten, w.ten.rootOrgUnitId, 'Officer');
+  await assign(t, w.ten, tester.id, await roleId(t, w.ten, 'CONTROL_TESTER'), w.fin);
+  await assign(t, w.ten, officer.id, await roleId(t, w.ten, 'COMPLIANCE_OFFICER'), w.ten.rootOrgUnitId);
+  return { ...w, tester, officer };
+}
+
+export async function newControl(t: TestApp, w: ControlWorld, title: string, keyControl = true) {
+  const c = await t.http.post('/v1/controls').set(w.ten.auth(w.manager.token)).send({
+    title, type: 'preventive', nature: 'manual', frequency: 'monthly', keyControl, ownerId: w.owner.id, orgUnitId: w.fin,
+  }).expect(201);
+  return c.body as { id: string; controlNo: string };
 }
