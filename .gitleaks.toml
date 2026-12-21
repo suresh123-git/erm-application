@@ -1,0 +1,14 @@
+# Default gitleaks rules, plus an allowlist for the fixed, non-secret values used only by tests and
+# the CI scan environment. Keep this list to exact strings: never allowlist whole files or paths.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Test and CI-only placeholder keys"
+regexes = [
+  '''test-integration-key-0123456789abcdef''',
+  '''dast-integration-key-0123456789abcd''',
+  '''dast-dev-secret-dast-dev-secret-0001''',
+  '''dast-platform-key-dast-platform-key-01''',
+  '''dev-integration-key-change-me-32-chars''',
+]

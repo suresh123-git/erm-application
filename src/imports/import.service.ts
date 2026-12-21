@@ -37,16 +37,16 @@ const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const truthy = (v: string) => ['true', 'yes', 'y', '1', 'key'].includes(v.toLowerCase());
 
 /** Converts spreadsheet text to the custom field's type; leaves invalid input for the validator to report. */
-function coerceExt(defs: FieldDef[], raw: Record<string, string>): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(raw)) {
+function coerceExt(defs: FieldDef[], raw: Map<string, string>): Record<string, unknown> {
+  // Built from entries (no property assignment by user-chosen name), so a column mapped to
+  // "__proto__" or similar can never touch an object prototype.
+  const out: [string, unknown][] = [];
+  for (const [k, v] of raw) {
     if (v === '') continue;
     const d = defs.find((x) => x.key === k);
-    if (d?.dataType === 'number' && !Number.isNaN(Number(v))) out[k] = Number(v);
-    else if (d?.dataType === 'boolean') out[k] = truthy(v);
-    else out[k] = v;
+    out.push([k, d?.dataType === 'number' && !Number.isNaN(Number(v)) ? Number(v) : d?.dataType === 'boolean' ? truthy(v) : v]);
   }
-  return out;
+  return Object.fromEntries(out);
 }
 
 interface Row { rowNo: number; status: 'valid' | 'duplicate' | 'error'; data: Record<string, unknown>; errors: string[]; duplicateOf: string | null }
@@ -126,15 +126,23 @@ export class ImportService {
     for (let i = 0; i < input.rows.length; i++) {
       const src = input.rows[i]!;
       const rowNo = i + 2; // spreadsheet line numbers: header is line 1
-      const v: Record<string, string> = {};
-      const ext: Record<string, string> = {};
+      // Maps, not objects keyed by user-chosen names (prototype pollution).
+      const fieldsIn = new Map<string, string>();
+      const ext = new Map<string, string>();
+      const cell = new Map(Object.entries(src));
       for (const [col, target] of Object.entries(mapping)) {
-        const val = src[col] === null || src[col] === undefined ? '' : String(src[col]).trim();
-        if (target.startsWith('ext.')) ext[target.slice(4)] = val;
-        else v[target] = val;
+        const raw = cell.get(col);
+        const val = raw === null || raw === undefined ? '' : String(raw).trim();
+        if (target.startsWith('ext.')) ext.set(target.slice(4), val);
+        else fieldsIn.set(target, val);
       }
+      const v = {
+        title: fieldsIn.get('title') ?? '', description: fieldsIn.get('description') ?? '', orgUnitCode: fieldsIn.get('orgUnitCode') ?? '',
+        categoryCode: fieldsIn.get('categoryCode') ?? '', ownerEmail: fieldsIn.get('ownerEmail') ?? '', legacyId: fieldsIn.get('legacyId') ?? '',
+        type: fieldsIn.get('type') ?? '', nature: fieldsIn.get('nature') ?? '', frequency: fieldsIn.get('frequency') ?? '', keyControl: fieldsIn.get('keyControl') ?? '',
+      };
       const errors: string[] = [];
-      for (const r of fields.required) if (!v[r]) errors.push(`${r} is required`);
+      for (const r of fields.required) if (!fieldsIn.get(r)) errors.push(`${r} is required`);
       if (v.title && (v.title.length < 3 || v.title.length > 300)) errors.push('title must be 3 to 300 characters');
       const orgUnitId = v.orgUnitCode ? orgs.get(v.orgUnitCode.toLowerCase()) : undefined;
       if (v.orgUnitCode && !orgUnitId) errors.push(`unknown org unit ${v.orgUnitCode}`);
@@ -163,7 +171,7 @@ export class ImportService {
 
       let duplicateOf: string | null = null;
       if (!errors.length) {
-        const key = `${orgUnitId}|${norm(v.title!)}`;
+        const key = `${orgUnitId}|${norm(v.title)}`;
         if (v.legacyId && legacySeen.has(v.legacyId)) duplicateOf = `row ${legacySeen.get(v.legacyId)} (same legacyId)`;
         else if (seen.has(key)) duplicateOf = `row ${seen.get(key)}`;
         else {
