@@ -23,12 +23,22 @@ const schema = z
     CORS_ORIGINS: z.string().default(''),
     SLA_SWEEP_CRON: z.string().default('*/5 * * * *'),
     ANCHOR_CRON: z.string().default('15 0 * * *'),
+    // Encrypts webhook and connector secrets. Without it, integrations cannot be configured.
+    INTEGRATION_SECRET_KEY: z.string().min(32).optional(),
+    // Outbound calls: http and private addresses are refused unless explicitly allowed (never in production).
+    OUTBOUND_ALLOW_HTTP: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
+    OUTBOUND_ALLOW_PRIVATE: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
+    WEBHOOK_CRON: z.string().default('* * * * *'),
+    SECURITY_EVENT_RETENTION_DAYS: z.coerce.number().int().min(180).default(730),
   })
   .superRefine((c, ctx) => {
     if (c.AUTH_MODE === 'dev') {
       if (c.NODE_ENV === 'production') ctx.addIssue({ code: 'custom', message: 'AUTH_MODE=dev is not allowed in production' });
       if (!c.AUTH_DEV_SECRET || c.AUTH_DEV_SECRET.length < 32)
         ctx.addIssue({ code: 'custom', message: 'AUTH_DEV_SECRET must be at least 32 characters when AUTH_MODE=dev' });
+    }
+    if (c.NODE_ENV === 'production' && (c.OUTBOUND_ALLOW_HTTP || c.OUTBOUND_ALLOW_PRIVATE)) {
+      ctx.addIssue({ code: 'custom', message: 'OUTBOUND_ALLOW_HTTP and OUTBOUND_ALLOW_PRIVATE are not allowed in production' });
     }
     if (c.AUTH_MODE === 'oidc' && !c.OIDC_ISSUER) ctx.addIssue({ code: 'custom', message: 'OIDC_ISSUER is required when AUTH_MODE=oidc' });
   });

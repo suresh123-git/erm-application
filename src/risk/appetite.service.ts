@@ -65,6 +65,14 @@ export class AppetiteService {
       [id, actor],
     ))!;
     await this.audit.record(q, { objectType: 'RISK_APPETITE', objectId: id, action: 'update', before: { status: 'draft' }, after: { status: 'approved', supersedes: superseded.map((s) => s.id) } });
+    // A new or tighter statement applies at once to risks already scored, not only to the next assessment.
+    const scored = await q.query<{ riskId: string; score: string; bandCode: string }>(
+      `SELECT c.risk_id, c.score, c.band_code FROM risk_score_current c JOIN risk r ON r.tenant_id = c.tenant_id AND r.id = c.risk_id
+         JOIN org_unit ou ON ou.tenant_id = r.tenant_id AND ou.id = r.org_unit_id
+        WHERE c.score_type = 'residual' AND r.status = 'active' AND ou.path LIKE (SELECT path FROM org_unit WHERE id = $1) || '%'`,
+      [a.orgUnitId],
+    );
+    for (const s of scored) await this.evaluate(q, s.riskId, Number(s.score), s.bandCode);
     return row;
   }
 

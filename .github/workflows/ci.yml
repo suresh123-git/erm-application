@@ -33,6 +33,8 @@ jobs:
       - name: End-to-end tests (includes cross-tenant leak tests)
         run: npm run test:e2e
       - run: npm run build
+      - name: Contract check (fails on breaking API changes)
+        run: node dist/scripts/check-contract.js
       - name: Export the API contract
         run: node dist/scripts/export-openapi.js
       - uses: actions/upload-artifact@v4
@@ -40,3 +42,78 @@ jobs:
           name: openapi
           path: openapi.json
       - run: npm audit --omit=dev --audit-level=high
+
+  secrets-and-dependencies:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Secret scan (gitleaks)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Dependency review (new vulnerable or copyleft dependencies)
+        if: github.event_name == 'pull_request'
+        uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: high
+          deny-licenses: AGPL-3.0, GPL-3.0
+
+  dast:
+    # Dynamic scan: runs the API with a sandbox tenant and points OWASP ZAP at the OpenAPI spec,
+    # authenticated as the sandbox tenant admin.
+    runs-on: ubuntu-latest
+    needs: test
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 3s --health-retries 20
+    env:
+      DATABASE_OWNER_URL: postgres://postgres:postgres@localhost:5432/postgres
+      APP_DB_PASSWORD: dast-app-password
+      DATABASE_URL: postgres://erm_app:dast-app-password@localhost:5432/postgres
+      AUTH_MODE: dev
+      AUTH_DEV_SECRET: dast-dev-secret-dast-dev-secret-0001
+      PLATFORM_API_KEY: dast-platform-key-dast-platform-key-01
+      INTEGRATION_SECRET_KEY: dast-integration-key-0123456789abcd
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci && npm run build
+      - run: npm run db:migrate
+      - name: Start the API
+        run: |
+          nohup node dist/main.js > api.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf localhost:3000/health && break; sleep 1; done
+      - name: Seed a sandbox tenant and mint an admin token
+        run: |
+          node dist/scripts/seed-sandbox.js dast > sandbox.json
+          TENANT=$(node -p "require('./sandbox.json').tenantId")
+          echo "ZAP_AUTH_HEADER_VALUE=Bearer $(npm run -s token:dev -- $TENANT admin@dast)" >> $GITHUB_ENV
+      - name: OWASP ZAP API scan
+        uses: zaproxy/action-api-scan@v0.9.0
+        with:
+          target: http://localhost:3000/docs-json
+          format: openapi
+          fail_action: false
+          allow_issue_writing: false
+          cmd_options: -a
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dast
+          path: |
+            report_html.html
+            report_json.json
+            api.log

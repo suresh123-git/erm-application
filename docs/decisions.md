@@ -189,3 +189,57 @@ Short architecture decision records. Newest last.
 - Periods are calendar quarters, halves and years for now; a fiscal-year offset is a customizing item for B5.
 
 **Why:** What the board approved must be exactly what it later reads, and anyone can check that with the hash.
+
+## ADR-023 Business events through a transactional outbox, thin by design
+**Decision:**
+- Every audited change to a public object type (risks, assessments, treatments, actions, indicators, controls, tests, issues, incidents, board packs, documents) also writes one row to `event_outbox`, in the same transaction. An event exists exactly when its change committed.
+- Event types are `<object>.created`, `.updated`, `.status_changed` and `.deleted`.
+- Payloads carry ids, the action, changed field names and, for status changes, the old and new status. They never carry field values, so a receiver learns nothing it could not read through the API with its own rights.
+- The outbox is the integration bus: webhooks fan out from it, connectors read it from their own cursors, and `GET /v1/events?after=<seq>` lets a client pull it.
+
+**Why:** It avoids dual writes (a commit without its event, or an event for a rolled-back change), with no broker to run. A broker (Kafka, SQS) can be fed from the outbox later without changing producers.
+
+## ADR-024 Signed webhooks with retries and an SSRF guard
+**Decision:**
+- Deliveries follow the Standard Webhooks scheme: `webhook-id`, `webhook-timestamp` and `webhook-signature` (`v1,` + base64 HMAC-SHA256 over `id.timestamp.body`).
+- The signing secret is shown once, at creation or rotation. It is stored AES-256-GCM-encrypted with a key held outside the database (`INTEGRATION_SECRET_KEY`), bound to tenant and subscription.
+- Delivery is at least once. The dispatcher claims due deliveries in a short transaction (lease plus `SKIP LOCKED`), calls receivers outside any transaction, and then records the outcome.
+- Retries back off at 1 min, 5 min, 30 min, 2 h, 6 h and 24 h, after which the delivery is dead. Five dead deliveries in a row, or a single 410 Gone, disable the subscription and notify its creator. Redelivery is manual.
+- Outbound URLs must be https, carry no credentials, and resolve only to public addresses. Redirects are not followed, and calls time out after 10 s.
+- **Known gap:** DNS is checked just before each call but the address is not pinned, so DNS rebinding is still possible. Close it with an egress proxy in production.
+
+## ADR-025 Connectors read the outbox on their own cursor; Jira first; HRIS as a feed
+**Decision:**
+- Each connector keeps a cursor (`last_seq`) and stops at the first failure, so order is kept and a failing connector blocks nothing else.
+- External links (`external_link`) make every step idempotent.
+- **Jira:** issues at or above a set severity become Jira work items, and closure in the platform adds a comment. The Jira API token is encrypted like webhook secrets.
+- **HRIS:** an HR system posts the workforce, matched on IdP subject.
+  - Joiners are created, movers updated, and leavers deactivated (never deleted).
+  - A full sync deactivates anyone missing from the feed. Dry run is the default.
+  - Role assignments are never changed by HR data.
+  - The caller and the last active tenant administrator are never deactivated.
+
+## ADR-026 Spreadsheet import: validate everything first, then load through the normal path
+**Decision:**
+- An import is a dry run that stores a report and writes no business data. The report covers required fields, references (org unit, category and owner, by code and email), per-unit create rights, custom fields, and duplicates within the file and against the register (exact or trigram similarity above 0.7).
+- Loading calls the same create services as single records, so numbering, audit, events and permissions are identical. Imported risks arrive as drafts and still need approval.
+- Loading happens once per job, and an Idempotency-Key makes retries safe.
+- Reconciliation compares source rows, loaded rows, skipped rows and records that are actually present.
+- The server parses CSV (`,` or `;`, quotes, BOM). Clients send `.xlsx` content as JSON rows, which keeps a spreadsheet parser, with its own attack surface, off the server.
+
+## ADR-027 The API contract is a released file; breaking changes fail the build
+**Decision:** `contracts/openapi.v1.json` is the released contract. CI rebuilds the spec and fails on any breaking change against it: a removed operation or parameter, a newly required field or parameter, a changed type, a removed enum value, or a tightened limit. Additive changes pass, and `npm run contract:update` records them. A breaking change ships as `/v2` next to `/v1` (docs/api-versioning.md).
+
+## ADR-028 Current scores are a maintained table (amends ADR-010)
+**Decision:**
+- `risk_score_current` holds the latest score per risk and score type. A trigger on the ledger maintains it in the same transaction, and `app_rebuild_current_scores()` rebuilds it.
+- The ledger stays the source of truth, and `v_risk_current_score` keeps its columns.
+- The org-scope predicate (`coversOrg`) is now an uncorrelated `IN (…)` subquery, computed once per query instead of once per row.
+
+**Why:** At 10,000 risks and 1,000,000 ledger rows, `DISTINCT ON` over the ledger plus a per-row scope check made the risk list about 1.5 s and the CRO dashboard about 2.1 s. With the change they are about 8 ms and 170 ms (docs/performance.md).
+
+## ADR-029 Security events kept at least 180 days
+**Decision:**
+- Security events are append-only, like the change log.
+- A daily job purges those older than `SECURITY_EVENT_RETENTION_DAYS` (default 730). It works only through `app_purge_security_events`, which refuses fewer than 180 days, matching the CERT-In log-retention direction.
+- The change log and anchors are never purged.

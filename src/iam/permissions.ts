@@ -22,6 +22,8 @@ export const OBJECTS = {
   INCIDENT: ['CREATE', 'CHANGE', 'DISPLAY', 'LOSS', 'REGULATORY'],
   REPORT: ['DISPLAY', 'EXPORT'],
   BOARD_PACK: ['PREPARE', 'APPROVE', 'DISPLAY'],
+  INTEGRATION: ['CHANGE', 'DISPLAY'],
+  IMPORT: ['RUN', 'DISPLAY'],
 } as const;
 
 const allOf = (...objects: ObjectCode[]): [ObjectCode, string][] => objects.flatMap((o) => OBJECTS[o].map((a) => [o, a] as [ObjectCode, string]));
@@ -76,6 +78,8 @@ export const SYSTEM_ROLES: SystemRole[] = [
       ['INCIDENT', 'DISPLAY'],
       ['REPORT', 'DISPLAY'],
       ['BOARD_PACK', 'DISPLAY'],
+      ['INTEGRATION', 'DISPLAY'],
+      ['IMPORT', 'DISPLAY'],
     ],
   },
   // Anyone can report an incident; they see only their own reports.
@@ -100,7 +104,7 @@ export const SYSTEM_ROLES: SystemRole[] = [
       ['COMPLIANCE', 'DISPLAY'],
       ['EVIDENCE', 'DISPLAY'],
       ['EVIDENCE', 'REQUEST'],
-      ...allOf('ISSUE', 'INCIDENT', 'REPORT'),
+      ...allOf('ISSUE', 'INCIDENT', 'REPORT', 'IMPORT'),
       ['BOARD_PACK', 'PREPARE'],
     ],
   },
@@ -159,6 +163,7 @@ export const SYSTEM_ROLES: SystemRole[] = [
       ['INCIDENT', 'DISPLAY'],
       ['INCIDENT', 'REGULATORY'],
       ['REPORT', 'DISPLAY'],
+      ...allOf('IMPORT'),
       ['RISK', 'DISPLAY'],
       ['ORG_UNIT', 'DISPLAY'],
       ['WORKFLOW', 'DISPLAY'],

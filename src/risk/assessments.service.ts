@@ -311,8 +311,7 @@ export class AssessmentService {
       `SELECT r.id, r.risk_no, r.title, s.score_type, s.score, s.band_code, a.likelihood, a.impact
          FROM risk r JOIN v_risk_current_score s ON s.risk_id = r.id
          LEFT JOIN LATERAL (SELECT max(level) FILTER (WHERE dimension = 'likelihood') AS likelihood, max(level) FILTER (WHERE dimension = 'impact') AS impact
-                              FROM assessment_score x JOIN risk_score_ledger l ON l.tenant_id = x.tenant_id AND l.assessment_id = x.assessment_id
-                             WHERE l.risk_id = r.id AND l.score_type = s.score_type AND l.posted_at = s.posted_at) a ON true
+                              FROM assessment_score x WHERE x.tenant_id = s.tenant_id AND x.assessment_id = s.assessment_id) a ON true
         WHERE r.status = 'active' AND ${coversOrg('RISK', 'DISPLAY', 'r.org_unit_id', '$1')}`,
       [user],
     );

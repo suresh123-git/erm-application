@@ -16,12 +16,14 @@ export function coversOrg(object: string, activity: string, orgColumn: string, u
   if (!/^[A-Z_]+$/.test(object) || !/^[A-Z_]+$/.test(activity) || !/^[a-z_.]+$/.test(orgColumn) || !/^\$\d+$/.test(userParam)) {
     throw new Error('coversOrg: unsafe identifier');
   }
-  return `EXISTS (
-    SELECT 1 FROM user_role ur
+  // Uncorrelated on purpose: Postgres computes the user's visible org units once (a hashed subplan)
+  // instead of re-checking the assignment for every row. At 10k rows this is ~10x faster (docs/performance.md).
+  return `${orgColumn} IN (
+    SELECT t.id FROM user_role ur
       JOIN role_permission rp ON rp.tenant_id = ur.tenant_id AND rp.role_id = ur.role_id
       JOIN permission p ON p.id = rp.permission_id AND p.object_code = '${object}' AND p.activity = '${activity}'
       JOIN org_unit s ON s.tenant_id = ur.tenant_id AND s.id = ur.scope_org_id
-      JOIN org_unit t ON t.tenant_id = ur.tenant_id AND t.id = ${orgColumn}
+      JOIN org_unit t ON t.tenant_id = ur.tenant_id
      WHERE ur.user_id = ${userParam} AND ${COVERS})`;
 }
 

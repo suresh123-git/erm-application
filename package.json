@@ -1,6 +1,6 @@
 {
   "name": "erm-application",
-  "version": "0.1.0",
+  "version": "1.0.0-rc.1",
   "description": "Enterprise risk management platform: backend (NestJS + PostgreSQL)",
   "private": true,
   "type": "module",
@@ -17,7 +17,11 @@
     "token:dev": "node --experimental-strip-types scripts/dev-token.ts",
     "test": "vitest run",
     "test:unit": "vitest run --project unit",
-    "test:e2e": "vitest run --project e2e"
+    "test:e2e": "vitest run --project e2e",
+    "contract:check": "npm run build && node dist/scripts/check-contract.js",
+    "contract:update": "npm run build && node dist/scripts/check-contract.js --update",
+    "sandbox": "node dist/scripts/seed-sandbox.js",
+    "mock": "npx -y @stoplight/prism-cli@5 mock contracts/openapi.v1.json"
   },
   "dependencies": {
     "@nestjs/common": "^12.7.4",
