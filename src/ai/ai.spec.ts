@@ -69,7 +69,8 @@ describe('feeds', () => {
   it('picks listing-page links matching a pattern', () => {
     const html = '<a href="/documents/1">IRDAI circular on cyber security</a><a href="/about">About</a><a href="https://other.test/documents/2">Another circular here</a>';
     expect(parseLinks(html, 'https://policyholder.gov.in/web/guest/circulars', '/documents/').map((l) => l.url)).toEqual(['https://policyholder.gov.in/documents/1', 'https://other.test/documents/2']);
-    expect(htmlToText('<p>A&amp;B&nbsp;&#8377;5</p>')).toBe('A&B ₹5');
+    expect(htmlToText('<p>A&amp;B&nbsp;&#8377;5 &#x20B9;6</p>')).toBe('A&B ₹5 ₹6');
+    expect(htmlToText('&amp;lt;b&amp;gt;')).toBe('&lt;b&gt;'); // decoded once only
   });
 });
 

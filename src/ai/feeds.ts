@@ -25,15 +25,20 @@ export async function fetchText(url: string, policy: OutboundPolicy, timeoutMs =
   throw new Error('too many redirects');
 }
 
+const ENTITIES: Record<string, string> = { nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", '#39': "'" };
+const codePoint = (e: string) => {
+  const n = e.toLowerCase().startsWith('#x') ? parseInt(e.slice(2), 16) : Number(e.slice(1));
+  return Number.isInteger(n) && n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : '';
+};
+
 /** Visible text of an HTML fragment: tags removed, entities decoded, whitespace collapsed. */
 export function htmlToText(html: string): string {
   return html
     .replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ')
     .replace(/<br\s*\/?>|<\/p>|<\/tr>|<\/li>/gi, '\n')
     .replace(/<[^>]+>/g, ' ')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'")
-    .replace(/&#(\d+);/g, (_, n: string) => String.fromCharCode(Number(n)))
+    // One pass, so an encoded "&amp;lt;" becomes "&lt;" and is not decoded a second time.
+    .replace(/&(nbsp|amp|lt|gt|quot|apos|#39|#\d{1,7}|#x[0-9a-f]{1,6});/gi, (_, e: string) => ENTITIES[e.toLowerCase()] ?? codePoint(e))
     .replace(/[ \t]+/g, ' ')
     .replace(/\s*\n\s*/g, '\n')
     .trim();
