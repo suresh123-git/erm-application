@@ -20,7 +20,7 @@ export const OBJECTS = {
   EVIDENCE: ['UPLOAD', 'DISPLAY', 'REQUEST', 'LEGAL_HOLD'],
   ISSUE: ['CREATE', 'CHANGE', 'DISPLAY', 'VALIDATE'],
   INCIDENT: ['CREATE', 'CHANGE', 'DISPLAY', 'LOSS', 'REGULATORY'],
-  REPORT: ['DISPLAY', 'EXPORT'],
+  REPORT: ['DISPLAY', 'EXPORT', 'DESIGN'],
   BOARD_PACK: ['PREPARE', 'APPROVE', 'DISPLAY'],
   INTEGRATION: ['CHANGE', 'DISPLAY'],
   IMPORT: ['RUN', 'DISPLAY'],
@@ -32,6 +32,7 @@ export const OBJECTS = {
   SECURITY_FINDING: ['INGEST', 'CHANGE', 'DISPLAY'],
   AUDIT: ['PLAN', 'EXECUTE', 'REVIEW', 'APPROVE', 'DISPLAY', 'GRANT'],
   POLICY: ['CHANGE', 'APPROVE', 'DISPLAY', 'CAMPAIGN'],
+  QUANT: ['CHANGE', 'APPROVE', 'RUN', 'DISPLAY'],
 } as const;
 
 const allOf = (...objects: ObjectCode[]): [ObjectCode, string][] => objects.flatMap((o) => OBJECTS[o].map((a) => [o, a] as [ObjectCode, string]));
@@ -94,6 +95,7 @@ export const SYSTEM_ROLES: SystemRole[] = [
       ['SECURITY_FINDING', 'DISPLAY'],
       ['AUDIT', 'DISPLAY'],
       ['POLICY', 'DISPLAY'],
+      ['QUANT', 'DISPLAY'],
     ],
   },
   // Anyone can report an incident (seeing only their own) and read published policies.
@@ -119,6 +121,9 @@ export const SYSTEM_ROLES: SystemRole[] = [
       ['EVIDENCE', 'DISPLAY'],
       ['EVIDENCE', 'REQUEST'],
       ...allOf('ISSUE', 'INCIDENT', 'REPORT', 'IMPORT'),
+      ['QUANT', 'CHANGE'],
+      ['QUANT', 'RUN'],
+      ['QUANT', 'DISPLAY'],
       ['BOARD_PACK', 'PREPARE'],
       ['VENDOR', 'DISPLAY'],
       ['BCM', 'DISPLAY'],
@@ -201,7 +206,7 @@ SYSTEM_ROLES.push(
     // Chief risk officer: everything a risk manager has, plus board pack approval.
     code: 'CRO',
     name: 'Chief risk officer',
-    permissions: [...riskManager.permissions, ['BOARD_PACK', 'APPROVE'], ['BOARD_PACK', 'DISPLAY']],
+    permissions: [...riskManager.permissions, ['BOARD_PACK', 'APPROVE'], ['BOARD_PACK', 'DISPLAY'], ['QUANT', 'APPROVE']],
   },
   {
     // Third-party risk manager: vendors, assessments, contracts and the outsourcing register.
