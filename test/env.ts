@@ -22,4 +22,5 @@ export const env = {
   platformKey: need('TEST_PLATFORM_API_KEY'),
   integrationKey: need('TEST_INTEGRATION_SECRET_KEY'),
   metricsToken: need('TEST_METRICS_TOKEN'),
+  transportKey: need('TEST_CONFIG_TRANSPORT_KEY'),
 };

@@ -16,10 +16,31 @@ export const jiraSettings = z.object({
   issueType: z.string().min(1).max(60).default('Task'),
   minSeverity: z.enum(['low', 'medium', 'high', 'critical']).default('high'),
 });
-export const connectorCreate = z.object({ kind: z.literal('jira'), name: z.string().trim().min(2).max(100), settings: jiraSettings, apiToken: z.string().min(8).max(500) });
+export const serviceNowSettings = z.object({
+  instanceUrl: z.string().url().max(500),
+  username: z.string().min(1).max(200),
+  // The table that receives work items: incident by default, or a task table such as sn_grc_issue.
+  table: z.string().regex(/^[a-z][a-z0-9_]{1,79}$/).default('incident'),
+  assignmentGroup: z.string().max(100).optional(),
+  minSeverity: z.enum(['low', 'medium', 'high', 'critical']).default('high'),
+});
+const name = z.string().trim().min(2).max(100);
+const secret = z.string().min(8).max(500);
+export const connectorCreate = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('jira'), name, settings: jiraSettings, apiToken: secret }),
+  // apiToken is the ServiceNow integration user's password (basic auth over HTTPS).
+  z.object({ kind: z.literal('servicenow'), name, settings: serviceNowSettings, apiToken: secret }),
+]);
 type JiraSettings = z.infer<typeof jiraSettings>;
+type ServiceNowSettings = z.infer<typeof serviceNowSettings>;
 
-interface Connector { id: string; kind: 'jira'; settings: JiraSettings; secretEnc: string; lastSeq: string }
+type Connector =
+  | { id: string; kind: 'jira'; settings: JiraSettings; secretEnc: string; lastSeq: string }
+  | { id: string; kind: 'servicenow'; settings: ServiceNowSettings; secretEnc: string; lastSeq: string };
+
+// ServiceNow impact and urgency: 1 = high, 3 = low.
+const SN_LEVEL = { low: 3, medium: 2, high: 1, critical: 1 } as const;
+const withSlash = (u: string) => (u.endsWith('/') ? u : `${u}/`);
 
 /**
  * Outbound ITSM sync. Each connector reads the event outbox from its own cursor, so a slow or failing
@@ -47,7 +68,7 @@ export class ConnectorService {
   async create(q: Tx, actor: string, input: z.infer<typeof connectorCreate>) {
     const box = this.requireBox();
     try {
-      await assertSafeUrl(input.settings.baseUrl, this.policy);
+      await assertSafeUrl(input.kind === 'jira' ? input.settings.baseUrl : input.settings.instanceUrl, this.policy);
     } catch (e) {
       throw badRequest('unsafe_url', (e as Error).message);
     }
@@ -82,19 +103,21 @@ export class ConnectorService {
     return q.query('SELECT connector_id, external_key, url, created_at FROM external_link WHERE object_type = $1 AND object_id = $2', [objectType, objectId]);
   }
 
-  private async jira(c: Connector, tenantId: string, path: string, body: unknown) {
+  /** One authenticated JSON call to the connector's system, through the outbound SSRF policy. */
+  private async call(c: Connector, tenantId: string, method: 'POST' | 'PATCH', path: string, body: unknown) {
     const token = this.requireBox().open(c.secretEnc, `${tenantId}:${c.id}`);
-    const url = new URL(path, c.settings.baseUrl.endsWith('/') ? c.settings.baseUrl : `${c.settings.baseUrl}/`).toString();
+    const [base, user, label] = c.kind === 'jira' ? [c.settings.baseUrl, c.settings.email, 'Jira'] : [c.settings.instanceUrl, c.settings.username, 'ServiceNow'];
+    const url = new URL(path, withSlash(base)).toString();
     await assertSafeUrl(url, this.policy);
     const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', accept: 'application/json', authorization: `Basic ${Buffer.from(`${c.settings.email}:${token}`).toString('base64')}` },
+      method,
+      headers: { 'content-type': 'application/json', accept: 'application/json', authorization: `Basic ${Buffer.from(`${user}:${token}`).toString('base64')}` },
       body: JSON.stringify(body),
       redirect: 'manual',
       signal: AbortSignal.timeout(15_000),
     });
     const text = await res.text();
-    if (!res.ok) throw new Error(`Jira ${res.status}: ${text.slice(0, 300)}`);
+    if (!res.ok) throw new Error(`${label} ${res.status}: ${text.slice(0, 300)}`);
     return text ? (JSON.parse(text) as Record<string, unknown>) : {};
   }
 
@@ -142,9 +165,10 @@ export class ConnectorService {
     );
     if (!issue) return;
     const link = await this.db.txAs(tenantId, null, (q) => q.one<{ externalKey: string }>("SELECT external_key FROM external_link WHERE connector_id = $1 AND object_type = 'ISSUE' AND object_id = $2", [c.id, e.objectId]));
+    if (c.kind === 'servicenow') return this.handleServiceNow(tenantId, c, e, issue, link);
     if (e.eventType === 'issue.created') {
       if (link || SEV[issue.severity] < SEV[c.settings.minSeverity]) return;
-      const res = await this.jira(c, tenantId, 'rest/api/3/issue', {
+      const res = await this.call(c, tenantId, 'POST', 'rest/api/3/issue', {
         fields: {
           project: { key: c.settings.projectKey },
           issuetype: { name: c.settings.issueType },
@@ -164,12 +188,52 @@ export class ConnectorService {
       return;
     }
     if (e.eventType === 'issue.status_changed' && e.payload.status === 'closed' && link) {
-      await this.jira(c, tenantId, `rest/api/3/issue/${encodeURIComponent(link.externalKey)}/comment`, { body: this.adf(`Closed in the ERM platform after independent validation. ${issue.closureNote ?? ''}`.trim()) });
+      await this.call(c, tenantId, 'POST', `rest/api/3/issue/${encodeURIComponent(link.externalKey)}/comment`, { body: this.adf(`Closed in the ERM platform after independent validation. ${issue.closureNote ?? ''}`.trim()) });
+    }
+  }
+
+  /**
+   * ServiceNow: a qualifying issue becomes a record in the configured table (incident by default),
+   * correlated back to the ERM issue; closure in the ERM adds a work note. The link stores the sys_id.
+   */
+  private async handleServiceNow(
+    tenantId: string,
+    c: Extract<Connector, { kind: 'servicenow' }>,
+    e: { eventType: string; objectId: string; payload: { status?: string } },
+    issue: { issueNo: string; title: string; description: string | null; severity: keyof typeof SEV; closureNote: string | null },
+    link: { externalKey: string } | null | undefined,
+  ) {
+    const table = c.settings.table;
+    if (e.eventType === 'issue.created') {
+      if (link || SEV[issue.severity] < SEV[c.settings.minSeverity]) return;
+      const res = await this.call(c, tenantId, 'POST', `api/now/table/${table}`, {
+        short_description: `[${issue.issueNo}] ${issue.title}`.slice(0, 160),
+        description: `${issue.description ?? issue.title}\n\nSeverity: ${issue.severity}. Raised in the ERM platform as ${issue.issueNo}.`,
+        impact: String(SN_LEVEL[issue.severity]),
+        urgency: String(SN_LEVEL[issue.severity]),
+        correlation_id: e.objectId,
+        correlation_display: 'ERM',
+        ...(c.settings.assignmentGroup ? { assignment_group: c.settings.assignmentGroup } : {}),
+      });
+      const result = (res.result ?? {}) as { sys_id?: string; number?: string };
+      if (!result.sys_id) throw new Error('ServiceNow did not return a sys_id');
+      await this.db.txAs(tenantId, null, async (q) => {
+        await q.query("INSERT INTO external_link (tenant_id, connector_id, object_type, object_id, external_key, url) VALUES ($1, $2, 'ISSUE', $3, $4, $5) ON CONFLICT DO NOTHING", [
+          tenantId, c.id, e.objectId, result.sys_id, new URL(`nav_to.do?uri=${encodeURIComponent(`${table}.do?sys_id=${result.sys_id}`)}`, withSlash(c.settings.instanceUrl)).toString(),
+        ]);
+        await this.audit.record(q, { objectType: 'ISSUE', objectId: e.objectId, action: 'update', before: null, after: { [`servicenow:${c.id}`]: result.number ?? result.sys_id } });
+      });
+      return;
+    }
+    if (e.eventType === 'issue.status_changed' && e.payload.status === 'closed' && link) {
+      await this.call(c, tenantId, 'PATCH', `api/now/table/${table}/${encodeURIComponent(link.externalKey)}`, {
+        work_notes: `Closed in the ERM platform after independent validation. ${issue.closureNote ?? ''}`.trim(),
+      });
     }
   }
 
   async runAll(tenantId: string) {
-    const cs = await this.db.txAs(tenantId, null, (q) => q.query<Connector>("SELECT id, kind, settings, secret_enc, last_seq::text AS last_seq FROM connector WHERE active AND kind = 'jira'"));
+    const cs = await this.db.txAs(tenantId, null, (q) => q.query<Connector>('SELECT id, kind, settings, secret_enc, last_seq::text AS last_seq FROM connector WHERE active'));
     const out = [];
     for (const c of cs) out.push({ id: c.id, ...(await this.runOne(tenantId, c)) });
     return out;

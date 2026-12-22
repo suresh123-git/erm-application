@@ -10,6 +10,12 @@ import { CurrentUser, Public } from '../iam/decorators.js';
 import { IamModule } from '../iam/iam.module.js';
 import { NotificationsModule } from '../notifications/notifications.js';
 import { EVIDENCE_OBJECTS, EvidenceService, requestCreate, type UploadedFile as File } from './evidence.service.js';
+import type pg from 'pg';
+import { PG_POOL } from '../database/db.service.js';
+import { s3Client, S3BlobStore } from '../storage/s3.js';
+import { tenantKeys } from '../storage/tenant-keys.js';
+import { ClamAvScanner } from './clamav.js';
+import { GotenbergConverter, PREVIEW_CONVERTER, SofficeConverter } from './preview.js';
 import { BLOB_STORE, EicarOnlyScanner, FileBlobStore, SCANNER } from './storage.js';
 
 const uploadFields = z.object({ objectType: z.enum(EVIDENCE_OBJECTS), objectId: z.string().uuid(), title: z.string().trim().min(1).max(300) });
@@ -67,6 +73,19 @@ export class EvidenceController {
   @ApiQuery({ name: 'version', required: false })
   downloadUrl(@CurrentUser() u: string, @Param('id', new ZodPipe(uuidParam)) id: string, @Query('version', new ZodPipe(z.coerce.number().int().positive().optional())) version?: number) {
     return this.db.tx((q) => this.svc.downloadUrl(q, u, id, version));
+  }
+
+  /** Inline preview. Office files are shown as PDF; the response is sandboxed so it cannot run script. */
+  @Get('documents/:id/preview')
+  @ApiQuery({ name: 'version', required: false })
+  async preview(@CurrentUser() u: string, @Param('id', new ZodPipe(uuidParam)) id: string, @Query('version', new ZodPipe(z.coerce.number().int().positive().optional())) version: number | undefined, @Res() res: Response) {
+    const p = await this.db.tx((q) => this.svc.preview(q, u, id, version));
+    res.setHeader('Content-Type', p.mime.startsWith('text/') ? 'text/plain; charset=utf-8' : p.mime);
+    res.setHeader('Content-Disposition', 'inline');
+    res.setHeader('Content-Security-Policy', "sandbox; default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'");
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.send(p.data);
   }
 
   @Post('documents/:id/legal-hold')
@@ -128,9 +147,26 @@ export class EvidenceController {
   controllers: [EvidenceController],
   providers: [
     EvidenceService,
-    { provide: BLOB_STORE, inject: [APP_CONFIG], useFactory: (c: AppConfig) => new FileBlobStore(c.EVIDENCE_DIR) },
-    { provide: SCANNER, useClass: EicarOnlyScanner },
+    {
+      provide: BLOB_STORE,
+      inject: [APP_CONFIG, PG_POOL],
+      useFactory: (c: AppConfig, pool: pg.Pool) =>
+        c.STORAGE_DRIVER === 's3'
+          ? new S3BlobStore(s3Client({ region: c.S3_REGION, endpoint: c.S3_ENDPOINT, forcePathStyle: c.S3_FORCE_PATH_STYLE }), c.EVIDENCE_BUCKET!, tenantKeys(pool))
+          : new FileBlobStore(c.EVIDENCE_DIR),
+    },
+    {
+      provide: SCANNER,
+      inject: [APP_CONFIG],
+      useFactory: (c: AppConfig) => (c.SCANNER === 'clamav' ? new ClamAvScanner(c.CLAMAV_HOST!, c.CLAMAV_PORT, c.CLAMAV_TIMEOUT_MS) : new EicarOnlyScanner()),
+    },
+    {
+      provide: PREVIEW_CONVERTER,
+      inject: [APP_CONFIG],
+      useFactory: (c: AppConfig) =>
+        c.PREVIEW_DRIVER === 'gotenberg' ? new GotenbergConverter(c.GOTENBERG_URL!, c.PREVIEW_TIMEOUT_MS) : c.PREVIEW_DRIVER === 'soffice' ? new SofficeConverter(c.SOFFICE_BIN, c.PREVIEW_TIMEOUT_MS) : null,
+    },
   ],
-  exports: [EvidenceService, BLOB_STORE],
+  exports: [EvidenceService, BLOB_STORE, SCANNER],
 })
 export class EvidenceModule {}

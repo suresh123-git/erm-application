@@ -9,6 +9,8 @@ import { Db } from '../database/db.service.js';
 import { SecurityEventService } from '../audit/security-event.service.js';
 import { AuthzService } from './authz.service.js';
 import { PERMISSION_KEY, PermissionRequirement, PUBLIC_KEY } from './decorators.js';
+import { tokenHasMfa } from './saml.js';
+import { TenantStateCache } from './tenant-state.js';
 import { TokenVerifier } from './token-verifier.js';
 
 const unauthorized = (detail: string) => new ApiError(HttpStatus.UNAUTHORIZED, 'unauthorized', detail);
@@ -20,7 +22,6 @@ const unauthorized = (detail: string) => new ApiError(HttpStatus.UNAUTHORIZED, '
 @Injectable()
 export class AuthGuard implements CanActivate {
   private readonly log = new Logger(AuthGuard.name);
-  private readonly tenantCache = new Map<string, { active: boolean; at: number }>();
   /** Tokens this server has already recorded, so a sign-in is logged once, not on every request. */
   private readonly seenTokens = new Set<string>();
 
@@ -30,6 +31,7 @@ export class AuthGuard implements CanActivate {
     private readonly db: Db,
     private readonly authz: AuthzService,
     private readonly events: SecurityEventService,
+    private readonly tenants: TenantStateCache,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -43,19 +45,27 @@ export class AuthGuard implements CanActivate {
 
     let tenantId: string;
     let subject: string;
+    let claims: Record<string, unknown>;
     try {
-      ({ tenantId, subject } = await this.verifier.verify(match[1]!));
+      ({ tenantId, subject, claims } = await this.verifier.verify(match[1]!));
     } catch (err) {
       this.log.warn({ msg: 'token rejected', reason: (err as Error).message });
       throw unauthorized('The token is not valid');
     }
-    if (!isUuid(tenantId) || !(await this.tenantActive(tenantId))) throw unauthorized('The tenant is not active');
+    const tenant = isUuid(tenantId) ? await this.tenants.get(tenantId) : null;
+    if (!tenant?.active) throw unauthorized('The tenant is not active');
 
     const user = await this.db.txAs(tenantId, null, (q) =>
       q.one<{ id: string; status: string }>('SELECT id, status FROM app_user WHERE idp_subject = $1', [subject]),
     );
     if (!user) throw forbidden('No user is provisioned for this identity in the tenant');
     const tokenHash = createHash('sha256').update(match[1]!).digest('hex');
+    // IAM-01: a tenant can require a second factor for every API call.
+    if (tenant.requireMfa && !tokenHasMfa(claims, tenant.acr)) {
+      if (this.remember(`m:${tokenHash}`)) await this.db.txAs(tenantId, user.id, (q) => this.events.record(q, 'auth.mfa_required', { userId: user.id }));
+      throw new ApiError(HttpStatus.UNAUTHORIZED, 'mfa_required', 'This organisation requires multi-factor sign-in; sign in again with MFA');
+    }
+    (req as Request & { tokenClaims?: Record<string, unknown> }).tokenClaims = claims;
     if (user.status !== 'active') {
       if (this.remember(`x:${tokenHash}`)) await this.db.txAs(tenantId, user.id, (q) => this.events.record(q, 'auth.refused_inactive', { userId: user.id }));
       throw forbidden('This user is inactive');
@@ -96,14 +106,5 @@ export class AuthGuard implements CanActivate {
     if (this.seenTokens.size > 50_000) this.seenTokens.clear();
     this.seenTokens.add(key);
     return true;
-  }
-
-  private async tenantActive(id: string): Promise<boolean> {
-    const hit = this.tenantCache.get(id);
-    if (hit && Date.now() - hit.at < 60_000) return hit.active;
-    const row = await this.db.global((q) => q.one<{ status: string }>('SELECT status FROM tenant WHERE id = $1', [id]));
-    const active = row?.status === 'active';
-    this.tenantCache.set(id, { active, at: Date.now() });
-    return active;
   }
 }

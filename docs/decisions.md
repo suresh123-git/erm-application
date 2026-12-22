@@ -344,3 +344,82 @@ Short architecture decision records. Newest last.
 
 **Why:** fixed test keys taught people that keys in code are normal and needed a scanner allowlist; a copied placeholder could reach a real environment.
 **Note:** earlier commits held placeholder test values only. None was ever a live key, so the history is left as is.
+
+## ADR-042 SCIM 2.0 for provisioning, with deactivate-only deletes
+**Decision:** identity providers provision through SCIM 2.0 at `/v1/scim/v2`.
+- Each connection has its own bearer token, stored as a hash and expiring by default after a year.
+- `DELETE` deactivates. Erasure stays a separate step.
+- Users that already exist are linked, not duplicated.
+- Groups map to roles, and may change role assignments only when the token allows it.
+- SCIM routes are left out of the OpenAPI contract, because the RFCs are their contract.
+
+**Why:** Entra ID and Okta speak SCIM natively, so leavers lose access the moment HR or IT disables them. Making role changes opt-in keeps access decisions in the ERM unless the customer chooses otherwise.
+
+## ADR-043 Config transport as signed bundles, dry run first
+**Decision:** customizing moves between tenants as an HMAC-signed JSON bundle.
+- An import is planned first, then applied in one transaction.
+- Records match by code, and nothing is deleted.
+- Scoring profiles arrive as drafts.
+- Each bundle applies once per tenant.
+
+**Why:** this follows the SAP transport model: build in a sandbox, then move a reviewed change to production. Signing stops hand-edited bundles. Drafts keep a re-rating of every risk behind approval.
+
+## ADR-044 ServiceNow alongside Jira on the same connector framework
+**Decision:** ServiceNow is a second `connector.kind`.
+- Serious issues become records in a configurable table (incident by default), with impact and urgency set from severity and `correlation_id` set to the ERM issue.
+- Closure adds a work note.
+- It reuses the per-connector outbox cursor, the SSRF policy and SecretBox.
+
+## ADR-045 No durable workflow engine (WFL-01 closed)
+**Decision:** keep the database state-machine workflow. Temporal or Camunda are not added.
+
+**Why:** every Phase 1 flow is a short approval chain inside the ERM. The engine already has timers (SLA escalation), delegation, segregation-of-duties checks, crash-safe jobs and audit. A durable engine pays off only for long flows that span several systems. If one appears (Phase 2 TPRM onboarding, for example), it can be added behind the existing `WorkflowRegistry` interface without changing callers.
+
+## ADR-046 S3 adapters: versioned evidence with per-tenant KMS keys, anchors under Object Lock
+**Decision:** evidence goes to a versioned S3 bucket with SHA-256 checksums.
+- Writes are conditional (`If-None-Match: *`), so nothing is overwritten.
+- Each file uses the tenant's KMS key when one is set, with the tenant in the encryption context.
+- Anchors go to a separate Object Lock bucket in compliance mode.
+- A nightly re-check compares database anchors and the chain against the locked copies.
+- Production refuses `STORAGE_DRIVER=file`.
+
+**Why:** compliance-mode Object Lock is the one place an insider with full database and cloud rights still cannot rewrite, so the audit chain is provable to a regulator. Per-tenant keys allow crypto-shredding at off-boarding.
+
+## ADR-047 ClamAV over clamd INSTREAM, failing closed
+**Decision:** the scanner streams each upload to clamd.
+- If clamd is down, slow or errors, the upload is refused with 503 rather than stored as unscanned.
+- Production requires `SCANNER=clamav`.
+- CI tests against a real ClamAV container and the EICAR signature.
+
+## ADR-048 Previews through Gotenberg, cached next to the original
+**Decision:** Office files are converted to PDF by Gotenberg, a LibreOffice service in its own container.
+- Each version is converted once, and the PDF is kept next to the original and purged with it.
+- PDFs, images and text are shown as stored.
+- Every preview is served inline with a sandbox CSP, `nosniff` and `no-store`.
+- Local LibreOffice is allowed in development only.
+
+**Why:** parsing untrusted Office files is a classic exploit path, so it stays out of the API process.
+
+## ADR-049 SAML through node-saml, exchanged for the API's own session; MFA as a tenant policy
+**Decision:** SAML 2.0 for identity providers without OIDC.
+- Assertions must be signed and answer a request we issued (IDs in the database). Each is accepted once, and audience and time are checked.
+- A valid assertion is exchanged for a short HS256 session token from issuer `erm-session`, which the API accepts like an OIDC token.
+- A tenant can require MFA for every token, judged from `amr` or `acr` claims or the SAML authentication context.
+- Turning MFA on requires proving MFA first.
+
+**Why:** the rest of the API keeps one bearer-token model. A well-maintained library handles XML signature checks, and tests cover forged signatures, replays, unknown requests, wrong audiences and open redirects.
+
+## ADR-050 Catalog refreshed from primary sources; licensed wording stays with the tenant
+**Decision:** the compliance catalog was checked against primary sources on 22 Dec 2026.
+- **Primary sources used:** CERT-In, MeitY's DPDP Rules, RBI's 2026 cyber directions and 2025 outsourcing directions, the SEBI CSCRF and its 24 Aug 2026 circular, the IRDAI 2026 circular, and SEBI LODR.
+- **How obligations are written:** in our own words, with the clause (`citation`), the source (`source_url`), and a `verify_note` wherever the primary text could not confirm a detail.
+- **Repealed texts:**
+  - RBI IT Governance 2023 is replaced by the 2026 cyber directions.
+  - RBI IT Outsourcing 2023 is replaced by the 2025 outsourcing directions.
+  - IRDAI 2023 is replaced by the IRDAI 2026 guidelines.
+  - Each repealed text is marked `superseded`, so existing mappings stay readable, but it no longer applies by entity type.
+- **Licensed standards:**
+  - ISO 27001 Annex A, NIST CSF 2.0 categories, COSO's 20 principles and the SOC 2 criteria groups are loaded as structure with our summaries.
+  - A tenant loads the licensed wording from its own copy (`PUT /v1/frameworks/:id/texts`). That text stays in the tenant's rows and is never shared.
+
+**Why:** the regulations are public, so the obligations can be complete now. ISO, COSO and AICPA texts are licensed per organisation. The legal review (CMP-06) becomes a tick-list against linked clauses (`docs/compliance/legal-review.md`) rather than research.

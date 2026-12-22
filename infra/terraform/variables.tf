@@ -1,0 +1,103 @@
+variable "environment" {
+  description = "staging or production"
+  type        = string
+  validation {
+    condition     = contains(["staging", "production"], var.environment)
+    error_message = "environment must be staging or production"
+  }
+}
+
+variable "region" {
+  description = "AWS region. ap-south-1 (Mumbai) keeps data in India for DPDP and RBI data-localisation expectations."
+  type        = string
+  default     = "ap-south-1"
+}
+
+variable "vpc_cidr" {
+  type    = string
+  default = "10.40.0.0/16"
+}
+
+variable "domain_name" {
+  description = "Public API host name, e.g. api.erm.example.com"
+  type        = string
+}
+
+variable "certificate_arn" {
+  description = "ACM certificate for domain_name, in the same region"
+  type        = string
+}
+
+variable "app_base_url" {
+  description = "The web app's address (links in emails; allowed SAML return addresses)"
+  type        = string
+}
+
+variable "image" {
+  description = "API container image, e.g. <account>.dkr.ecr.ap-south-1.amazonaws.com/erm-api:<git-sha>"
+  type        = string
+}
+
+variable "oidc_issuer" {
+  description = "OIDC issuer of the identity provider"
+  type        = string
+}
+
+variable "oidc_audience" {
+  type    = string
+  default = "erm-api"
+}
+
+variable "api_desired_count" {
+  type    = number
+  default = 2
+}
+
+variable "api_cpu" {
+  type    = number
+  default = 1024
+}
+
+variable "api_memory" {
+  type    = number
+  default = 2048
+}
+
+variable "db_instance_class" {
+  type    = string
+  default = "db.r7g.large"
+}
+
+variable "db_allocated_storage_gb" {
+  type    = number
+  default = 100
+}
+
+variable "anchor_retention_days" {
+  description = "Object Lock (compliance mode) retention for audit anchors. 2557 days = 7 years."
+  type        = number
+  default     = 2557
+}
+
+variable "tenant_keys" {
+  description = "Tenants that get their own KMS key, by tenant code => tenant id. Set the key ARN on the tenant with PUT /v1/tenant/security."
+  type        = map(string)
+  default     = {}
+}
+
+variable "alarm_email" {
+  description = "Where CloudWatch alarms are sent"
+  type        = string
+}
+
+variable "mail_enabled" {
+  description = "Send email through SMTP. Set the SMTP_URL secret first."
+  type        = bool
+  default     = false
+}
+
+variable "dr_region" {
+  description = "Second region for replicated evidence and anchors. ap-south-2 (Hyderabad) keeps the copy in India."
+  type        = string
+  default     = "ap-south-2"
+}

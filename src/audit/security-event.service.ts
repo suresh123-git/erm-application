@@ -29,7 +29,15 @@ export type SecurityEventType =
   | 'user.handover'
   | 'user.erased'
   | 'delegation.created'
-  | 'delegation.revoked';
+  | 'delegation.revoked'
+  | 'scim.token_created'
+  | 'scim.token_revoked'
+  | 'scim.user_provisioned'
+  | 'config.exported'
+  | 'config.imported'
+  | 'auth.mfa_required'
+  | 'auth.saml_rejected'
+  | 'tenant.security_changed';
 
 @Injectable()
 export class SecurityEventService {

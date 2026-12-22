@@ -19,6 +19,8 @@ export async function createApp(config: AppConfig, opts: { schedule?: boolean; l
   app.use(helmet());
   // Indicator feeds can be posted as CSV.
   app.useBodyParser('text', { type: 'text/csv', limit: '2mb' });
+  // Identity providers send SCIM requests as application/scim+json.
+  app.useBodyParser('json', { type: ['application/json', 'application/scim+json'], limit: '1mb' });
   app.enableCors({
     origin: config.CORS_ORIGINS ? config.CORS_ORIGINS.split(',').map((s) => s.trim()) : false,
     exposedHeaders: ['ETag', 'x-request-id', 'idempotent-replayed'],

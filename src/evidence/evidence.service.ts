@@ -1,4 +1,4 @@
-import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { HttpStatus, Inject, Injectable, Optional } from '@nestjs/common';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 import { AuditService } from '../audit/audit.service.js';
@@ -9,6 +9,7 @@ import { newId } from '../common/ids.js';
 import { Db, type Tx } from '../database/db.service.js';
 import { assertDifferentActors, AuthzService, coversOrg } from '../iam/authz.service.js';
 import { NotificationService } from '../notifications/notifications.js';
+import { AS_IS, CONVERTIBLE, PREVIEW_CONVERTER, PreviewConverter } from './preview.js';
 import { BLOB_STORE, BlobStore, SCANNER, Scanner, sha256 } from './storage.js';
 
 /** Objects evidence can attach to: where their org unit and their responsible person live. */
@@ -58,6 +59,7 @@ export class EvidenceService {
     @Inject(APP_CONFIG) private readonly cfg: AppConfig,
     @Inject(BLOB_STORE) private readonly store: BlobStore,
     @Inject(SCANNER) private readonly scanner: Scanner,
+    @Optional() @Inject(PREVIEW_CONVERTER) private readonly converter: PreviewConverter | null,
     private readonly audit: AuditService,
     private readonly events: SecurityEventService,
     private readonly authz: AuthzService,
@@ -93,7 +95,13 @@ export class EvidenceService {
     if (file.size > max) throw new ApiError(HttpStatus.PAYLOAD_TOO_LARGE, 'file_too_large', `Files can be at most ${this.cfg.MAX_UPLOAD_MB} MB`);
     const ext = file.originalname.split('.').pop()?.toLowerCase() ?? '';
     if (!ALLOWED[file.mimetype]?.includes(ext)) throw new ApiError(HttpStatus.UNSUPPORTED_MEDIA_TYPE, 'file_type_not_allowed', 'Allowed: PDF, images, text, CSV, Office documents and email files');
-    const scan = await this.scanner.scan(file.buffer);
+    let scan: Awaited<ReturnType<Scanner['scan']>>;
+    try {
+      scan = await this.scanner.scan(file.buffer);
+    } catch (err) {
+      // Fail closed: no file is stored unscanned because the scanner is down.
+      throw new ApiError(HttpStatus.SERVICE_UNAVAILABLE, 'scanner_unavailable', `The malware scanner is unavailable; try again shortly (${(err as Error).message})`);
+    }
     if (scan === 'infected') {
       await this.securityEvent(q, 'evidence.malware_blocked', { filename: file.originalname.slice(0, 200), sha256: sha256(file.buffer) });
       throw new ApiError(HttpStatus.UNPROCESSABLE_ENTITY, 'malware_detected', 'The file was blocked by the malware scanner');
@@ -209,6 +217,38 @@ export class EvidenceService {
     return { ...v, data };
   }
 
+  // ---------- previews (EVD-04) ----------
+
+  /**
+   * An inline view of a version the user may see. PDFs, images and text are shown as stored; Office
+   * files are converted to PDF once and the PDF is kept next to the original.
+   */
+  async preview(q: Tx, actor: string, id: string, version?: number) {
+    const d = await this.get(q, actor, id);
+    const v = version ?? d.currentVersion;
+    const f = await this.read(q, id, v);
+    if (AS_IS.has(f.mime)) return { mime: f.mime, data: f.data, converted: false };
+    if (!CONVERTIBLE.has(f.mime)) throw new ApiError(HttpStatus.UNSUPPORTED_MEDIA_TYPE, 'preview_not_supported', 'This file type has no preview; download it instead');
+    if (!this.converter) throw new ApiError(HttpStatus.CONFLICT, 'preview_unavailable', 'Previews are not enabled on this server (PREVIEW_DRIVER); download the file instead');
+    const row = await q.one<{ previewKey: string | null }>('SELECT preview_key FROM document_version WHERE document_id = $1 AND version = $2', [id, v]);
+    if (row?.previewKey) return { mime: 'application/pdf', data: await this.store.get(row.previewKey), converted: true };
+    let pdf: Buffer;
+    try {
+      pdf = await this.converter.toPdf(f.data, f.filename);
+    } catch (err) {
+      throw new ApiError(HttpStatus.UNPROCESSABLE_ENTITY, 'preview_failed', `The file could not be converted for preview (${(err as Error).message.slice(0, 120)})`);
+    }
+    if (!pdf.subarray(0, 5).equals(Buffer.from('%PDF-'))) throw new ApiError(HttpStatus.UNPROCESSABLE_ENTITY, 'preview_failed', 'The converter did not return a PDF');
+    const key = `${q.tenantId}/${id}/v${v}.preview.pdf`;
+    try {
+      await this.store.put(key, pdf);
+    } catch {
+      // Another request converted it first; theirs is equivalent.
+    }
+    await q.query('UPDATE document_version SET preview_key = $3 WHERE document_id = $1 AND version = $2', [id, v, key]);
+    return { mime: 'application/pdf', data: pdf, converted: true };
+  }
+
   // ---------- retention and legal hold ----------
   async setLegalHold(q: Tx, actor: string, id: string, hold: boolean, reason: string) {
     const d = await this.get(q, actor, id);
@@ -228,7 +268,10 @@ export class EvidenceService {
     if (d.retentionUntil && d.retentionUntil >= new Date().toISOString().slice(0, 10)) {
       throw conflict('retention_active', `This document must be kept until ${d.retentionUntil}`);
     }
-    for (const v of d.versions as { version: number }[]) await this.store.remove(`${q.tenantId}/${id}/v${v.version}`);
+    for (const v of d.versions as { version: number }[]) {
+      await this.store.remove(`${q.tenantId}/${id}/v${v.version}`);
+      await this.store.remove(`${q.tenantId}/${id}/v${v.version}.preview.pdf`);
+    }
     await q.query("UPDATE document SET status = 'purged' WHERE id = $1", [id]);
     await this.audit.record(q, { objectType: 'DOCUMENT', objectId: id, action: 'delete', before: { status: 'active' }, after: { status: 'purged' } });
   }

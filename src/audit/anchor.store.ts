@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 
 export interface AnchorRecord {
@@ -12,6 +12,8 @@ export interface AnchorRecord {
 /** Where chain anchors are written. Production should use S3 Object Lock in compliance mode. */
 export interface AnchorStore {
   write(record: AnchorRecord): Promise<string>;
+  /** Reads an anchor back from the write-once store, or null if it is not there. */
+  read(tenantId: string, anchorDate: string): Promise<AnchorRecord | null>;
 }
 export const ANCHOR_STORE = Symbol('ANCHOR_STORE');
 
@@ -24,5 +26,13 @@ export class FileAnchorStore implements AnchorStore {
     await mkdir(dirname(path), { recursive: true });
     await writeFile(path, JSON.stringify(r, null, 2), { flag: 'wx' });
     return key;
+  }
+  async read(tenantId: string, anchorDate: string): Promise<AnchorRecord | null> {
+    try {
+      return JSON.parse(await readFile(join(resolve(this.root), tenantId, `${anchorDate}.json`), 'utf8')) as AnchorRecord;
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code === 'ENOENT') return null;
+      throw e;
+    }
   }
 }

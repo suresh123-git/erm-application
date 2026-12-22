@@ -1,0 +1,6 @@
+bucket       = "example-terraform-state-111122223333"
+key          = "erm/production.tfstate"
+region       = "ap-south-1"
+encrypt      = true
+kms_key_id   = "alias/terraform-state"
+use_lockfile = true

@@ -60,3 +60,26 @@ Updated 21 Dec 2026.
   - The org-scope predicate is computed once per query.
   - The heatmap aggregates in the database.
 - **Bug fixed:** the outbox cursor sorted sequence numbers as text, which put 12 before 9. Caught by the Jira test.
+
+## Phase 1 close-out (22 Dec 2026)
+
+| Task | Status | Where |
+|---|---|---|
+| IAM-01 SAML and MFA | Done in code; live check with your IdP pending | `src/iam/saml.ts`, ADR-049 |
+| IAM-02 SCIM | Done | `src/scim/`, `docs/scim.md`, ADR-042 |
+| CFG-04 Config transport | Done | `src/transport/`, ADR-043 |
+| WFL-01 Durable engine | Closed by decision | ADR-045 |
+| ServiceNow | Done | ADR-044 |
+| FND-05 Infrastructure, secrets, per-tenant keys | Done in code; apply pending | `infra/`, ADR-041, ADR-046 |
+| AUD-02 Object Lock anchors | Done | `src/storage/s3.ts`, ADR-046 |
+| EVD-01 S3 and ClamAV | Done | ADR-046, ADR-047 |
+| EVD-04 Previews | Done | ADR-048 |
+| CMP-02 / CMP-03 Catalog | Done from primary sources; licensed wording per tenant | migration 0018, ADR-050 |
+| CMP-06 Legal review | Prepared | `docs/compliance/legal-review.md` |
+| SEC-01 Pen test | Internal done; external pending | `docs/security/pentest-internal-2026-12.md` |
+| SEC-03 Production drill | Script ready | `ops/rds-restore-drill.sh` |
+| SEC-04 Policies | Drafted | `docs/policies/` |
+| QAP-04 Dry run | Synthetic passed; partner files pending | `docs/acceptance/dry-run-synthetic.md` |
+| QAP-05 Sign-off | Pack ready | `docs/signoff/phase1-signoff.md` |
+
+252 tests pass.

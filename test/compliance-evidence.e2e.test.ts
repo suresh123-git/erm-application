@@ -24,7 +24,7 @@ const coverage = async (frameworkId: string, orgUnitId: string) =>
 describe('compliance catalog', () => {
   it('ships India and global frameworks, labelled by obligation type and pending legal review', async () => {
     const fw = (await t.http.get('/v1/frameworks').set(w.ten.auth(w.officer.token)).expect(200)).body as { code: string; obligationType: string; reviewStatus: string }[];
-    expect(fw.length).toBe(14);
+    expect(fw.length).toBe(17);
     expect(fw.find((f) => f.code === 'IN_SEBI_LODR_REG21')).toMatchObject({ obligationType: 'LAW', reviewStatus: 'unreviewed' });
     expect(fw.find((f) => f.code === 'IN_RBI_IT_OUTSOURCING_2023')?.obligationType).toBe('DIRECTION');
     expect(fw.find((f) => f.code === 'ISO_27001_2022')?.obligationType).toBe('VOLUNTARY');
@@ -61,7 +61,63 @@ describe('compliance catalog', () => {
     const item = (await coverage(lodr.id, w.fin)).items.find((i: { ref: string }) => i.ref === 'REG21-2');
     expect(item).toMatchObject({ applicable: false, applicabilitySource: 'decision', status: 'not_applicable' });
     const iso = (await t.http.get('/v1/frameworks').set(w.ten.auth(w.officer.token))).body.find((f: { code: string }) => f.code === 'ISO_27001_2022');
-    expect((await coverage(iso.id, w.fin)).summary.not_applicable).toBe(11);
+    // Clauses 4-10 and the 93 Annex A controls; the A.5-A.8 group headings are not counted.
+    expect((await coverage(iso.id, w.fin)).summary.not_applicable).toBe(100);
+  });
+});
+
+describe('catalog refresh (CMP-02, CMP-03)', () => {
+  const frameworks = async () => (await t.http.get('/v1/frameworks').set(w.ten.auth(w.officer.token)).expect(200)).body as { id: string; code: string; status: string; supersededBy: string | null; checkedOn: string | null }[];
+  const reqs = async (id: string) => (await t.http.get(`/v1/frameworks/${id}/requirements`).set(w.ten.auth(w.officer.token)).expect(200)).body;
+
+  it('cites the clause and source for every Indian obligation, and flags what still needs checking', async () => {
+    const fw = await frameworks();
+    for (const f of fw.filter((x) => x.code.startsWith('IN_') && x.status !== 'superseded' && x.code !== 'IN_COMPANIES_ACT_2013')) {
+      const rows = await reqs(f.id);
+      const refreshed = rows.filter((r: { citation: string | null }) => r.citation);
+      expect(refreshed.length, f.code).toBeGreaterThan(0);
+      for (const r of refreshed) expect(r.sourceUrl, `${f.code} ${r.ref}`).toMatch(/^https:\/\/(www\.)?(cert-in\.org\.in|meity\.gov\.in|rbi\.org\.in|sebi\.gov\.in|irdai\.gov\.in)\//);
+      expect(f.checkedOn, f.code).toBeTruthy();
+    }
+    const dpdp = await reqs(fw.find((f) => f.code === 'IN_DPDP_2023')!.id);
+    expect(dpdp.find((r: { ref: string }) => r.ref === 'DPDP-R7')).toMatchObject({ citation: expect.stringContaining('Rule 7'), effectiveFrom: '2027-05-13' });
+    expect(dpdp.some((r: { verifyNote: string | null }) => r.verifyNote)).toBe(true);
+  });
+
+  it('marks repealed RBI and IRDAI texts as superseded, and stops applying them by entity type', async () => {
+    const fw = await frameworks();
+    expect(fw.find((f) => f.code === 'IN_RBI_IT_GOV_2023')).toMatchObject({ status: 'superseded', supersededBy: 'IN_RBI_CYBER_2026' });
+    expect(fw.find((f) => f.code === 'IN_RBI_IT_OUTSOURCING_2023')).toMatchObject({ status: 'superseded', supersededBy: 'IN_RBI_OUTSOURCING_2025' });
+    expect(fw.find((f) => f.code === 'IN_IRDAI_ICS_2023')).toMatchObject({ status: 'superseded', supersededBy: 'IN_IRDAI_ICS_2026' });
+    await t.http.patch(`/v1/org-units/${w.fin}`).set(w.ten.auth()).set('if-match', String((await t.http.get(`/v1/org-units/${w.fin}`).set(w.ten.auth())).headers.etag)).send({ entityTypes: ['rbi_regulated_entity'] });
+    const old = await coverage(fw.find((f) => f.code === 'IN_RBI_IT_GOV_2023')!.id, w.fin);
+    expect(old.summary.gap).toBe(0);
+    const current = await coverage(fw.find((f) => f.code === 'IN_RBI_CYBER_2026')!.id, w.fin);
+    expect(current.items.find((i: { ref: string }) => i.ref === 'CTRRA-V-Z')).toBeTruthy();
+    const rules = (await t.http.get('/v1/regulator-rules').set(w.ten.auth()).expect(200)).body;
+    expect(rules.find((r: { code: string }) => r.code === 'RBI_CYBER_6H').requirementRef).toBe('IN_RBI_CYBER_2026:CTRRA-V-Z');
+  });
+
+  it('keeps structure for licensed standards and loads a tenant\'s own wording only for that tenant', async () => {
+    const fw = await frameworks();
+    const iso = fw.find((f) => f.code === 'ISO_27001_2022')!;
+    const rows = await reqs(iso.id);
+    expect(rows.filter((r: { ref: string }) => /^A\.\d\.\d+$/.test(r.ref))).toHaveLength(93);
+    expect(rows.every((r: { detail: string | null; licensedText: string | null }) => r.licensedText === null)).toBe(true);
+    const text = 'Wording copied from our licensed copy (test fixture, not the standard).';
+    const res = await t.http.put(`/v1/frameworks/${iso.id}/texts`).set(w.ten.auth()).send({ source: 'ISO/IEC 27001:2022, licence 0000 (test)', texts: [{ ref: 'A.5.1', text }] }).expect(200);
+    expect(res.body).toEqual({ framework: 'ISO_27001_2022', loaded: 1 });
+    const mine = (await reqs(iso.id)).find((r: { ref: string }) => r.ref === 'A.5.1');
+    expect(mine).toMatchObject({ licensedText: text, licensedTextSource: expect.stringContaining('licence') });
+    await t.http.put(`/v1/frameworks/${iso.id}/texts`).set(w.ten.auth()).send({ source: 'x copy', texts: [{ ref: 'A.9.9', text: 'y' }] }).expect(400);
+    await t.http.put(`/v1/frameworks/${iso.id}/texts`).set(w.ten.auth(w.owner.token)).send({ source: 'x copy', texts: [{ ref: 'A.5.1', text: 'y' }] }).expect(403);
+    const other = await controlWorld(t, 'cmp2');
+    const theirs = (await t.http.get(`/v1/frameworks/${iso.id}/requirements`).set(other.ten.auth()).expect(200)).body.find((r: { ref: string }) => r.ref === 'A.5.1');
+    expect(theirs.licensedText).toBeNull();
+    const nist = await reqs(fw.find((f) => f.code === 'NIST_CSF_2_0')!.id);
+    expect(nist.filter((r: { parentId: string | null }) => r.parentId)).toHaveLength(22);
+    const coso = await reqs(fw.find((f) => f.code === 'COSO_ERM_2017')!.id);
+    expect(coso.filter((r: { ref: string }) => /^P\d+$/.test(r.ref))).toHaveLength(20);
   });
 });
 

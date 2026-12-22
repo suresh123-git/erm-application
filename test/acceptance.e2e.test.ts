@@ -26,7 +26,7 @@ describe('core workflows', () => {
     expect(perms.body.length).toBeGreaterThan(50);
     const roles = (await t.http.get('/v1/roles').set(ten.auth()).expect(200)).body.map((r: { code: string }) => r.code);
     expect(roles).toEqual(expect.arrayContaining(['TENANT_ADMIN', 'CRO', 'RISK_MANAGER', 'RISK_OWNER', 'CONTROL_TESTER', 'COMPLIANCE_OFFICER', 'AUDITOR', 'BOARD_MEMBER', 'EMPLOYEE']));
-    expect((await t.http.get('/v1/regulator-rules').set(ten.auth()).expect(200)).body).toHaveLength(4);
+    expect((await t.http.get('/v1/regulator-rules').set(ten.auth()).expect(200)).body).toHaveLength(6);
   });
 
   it('W02 builds the org structure, users and scoped roles', async () => {
