@@ -8,6 +8,23 @@ export const COVERS = `
   current_date >= ur.valid_from AND (ur.valid_to IS NULL OR current_date <= ur.valid_to)
   AND (t.path = s.path OR (ur.include_children AND t.path LIKE s.path || '%'))`;
 
+/**
+ * SQL predicate: the user (parameter $userParam) holds object/activity through an assignment that
+ * covers the org unit in `orgColumn`. Used to filter lists to what a user may see.
+ */
+export function coversOrg(object: string, activity: string, orgColumn: string, userParam: string): string {
+  if (!/^[A-Z_]+$/.test(object) || !/^[A-Z_]+$/.test(activity) || !/^[a-z_.]+$/.test(orgColumn) || !/^\$\d+$/.test(userParam)) {
+    throw new Error('coversOrg: unsafe identifier');
+  }
+  return `EXISTS (
+    SELECT 1 FROM user_role ur
+      JOIN role_permission rp ON rp.tenant_id = ur.tenant_id AND rp.role_id = ur.role_id
+      JOIN permission p ON p.id = rp.permission_id AND p.object_code = '${object}' AND p.activity = '${activity}'
+      JOIN org_unit s ON s.tenant_id = ur.tenant_id AND s.id = ur.scope_org_id
+      JOIN org_unit t ON t.tenant_id = ur.tenant_id AND t.id = ${orgColumn}
+     WHERE ur.user_id = ${userParam} AND ${COVERS})`;
+}
+
 export interface EffectivePermission {
   object: string;
   activity: string;

@@ -1,0 +1,79 @@
+import { Module, OnModuleInit } from '@nestjs/common';
+import { CustomizingModule } from '../customizing/customizing.js';
+import { IamModule } from '../iam/iam.module.js';
+import { NotificationsModule } from '../notifications/notifications.js';
+import { WorkflowRegistry } from '../workflow/registry.js';
+import { WorkflowModule } from '../workflow/workflow.module.js';
+import { ActionService, TREATMENT_WORKFLOW } from './actions.service.js';
+import { AppetiteService } from './appetite.service.js';
+import { ASSESSMENT_WORKFLOW, AssessmentService } from './assessments.service.js';
+import { IndicatorService } from './indicators.service.js';
+import { RiskController } from './risk.controller.js';
+import { RISK_WORKFLOW, RiskService } from './risks.service.js';
+import { ObjectiveService, TaxonomyController, TaxonomyService } from './taxonomy.js';
+import { SavedViewService, TemplateService } from './templates.service.js';
+
+const review = (slaHours: number) => ({ approval: { stepCode: 'risk_manager_review', approverRole: 'RISK_MANAGER', slaHours } });
+
+@Module({
+  imports: [IamModule, WorkflowModule, NotificationsModule, CustomizingModule],
+  controllers: [TaxonomyController, RiskController],
+  providers: [TaxonomyService, ObjectiveService, RiskService, AssessmentService, AppetiteService, ActionService, IndicatorService, TemplateService, SavedViewService],
+  exports: [RiskService, AssessmentService, AppetiteService],
+})
+export class RiskModule implements OnModuleInit {
+  constructor(
+    private readonly registry: WorkflowRegistry,
+    private readonly risks: RiskService,
+    private readonly assessments: AssessmentService,
+    private readonly actions: ActionService,
+  ) {}
+
+  onModuleInit(): void {
+    // New risks go live only after a risk manager covering their org unit approves them.
+    this.registry.register({
+      objectType: RISK_WORKFLOW,
+      version: 1,
+      initial: 'draft',
+      states: { draft: {}, in_review: review(72), active: { final: true } },
+      transitions: [
+        { from: 'draft', action: 'submit', to: 'in_review' },
+        { from: 'in_review', action: 'approve', to: 'active' },
+        { from: 'in_review', action: 'reject', to: 'draft' },
+        { from: 'in_review', action: 'withdraw', to: 'draft' },
+      ],
+    });
+    for (const s of ['draft', 'in_review', 'active'] as const) {
+      this.registry.onEnter(RISK_WORKFLOW, s, (q, e) => this.risks.setStatusFromWorkflow(q, e.objectId, s));
+    }
+
+    // Scores count only once approved; approval posts them to the ledger.
+    this.registry.register({
+      objectType: ASSESSMENT_WORKFLOW,
+      version: 1,
+      initial: 'draft',
+      states: { draft: {}, in_review: review(72), approved: { final: true }, rejected: { final: true } },
+      transitions: [
+        { from: 'draft', action: 'submit', to: 'in_review' },
+        { from: 'in_review', action: 'approve', to: 'approved' },
+        { from: 'in_review', action: 'reject', to: 'rejected' },
+        { from: 'in_review', action: 'withdraw', to: 'draft' },
+      ],
+    });
+    this.registry.onEnter(ASSESSMENT_WORKFLOW, '*', (q, e) => this.assessments.onState(q, e.objectId, e.state));
+
+    // Treatment decisions (especially "accept") need second-line approval.
+    this.registry.register({
+      objectType: TREATMENT_WORKFLOW,
+      version: 1,
+      initial: 'in_review',
+      states: { in_review: review(120), approved: { final: true }, rejected: { final: true }, withdrawn: { final: true } },
+      transitions: [
+        { from: 'in_review', action: 'approve', to: 'approved' },
+        { from: 'in_review', action: 'reject', to: 'rejected' },
+        { from: 'in_review', action: 'withdraw', to: 'withdrawn' },
+      ],
+    });
+    this.registry.onEnter(TREATMENT_WORKFLOW, '*', (q, e) => this.actions.onTreatmentState(q, e.objectId, e.state));
+  }
+}
