@@ -1,0 +1,21 @@
+-- Permission catalog for B1. Later milestones add objects in their own migrations.
+INSERT INTO permission (id, object_code, activity, description) VALUES
+  ('01900000-0000-7000-8000-000000000001', 'IAM_USER',       'CREATE',  'Create users'),
+  ('01900000-0000-7000-8000-000000000002', 'IAM_USER',       'CHANGE',  'Change users'),
+  ('01900000-0000-7000-8000-000000000003', 'IAM_USER',       'DISPLAY', 'Display users'),
+  ('01900000-0000-7000-8000-000000000004', 'IAM_ROLE',       'CREATE',  'Create roles'),
+  ('01900000-0000-7000-8000-000000000005', 'IAM_ROLE',       'CHANGE',  'Change roles'),
+  ('01900000-0000-7000-8000-000000000006', 'IAM_ROLE',       'DISPLAY', 'Display roles'),
+  ('01900000-0000-7000-8000-000000000007', 'IAM_ROLE',       'DELETE',  'Delete roles'),
+  ('01900000-0000-7000-8000-000000000008', 'IAM_ASSIGNMENT', 'CREATE',  'Assign roles'),
+  ('01900000-0000-7000-8000-000000000009', 'IAM_ASSIGNMENT', 'DISPLAY', 'Display role assignments'),
+  ('01900000-0000-7000-8000-00000000000a', 'IAM_ASSIGNMENT', 'DELETE',  'Remove role assignments'),
+  ('01900000-0000-7000-8000-00000000000b', 'ORG_UNIT',       'CREATE',  'Create org units'),
+  ('01900000-0000-7000-8000-00000000000c', 'ORG_UNIT',       'CHANGE',  'Change org units'),
+  ('01900000-0000-7000-8000-00000000000d', 'ORG_UNIT',       'DISPLAY', 'Display org units'),
+  ('01900000-0000-7000-8000-00000000000e', 'AUDIT_LOG',      'DISPLAY', 'Display change documents'),
+  ('01900000-0000-7000-8000-00000000000f', 'AUDIT_LOG',      'VERIFY',  'Verify the audit hash chain'),
+  ('01900000-0000-7000-8000-000000000010', 'SECURITY_EVENT', 'DISPLAY', 'Display security events'),
+  ('01900000-0000-7000-8000-000000000011', 'CONFIG',         'CHANGE',  'Change tenant configuration'),
+  ('01900000-0000-7000-8000-000000000012', 'CONFIG',         'DISPLAY', 'Display tenant configuration'),
+  ('01900000-0000-7000-8000-000000000013', 'WORKFLOW',       'DISPLAY', 'Display workflow instances');

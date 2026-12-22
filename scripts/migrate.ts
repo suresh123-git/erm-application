@@ -1,0 +1,51 @@
+// Applies db/migrations/*.sql in order, each in its own transaction, as the schema owner.
+// Records a checksum per file and refuses to run if an applied file was edited afterwards.
+import { createHash } from 'node:crypto';
+import { readdir, readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import pg from 'pg';
+
+const url = process.env.DATABASE_OWNER_URL;
+if (!url) {
+  console.error('DATABASE_OWNER_URL is required');
+  process.exit(1);
+}
+const dir = join(import.meta.dirname, '..', 'db', 'migrations');
+
+const client = new pg.Client({ connectionString: url });
+await client.connect();
+try {
+  await client.query(`CREATE TABLE IF NOT EXISTS schema_migrations (
+    version text PRIMARY KEY, checksum text NOT NULL, applied_at timestamptz NOT NULL DEFAULT now())`);
+  const applied = new Map<string, string>(
+    (await client.query('SELECT version, checksum FROM schema_migrations')).rows.map((r) => [r.version, r.checksum]),
+  );
+  const files = (await readdir(dir)).filter((f) => /^\d{4}_.+\.sql$/.test(f)).sort();
+  for (const file of files) {
+    const sql = await readFile(join(dir, file), 'utf8');
+    const checksum = createHash('sha256').update(sql).digest('hex');
+    const done = applied.get(file);
+    if (done) {
+      if (done !== checksum) throw new Error(`${file} was changed after it was applied; add a new migration instead`);
+      continue;
+    }
+    await client.query('BEGIN');
+    try {
+      await client.query(sql);
+      await client.query('INSERT INTO schema_migrations (version, checksum) VALUES ($1, $2)', [file, checksum]);
+      await client.query('COMMIT');
+      console.log(`applied ${file}`);
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw new Error(`${file} failed: ${(err as Error).message}`);
+    }
+  }
+  const password = process.env.APP_DB_PASSWORD;
+  if (password) {
+    const { rows } = await client.query("SELECT format('ALTER ROLE erm_app LOGIN PASSWORD %L', $1::text) AS sql", [password]);
+    await client.query(rows[0].sql);
+  }
+  console.log('migrations up to date');
+} finally {
+  await client.end();
+}
