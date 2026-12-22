@@ -1,3 +1,4 @@
+import { SYSTEM_ROLES } from '../src/iam/permissions.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { activeRisk, approve, riskWorld, startApp, type RiskWorld, type TestApp } from './helpers.js';
 import { env } from './env.js';
@@ -24,7 +25,7 @@ describe('tenant seed', () => {
   it('can be re-run safely after an upgrade', async () => {
     const before = await t.http.get('/v1/risk-categories').set(w.ten.auth()).expect(200);
     const res = await t.http.post(`/v1/platform/tenants/${w.ten.tenantId}/seed`).set('x-platform-key', env.platformKey).expect(200);
-    expect(res.body.rolesSynced).toBe(12);
+    expect(res.body.rolesSynced).toBe(SYSTEM_ROLES.length);
     const after = await t.http.get('/v1/risk-categories').set(w.ten.auth()).expect(200);
     expect(after.body).toHaveLength(before.body.length);
   });

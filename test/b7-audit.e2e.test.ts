@@ -12,7 +12,8 @@ beforeAll(async () => {
   t = await startApp();
   ten = await newTenant(t, 'aud');
   const root = ten.rootOrgUnitId;
-  [cae, lead, reviewer, auditee, actionOwner, external, committee] = await Promise.all(['Cae', 'Lead', 'Reviewer', 'Auditee', 'Owner', 'External', 'Committee'].map((n) => newUser(t, ten, root, n)));
+  const users = await Promise.all(['Cae', 'Lead', 'Reviewer', 'Auditee', 'Owner', 'External', 'Committee'].map((n) => newUser(t, ten, root, n)));
+  [cae, lead, reviewer, auditee, actionOwner, external, committee] = users as [U, U, U, U, U, U, U];
   await assign(t, ten, cae.id, await roleId(t, ten, 'CHIEF_AUDIT_EXECUTIVE'), root);
   await assign(t, ten, committee.id, await roleId(t, ten, 'CHIEF_AUDIT_EXECUTIVE'), root);
   const ia = await roleId(t, ten, 'INTERNAL_AUDITOR');
