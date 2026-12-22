@@ -5,6 +5,7 @@ import { badRequest, notFound, preconditionFailed } from '../common/errors.js';
 import { newId } from '../common/ids.js';
 import type { Tx } from '../database/db.service.js';
 import { AuthzService, coversOrg } from '../iam/authz.service.js';
+import { IssueService } from '../issues/issues.js';
 import { NotificationService } from '../notifications/notifications.js';
 
 export const indicatorCreate = z
@@ -51,6 +52,7 @@ export class IndicatorService {
     private readonly audit: AuditService,
     private readonly authz: AuthzService,
     private readonly notifications: NotificationService,
+    private readonly issues: IssueService,
   ) {}
 
   async get(q: Tx, user: string, id: string): Promise<Indicator> {
@@ -136,7 +138,15 @@ export class IndicatorService {
       }
       await this.notifications.notify(q, recipients, streak >= 3 ? 'kri.persistent_breach' : `kri.${status}`, payload);
     }
-    return { indicatorId: ind.id, code: ind.code, periodEnd, value, status, consecutiveBreaches: streak, corrected: !!prev };
+    // A persistent red breach becomes an issue (one open issue per indicator at a time).
+    let issue = null;
+    if (status === 'red' && streak >= 3) {
+      issue = await this.issues.raise(q, {
+        sourceType: 'kri', sourceId: ind.id, title: `${ind.code} breached red for ${streak} periods`,
+        description: `${ind.name}: ${value} at ${periodEnd} (red threshold ${ind.red}).`, severity: 'high', orgUnitId: ind.orgUnitId, ownerId: ind.ownerId,
+      });
+    }
+    return { indicatorId: ind.id, code: ind.code, periodEnd, value, status, consecutiveBreaches: streak, corrected: !!prev, issue };
   }
 
   /** Bulk feed (API or CSV): each row succeeds or fails on its own, and the response says which. */

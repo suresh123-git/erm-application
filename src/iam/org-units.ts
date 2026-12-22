@@ -19,9 +19,12 @@ const createSchema = z.object({
   type: z.enum(orgUnitTypes),
   validFrom: z.iso.date().optional(),
 });
+// Kept in step with ENTITY_TYPES in compliance; drives which frameworks apply to a unit.
+const entityTypes = z.array(z.enum(['company', 'listed_entity', 'sebi_regulated_entity', 'rbi_regulated_entity', 'insurer', 'data_fiduciary', 'india_body_corporate', 'eu_personal_data'])).max(8);
 const updateSchema = z.object({
   name: z.string().trim().min(1).max(200).optional(),
   validTo: z.iso.date().nullable().optional(),
+  entityTypes: entityTypes.optional(),
 });
 
 export interface OrgUnit {
@@ -31,11 +34,12 @@ export interface OrgUnit {
   name: string;
   type: string;
   path: string;
+  entityTypes: string[];
   validFrom: string;
   validTo: string | null;
   version: number;
 }
-const COLS = 'id, parent_id, code, name, type, path, valid_from, valid_to, version';
+const COLS = 'id, parent_id, code, name, type, path, entity_types, valid_from, valid_to, version';
 
 @Injectable()
 export class OrgUnitService {
@@ -79,10 +83,10 @@ export class OrgUnitService {
     await this.authz.assert(q, actor, 'ORG_UNIT', 'CHANGE', { orgUnitId: id });
     const row = await q.one<OrgUnit>(
       `UPDATE org_unit SET name = coalesce($3, name),
-              valid_to = CASE WHEN $4::boolean THEN $5::date ELSE valid_to END,
+              valid_to = CASE WHEN $4::boolean THEN $5::date ELSE valid_to END, entity_types = coalesce($7::text[], entity_types),
               version = version + 1, updated_at = now(), updated_by = $6
         WHERE id = $1 AND version = $2 RETURNING ${COLS}`,
-      [id, version, input.name ?? null, input.validTo !== undefined, input.validTo ?? null, actor],
+      [id, version, input.name ?? null, input.validTo !== undefined, input.validTo ?? null, actor, input.entityTypes ?? null],
     );
     if (!row) throw preconditionFailed();
     await this.audit.record(q, { objectType: 'ORG_UNIT', objectId: id, action: 'update', before: { ...before }, after: { ...row } });

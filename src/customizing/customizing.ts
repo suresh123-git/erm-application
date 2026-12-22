@@ -147,6 +147,16 @@ export const STANDARD_FIELDS: Record<string, StandardField[]> = {
     { key: 'status', label: 'Status', dataType: 'select', required: false, readOnly: true, options: ['draft', 'in_review', 'active', 'retired'] },
     { key: 'treatment', label: 'Treatment', dataType: 'select', required: false, readOnly: true, options: ['accept', 'mitigate', 'transfer', 'avoid'] },
   ],
+  CONTROL: [
+    { key: 'controlNo', label: 'Control number', dataType: 'text', required: false, readOnly: true },
+    { key: 'title', label: 'Title', dataType: 'text', required: true },
+    { key: 'type', label: 'Type', dataType: 'select', required: true, options: ['preventive', 'detective', 'corrective'] },
+    { key: 'nature', label: 'Nature', dataType: 'select', required: true, options: ['manual', 'automated', 'it_dependent_manual'] },
+    { key: 'frequency', label: 'Frequency', dataType: 'select', required: true, options: ['event', 'multiple_daily', 'daily', 'weekly', 'monthly', 'quarterly', 'annual'] },
+    { key: 'keyControl', label: 'Key control', dataType: 'boolean', required: false },
+    { key: 'ownerId', label: 'Owner', dataType: 'reference', required: true },
+    { key: 'orgUnitId', label: 'Org unit', dataType: 'reference', required: true },
+  ],
   ACTION_PLAN: [
     { key: 'title', label: 'Title', dataType: 'text', required: true },
     { key: 'ownerId', label: 'Owner', dataType: 'reference', required: true },

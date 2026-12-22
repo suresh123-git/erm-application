@@ -5,6 +5,7 @@ Backend for a multi-tenant enterprise risk management (ERM) platform, built **ba
 
 - **B1 Foundation:** [docs/b1-status.md](docs/b1-status.md)
 - **B2 Risk core:** [docs/b2-status.md](docs/b2-status.md)
+- **B3 Controls and compliance:** [docs/b3-status.md](docs/b3-status.md)
 
 **Stack:** NestJS 12 (ES modules) · TypeScript 6 · PostgreSQL 16+ · Vitest · zod · jose
 
@@ -22,6 +23,10 @@ Backend for a multi-tenant enterprise risk management (ERM) platform, built **ba
 | Risk register (B2) | Org-scoped visibility, R-numbering, approval to go live, filters by taxonomy branch and org subtree, aggregate detail call, bulk update, duplicate warnings, saved views, central templates |
 | Scoring (B2) | Configurable, versioned profiles (matrix lookup, product or weighted); inherent, residual and target assessments pinned to a profile version; overrides need a reason; approved scores posted to an append-only ledger; band escalation; campaigns |
 | Appetite, treatment, actions, KRIs (B2) | Appetite per org unit and category with second-person approval and automatic breach detection; treatment decisions approved by risk managers; numbered action plans with overdue reminders; KRIs and KCIs with RAG, persistent-breach escalation, API and CSV feeds |
+| Controls and testing (B3) | Control library (C-numbers), risk mapping with design rating, attestations, test plans with frequency-based samples, independent testers, reviewer sign-off, failures raise issues, effectiveness roll-up per risk, risk-control matrix |
+| Compliance (B3) | Cross-tenant framework catalog with an India pack and global structures (labelled law, direction, guidance or voluntary, pending legal review); common-control mapping; applicability from org entity types with reasoned overrides; coverage-gap report |
+| Evidence (B3) | Uploads with type allowlist, malware scanning port, SHA-256 hashes checked on every download, versions, short-lived signed download links, evidence requests, retention rules and legal hold |
+| Issues (B3, extended in B4) | One issue model; failed tests, "not operating" attestations and persistent KRI breaches raise issues automatically, one open issue per source |
 | API conventions | `/v1`; RFC 9457 problem+json errors; ETag/If-Match optimistic locking; Idempotency-Key on POST; cursor paging; OpenAPI at `/docs` |
 
 ## Run it locally
@@ -84,6 +89,10 @@ src/customizing/    number ranges, custom fields, metadata
 src/workflow/       state machines, approvals, inbox, SLA sweep
 src/notifications/  in-app notifications, mailer port
 src/risk/           taxonomy, objectives, risks, scoring engine, assessments, appetite, treatment, actions, indicators
+src/controls/       control library, risk mapping, attestations, control testing, effectiveness
+src/compliance/     framework catalog, requirement mapping, applicability, coverage
+src/evidence/       documents, versions, storage and scanner ports, signed downloads, requests, retention
+src/issues/         issues raised by people and by system events
 test/               end-to-end suites
 docs/               decisions and B1 status
 ```

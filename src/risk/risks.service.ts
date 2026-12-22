@@ -211,10 +211,11 @@ export class RiskService {
     const actions = await one("SELECT id, action_no, title, owner_id, due_date, status, pct_done FROM action_plan WHERE parent_type = 'risk' AND parent_id = $1 ORDER BY due_date");
     const indicators = await one('SELECT i.id, i.code, i.name, i.kind, v.value AS last_value, v.status AS last_status, v.period_end AS last_period FROM indicator i LEFT JOIN LATERAL (SELECT value, status, period_end FROM indicator_value x WHERE x.tenant_id = i.tenant_id AND x.indicator_id = i.id ORDER BY period_end DESC LIMIT 1) v ON true WHERE i.risk_id = $1 ORDER BY i.code');
     const breaches = await one("SELECT id, appetite_id, score, band_code, detected_at FROM appetite_breach WHERE risk_id = $1 AND status = 'open'");
+    const controls = await one("SELECT c.id, c.control_no, c.title, c.key_control, rc.design_rating FROM risk_control rc JOIN control c ON c.tenant_id = rc.tenant_id AND c.id = rc.control_id WHERE rc.risk_id = $1 AND c.status = 'active' ORDER BY c.control_no");
     const treatment = await q.one('SELECT id, decision, rationale, status, proposed_by, proposed_at FROM risk_treatment WHERE risk_id = $1 ORDER BY proposed_at DESC LIMIT 1', [id]);
     const workflow = await this.workflow.openFor(q, RISK_WORKFLOW, id);
     const history = (await this.audit.history(q, 'RISK', id)).slice(-20);
-    return { risk, drivers, impacts, objectives, currentScores, assessments, actions, indicators, openBreaches: breaches, treatment: treatment ?? null, workflow: workflow ?? null, history };
+    return { risk, drivers, impacts, objectives, currentScores, assessments, actions, controls, indicators, openBreaches: breaches, treatment: treatment ?? null, workflow: workflow ?? null, history };
   }
 
   async bulkUpdate(q: Tx, actor: string, input: z.infer<typeof bulkUpdate>) {

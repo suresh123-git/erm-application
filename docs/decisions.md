@@ -111,3 +111,44 @@ Short architecture decision records. Newest last.
 - Records outside scope return 404, not 403.
 
 **Why:** Business units should not see each other's risks unless a role grants it. A 404 also avoids confirming that a record exists.
+
+## ADR-013 Compliance catalog is cross-tenant reference data
+**Decision:**
+- Frameworks and requirements live in tables without `tenant_id`, loaded by migration and read-only to the API role (like SAP cross-client tables).
+- Tenant decisions (mappings, applicability) are tenant tables with RLS.
+
+**Why:** One maintained catalog serves every tenant. Regulatory updates ship as migrations with history.
+
+**Content rules:**
+- Every framework starts `review_status = 'unreviewed'`.
+- Indian items come from secondary summaries and need legal review against primary texts (CMP-06).
+- Licensed standards (ISO, SOC 2, COSO) ship as structure only. Tenants load licensed text from their own copies.
+
+## ADR-014 Applicability: entity types first, explicit decisions win
+**Decision:**
+- Org units carry entity types (listed_entity, rbi_regulated_entity, data_fiduciary and others). A framework applies where its entity types match a unit or an ancestor.
+- An explicit, reasoned decision on the unit or its nearest ancestor overrides that.
+- Voluntary frameworks apply only once adopted by decision.
+
+**Coverage:**
+- "Covered" requires an effective, full-coverage control.
+- A mapped but untested control is reported as `covered_untested`, never as covered.
+
+## ADR-015 Evidence storage, scanning and integrity
+**Decision:**
+- Files go through a `BlobStore` port (local files now; S3 with versioning and KMS in production) and a `Scanner` port.
+- The default scanner blocks only the EICAR test file and records everything else as `not_scanned`. This is honest until a ClamAV or cloud adapter is plugged in.
+- Every file's SHA-256 is stored and re-checked on download, so a tampered file is refused.
+- Downloads use HMAC-signed links valid for 5 minutes.
+- Purging removes file bytes only after retention ends and with no legal hold. Metadata and hashes remain.
+
+## ADR-016 Issues introduced in B3, extended in B4
+**Decision:**
+- The issue record (source, severity, owner, due date, status) arrived in B3, because failed tests, attestations and KRI breaches must raise issues.
+- System-raised issues are idempotent per source: one open issue per failing test, control or indicator.
+- B4 adds remediation plans, validation before closure, ageing and extensions.
+
+## ADR-017 Refusal events in their own transaction
+**Decision:** Security events about refused operations (malware blocked, integrity failure) are written in a separate transaction.
+
+**Why:** The refusal rolls back the request's transaction, which would otherwise erase the evidence of the attempt.
