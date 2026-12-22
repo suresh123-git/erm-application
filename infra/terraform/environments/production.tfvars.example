@@ -1,0 +1,12 @@
+environment     = "production"
+region          = "ap-south-1"
+domain_name     = "api.erm.example.com"
+certificate_arn = "arn:aws:acm:ap-south-1:111122223333:certificate/00000000-0000-0000-0000-000000000000"
+app_base_url    = "https://erm.example.com"
+image           = "111122223333.dkr.ecr.ap-south-1.amazonaws.com/erm-api:GIT_SHA"
+oidc_issuer     = "https://login.microsoftonline.com/<directory-id>/v2.0"
+alarm_email     = "erm-oncall@example.com"
+mail_enabled    = true
+tenant_keys = {
+  # acme = "0190aaaa-bbbb-7ccc-8ddd-eeeeeeeeeeee"
+}

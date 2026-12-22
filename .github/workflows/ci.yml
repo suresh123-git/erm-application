@@ -92,6 +92,25 @@ jobs:
       - name: Real ClamAV and Gotenberg
         run: npx vitest run --config vitest.live.config.ts
 
+  infra:
+    # Infrastructure code: formatting, validity against the AWS provider, and a security scan.
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra/terraform
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.10.5
+      - run: terraform fmt -check -recursive -diff
+      - run: terraform init -backend=false -input=false
+      - run: terraform validate
+      - name: Checkov
+        run: |
+          pip install --quiet checkov==3.4.15
+          checkov -d . --framework terraform --quiet --compact
+
   dast:
     # Dynamic scan: runs the API with a sandbox tenant and points OWASP ZAP at the OpenAPI spec,
     # authenticated as the sandbox tenant admin.
