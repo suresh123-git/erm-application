@@ -37,7 +37,7 @@ export interface TestApp {
   close(): Promise<void>;
 }
 
-export async function startApp(): Promise<TestApp> {
+export async function startApp(overrides: Record<string, string> = {}): Promise<TestApp> {
   const config = loadConfig({
     NODE_ENV: 'test',
     DATABASE_URL: env.appUrl,
@@ -51,6 +51,7 @@ export async function startApp(): Promise<TestApp> {
     // Tests call receivers on localhost.
     OUTBOUND_ALLOW_HTTP: 'true',
     OUTBOUND_ALLOW_PRIVATE: 'true',
+    ...overrides,
   });
   const app = await createApp(config, { schedule: false, logger: false });
   app.get(WorkflowRegistry).register(TEST_WORKFLOW);

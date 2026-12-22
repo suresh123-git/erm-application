@@ -23,7 +23,7 @@ export async function createApp(config: AppConfig, opts: { schedule?: boolean; l
     origin: config.CORS_ORIGINS ? config.CORS_ORIGINS.split(',').map((s) => s.trim()) : false,
     exposedHeaders: ['ETag', 'x-request-id', 'idempotent-replayed'],
   });
-  app.setGlobalPrefix('v1', { exclude: ['health'] });
+  app.setGlobalPrefix('v1', { exclude: ['health', 'health/live', 'health/ready', 'metrics'] });
   app.enableShutdownHooks();
   return app;
 }

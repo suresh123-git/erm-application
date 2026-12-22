@@ -243,3 +243,39 @@ Short architecture decision records. Newest last.
 - Security events are append-only, like the change log.
 - A daily job purges those older than `SECURITY_EVENT_RETENTION_DAYS` (default 730). It works only through `app_purge_security_events`, which refuses fewer than 180 days, matching the CERT-In log-retention direction.
 - The change log and anchors are never purged.
+
+## ADR-030 Scheduled jobs run once per slot across servers
+**Decision:**
+- Every server fires every cron. The `JobRunner` claims the job by inserting `(job, slot)` into `job_run`. The slot is the database clock rounded to the minute, so servers with skewed clocks agree.
+- If the insert succeeds, that server runs the job; a conflict means another server took it.
+- A job whose previous run still sends heartbeats within its lease is skipped, so runs never overlap. A run whose heartbeat goes stale is marked abandoned and taken over.
+- Run history (server, timing, result, error) is kept for 30 days and exposed to platform operators.
+- `JOBS_ENABLED=false` keeps a server out of jobs entirely.
+
+**Why not advisory session locks:** they need a connection held for the whole run and break behind transaction-pooling proxies. A row with a heartbeat survives both and gives history for free.
+
+## ADR-031 Fail fast and say why: timeouts, retries and overload answers
+**Decision:**
+- Every connection gets statement, lock and idle-in-transaction timeouts.
+- Deadlocks and serialization failures retry the whole transaction twice, with jitter. This is safe because nothing outside the database happens inside a transaction.
+- Errors map to answers a client can act on:
+  - A cancelled statement → 503 `timeout`.
+  - A lock wait or contention → 409 `busy`.
+  - Pool exhaustion or too many connections → 503 `overloaded`, with `Retry-After`.
+- HTTP server timeouts stop slow clients holding sockets.
+- On SIGTERM the server drains: readiness turns 503, and in-flight requests finish before the pool closes.
+
+## ADR-032 Rate limits shared through PostgreSQL; quotas on tenants
+**Decision:**
+- Per-user and per-tenant fixed one-minute windows, counted with one upsert per request into an UNLOGGED table, so every server sees the same counts without new infrastructure.
+- IETF `RateLimit-*` headers are sent, and refusals are 429 with `Retry-After`.
+- Tenants can carry their own limits (`tenant.limits`), and evidence storage has a per-tenant quota checked under a tenant lock.
+- The per-IP throttle stays for unauthenticated routes.
+
+**Trade-off:** about 1 ms and one write per request. If request volume outgrows this, the same interface can move to Redis.
+
+## ADR-033 Observability: Prometheus metrics, OpenTelemetry traces, joined-up logs
+**Decision:**
+- `/metrics` (bearer token, required in production) exposes request latency by route template, in-flight requests, pool connections, job outcomes and last success, outbox and webhook backlog, rate-limit refusals, database retries, and Node runtime metrics. Labels never contain tenant or user ids.
+- Tracing loads before the app (`node --import ./dist/tracing.js`) and stays off unless an OTLP endpoint is configured. It covers HTTP, Express and pg; SQL spans carry no parameter values.
+- Each response carries `trace-id`. The access log line carries `requestId`, `traceId` and `tenantId`.

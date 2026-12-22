@@ -25,6 +25,19 @@ Updated 21 Dec 2026.
 | QAP-04 Design-partner dry run | Not started | Needs the partner's spreadsheets |
 | QAP-05 Backend sign-off and frontend handover | In progress | Handover pack ready (docs/handover.md). Left: business sign-off |
 
+## Production safety (PRD), added 21 Dec 2026 before frontend work
+
+| Task | Status | What exists / what is left |
+|---|---|---|
+| PRD-01 Scheduled jobs run once across servers, with run history | Done | `JobRunner` with slot claims, heartbeats and takeover; all 8 jobs use it (ADR-030) |
+| PRD-02 Query, lock and idle-transaction timeouts; retry on deadlocks | Done | Pool-level timeouts; 2 retries with jitter; 409 `busy`, 503 `timeout` (ADR-031) |
+| PRD-03 Rate limits per tenant and user shared across servers; storage quotas | Done | PostgreSQL-backed windows, tenant overrides, `RateLimit-*` headers; evidence quota (ADR-032) |
+| PRD-04 Metrics endpoint for Prometheus | Done | `/metrics` behind a token (ADR-033) |
+| PRD-05 Distributed tracing with OpenTelemetry; trace ids in logs | Done | HTTP, Express and pg spans checked against a local OTLP receiver; `trace-id` header; access log |
+| PRD-06 Liveness and readiness, graceful shutdown, overload answers 503 | Done | `/health/live`, `/health/ready` (database, schema version, draining); SIGTERM drain checked by hand |
+| PRD-07 Operations runbook: SLOs, alerts, dashboards | Done | docs/runbooks/operations.md. Left: load into your Prometheus and alerting stack once it is chosen |
+| PRD-08 Multi-server and failure tests | Done | `test/production-safety.e2e.test.ts`: two servers on one database, lock contention, runaway query, deadlock retry, pool exhaustion, limits, quota, metrics |
+
 ## Also changed by B5
 - **Appetite:** approving a statement now checks risks that already have scores, not only the next assessment.
 - **Performance:**

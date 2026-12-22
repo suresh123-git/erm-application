@@ -1,5 +1,6 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
+import { JobRunner } from '../ops/jobs.js';
 import { z } from 'zod';
 import { AuditService } from '../audit/audit.service.js';
 import { SecurityEventService } from '../audit/security-event.service.js';
@@ -57,6 +58,7 @@ const COLS = 'i.id, i.incident_no, i.title, i.description, i.occurred_at, i.dete
 
 @Injectable()
 export class IncidentService {
+  @Inject(JobRunner) private readonly jobs!: JobRunner;
   private readonly log = new Logger(IncidentService.name);
   constructor(
     private readonly db: Db,
@@ -273,8 +275,13 @@ export class IncidentService {
     return (await this.clocks(q, c.incidentId)).find((x) => (x as { id: string }).id === clockId);
   }
 
-  /** Every 10 minutes: warn an hour before a deadline, and flag deadlines that pass unreported. */
+  /** Scheduled entry point: runs on one server per slot (JobRunner). */
   @Cron(process.env.REG_CLOCK_CRON ?? '*/10 * * * *', { name: 'regulatory-clocks' })
+  cron_sweepClocks() {
+    return this.jobs.run('regulatory-clocks', () => this.sweepClocks(), { leaseSeconds: 900 });
+  }
+
+  /** Every 10 minutes: warn an hour before a deadline, and flag deadlines that pass unreported. */
   async sweepClocks(): Promise<{ warned: number; overdue: number }> {
     const tenants = await this.db.global((q) => q.query<{ id: string }>("SELECT id FROM tenant WHERE status = 'active'"));
     let warned = 0;

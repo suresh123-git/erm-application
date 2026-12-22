@@ -9,7 +9,9 @@ import { ProblemFilter } from './common/problem.filter.js';
 import { RequestContextMiddleware } from './common/request-context.middleware.js';
 import { CustomizingModule } from './customizing/customizing.js';
 import { DatabaseModule } from './database/database.module.js';
-import { HealthController } from './health/health.controller.js';
+import { HttpMetricsMiddleware } from './ops/http-metrics.middleware.js';
+import { OpsModule } from './ops/ops.module.js';
+import { RateLimitInterceptor } from './ops/rate-limit.interceptor.js';
 import { IamModule } from './iam/iam.module.js';
 import { NotificationsModule } from './notifications/notifications.js';
 import { RiskModule } from './risk/risk.module.js';
@@ -33,6 +35,7 @@ export class AppModule implements NestModule {
         ThrottlerModule.forRoot([{ ttl: 60_000, limit: 600 }]),
         ...(opts.schedule === false ? [] : [ScheduleModule.forRoot()]),
         DatabaseModule,
+        OpsModule,
         AuditModule,
         IamModule,
         TenancyModule,
@@ -44,12 +47,13 @@ export class AppModule implements NestModule {
         EvidenceModule,
         ControlsModule, IncidentsModule, ReportingModule, IntegrationModule, ImportsModule,
       ],
-      controllers: [HealthController],
       providers: [
         { provide: APP_CONFIG, useValue: config },
         // Throttling runs before authentication (the auth guard is registered by IamModule).
         { provide: APP_GUARD, useClass: ThrottlerGuard },
         { provide: APP_FILTER, useClass: ProblemFilter },
+        // Rate limits run before idempotency, so replays of a stored response still count.
+        { provide: APP_INTERCEPTOR, useClass: RateLimitInterceptor },
         { provide: APP_INTERCEPTOR, useClass: IdempotencyInterceptor },
       ],
       exports: [APP_CONFIG],
@@ -57,6 +61,6 @@ export class AppModule implements NestModule {
   }
 
   configure(consumer: MiddlewareConsumer): void {
-    consumer.apply(RequestContextMiddleware).forRoutes('*path');
+    consumer.apply(RequestContextMiddleware, HttpMetricsMiddleware).forRoutes('*path');
   }
 }

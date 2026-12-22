@@ -1,5 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
+import { JobRunner } from '../ops/jobs.js';
 import { Db } from '../database/db.service.js';
 import { ANCHOR_STORE, AnchorStore } from './anchor.store.js';
 import { AuditService } from './audit.service.js';
@@ -7,6 +8,7 @@ import { SecurityEventService } from './security-event.service.js';
 
 @Injectable()
 export class AnchorService {
+  @Inject(JobRunner) private readonly jobs!: JobRunner;
   private readonly log = new Logger(AnchorService.name);
   constructor(
     private readonly db: Db,
@@ -15,7 +17,12 @@ export class AnchorService {
     private readonly events: SecurityEventService,
   ) {}
 
+  /** Scheduled entry point: runs on one server per slot (JobRunner). */
   @Cron(process.env.ANCHOR_CRON ?? '15 0 * * *', { name: 'audit-anchor' })
+  cron_anchorAllTenants() {
+    return this.jobs.run('audit-anchor', () => this.anchorAllTenants(), { leaseSeconds: 900 });
+  }
+
   async anchorAllTenants(): Promise<number> {
     const tenants = await this.db.global((q) => q.query<{ id: string }>("SELECT id FROM tenant WHERE status = 'active'"));
     let written = 0;

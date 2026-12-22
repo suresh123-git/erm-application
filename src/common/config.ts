@@ -30,6 +30,19 @@ const schema = z
     OUTBOUND_ALLOW_PRIVATE: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
     WEBHOOK_CRON: z.string().default('* * * * *'),
     SECURITY_EVENT_RETENTION_DAYS: z.coerce.number().int().min(180).default(730),
+    // Production safety (PRD). Defaults suit a single small server; tune per environment.
+    INSTANCE_ID: z.string().max(100).optional(),
+    JOBS_ENABLED: z.enum(['true', 'false']).default('true').transform((v) => v === 'true'),
+    DB_STATEMENT_TIMEOUT_MS: z.coerce.number().int().min(100).max(600_000).default(15_000),
+    DB_LOCK_TIMEOUT_MS: z.coerce.number().int().min(100).max(120_000).default(5_000),
+    DB_IDLE_TX_TIMEOUT_MS: z.coerce.number().int().min(1_000).max(600_000).default(30_000),
+    DB_CONNECT_TIMEOUT_MS: z.coerce.number().int().min(100).max(60_000).default(5_000),
+    RATE_LIMIT_USER_PER_MIN: z.coerce.number().int().min(1).default(600),
+    RATE_LIMIT_TENANT_PER_MIN: z.coerce.number().int().min(1).default(6_000),
+    STORAGE_QUOTA_BYTES: z.coerce.number().int().min(1).default(50 * 1024 ** 3),
+    METRICS_TOKEN: z.string().min(16).optional(),
+    SHUTDOWN_GRACE_MS: z.coerce.number().int().min(0).max(120_000).default(10_000),
+    HTTP_REQUEST_TIMEOUT_MS: z.coerce.number().int().min(1_000).max(600_000).default(60_000),
   })
   .superRefine((c, ctx) => {
     if (c.AUTH_MODE === 'dev') {
@@ -40,6 +53,7 @@ const schema = z
     if (c.NODE_ENV === 'production' && (c.OUTBOUND_ALLOW_HTTP || c.OUTBOUND_ALLOW_PRIVATE)) {
       ctx.addIssue({ code: 'custom', message: 'OUTBOUND_ALLOW_HTTP and OUTBOUND_ALLOW_PRIVATE are not allowed in production' });
     }
+    if (c.NODE_ENV === 'production' && !c.METRICS_TOKEN) ctx.addIssue({ code: 'custom', message: 'METRICS_TOKEN is required in production' });
     if (c.AUTH_MODE === 'oidc' && !c.OIDC_ISSUER) ctx.addIssue({ code: 'custom', message: 'OIDC_ISSUER is required when AUTH_MODE=oidc' });
   });
 

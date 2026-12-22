@@ -17,6 +17,13 @@ const PG_CODES: Record<string, [HttpStatus, string, string]> = {
   '22P02': [HttpStatus.BAD_REQUEST, 'invalid_input', 'A value has the wrong format'],
   '22007': [HttpStatus.BAD_REQUEST, 'invalid_input', 'A date or time is not valid'],
   '22008': [HttpStatus.BAD_REQUEST, 'invalid_input', 'A date or time is out of range'],
+  // Overload and contention: tell the client to retry instead of reporting a server fault.
+  '57014': [HttpStatus.SERVICE_UNAVAILABLE, 'timeout', 'The request took too long and was stopped; retry, or narrow the request'],
+  '55P03': [HttpStatus.CONFLICT, 'busy', 'The record is being changed by someone else; retry shortly'],
+  '40P01': [HttpStatus.CONFLICT, 'busy', 'The record is being changed by someone else; retry shortly'],
+  '40001': [HttpStatus.CONFLICT, 'busy', 'The record is being changed by someone else; retry shortly'],
+  '53300': [HttpStatus.SERVICE_UNAVAILABLE, 'overloaded', 'The service is busy; retry shortly'],
+  POOL_TIMEOUT: [HttpStatus.SERVICE_UNAVAILABLE, 'overloaded', 'The service is busy; retry shortly'],
 };
 
 /** Renders every error as RFC 9457 problem details, without leaking internals. */
@@ -42,10 +49,12 @@ export class ProblemFilter implements ExceptionFilter {
       code = (HttpStatus[status] ?? 'error').toLowerCase();
       const body = err.getResponse();
       detail = typeof body === 'string' ? body : ((body as { message?: string }).message ?? err.message);
+      if (status === HttpStatus.TOO_MANY_REQUESTS) code = 'rate_limited';
     } else if (typeof err === 'object' && err && 'code' in err && typeof err.code === 'string' && PG_CODES[err.code]) {
       [status, code, detail] = PG_CODES[err.code]!;
     }
 
+    if (status === HttpStatus.SERVICE_UNAVAILABLE || status === HttpStatus.TOO_MANY_REQUESTS) res.setHeader('Retry-After', res.getHeader('Retry-After') ?? '5');
     if (status >= 500) this.log.error({ msg: 'unhandled error', err: err instanceof Error ? err.stack : String(err) });
     res
       .status(status)

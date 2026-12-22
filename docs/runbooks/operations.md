@@ -1,0 +1,69 @@
+# Runbook: operating the API in production
+
+## Topology
+- Run two or more API servers behind a load balancer. Every server can run the scheduled jobs, and each job slot runs once across the fleet (ADR-030).
+- To keep job load off web servers, set `JOBS_ENABLED=false` on them and run one or two extra servers with `JOBS_ENABLED=true` and no public traffic.
+- **Probes:**
+  - Liveness: `GET /health/live`. Restart only when this fails.
+  - Readiness: `GET /health/ready`. This takes the server out of rotation when the database is down, the schema is older than the code, or the server is draining.
+- **Deploys:**
+  1. Run `npm run db:migrate` first.
+  2. Roll the servers.
+  3. Readiness stays 503 on a server whose schema doesn't match.
+- **Shutdown:** on SIGTERM, readiness turns 503 at once. The server keeps serving for `SHUTDOWN_GRACE_MS` (default 10 s), then finishes in-flight requests and closes the database pool. Set the orchestrator's termination grace above this, for example 30 s.
+
+## Capacity settings
+
+| Setting | Default | Guidance |
+|---|---|---|
+| `DB_POOL_MAX` | 10 | Servers × pool must stay under the database's `max_connections`, minus 10 for admin. With PgBouncer in transaction mode, allow the timeout startup parameters (`ignore_startup_parameters` must not drop them) or set the same timeouts on the role with `ALTER ROLE erm_app SET ...` |
+| `DB_STATEMENT_TIMEOUT_MS` | 15 000 | A single statement longer than this returns 503 `timeout`. Raise it only for a measured need |
+| `DB_LOCK_TIMEOUT_MS` | 5 000 | Waiting this long for a row lock returns 409 `busy` |
+| `DB_IDLE_TX_TIMEOUT_MS` | 30 000 | Kills sessions that leave a transaction open |
+| `DB_CONNECT_TIMEOUT_MS` | 5 000 | Waiting this long for a pool connection returns 503 `overloaded` |
+| `RATE_LIMIT_USER_PER_MIN` / `RATE_LIMIT_TENANT_PER_MIN` | 600 / 6 000 | Shared across servers. Per-tenant overrides go in `tenant.limits` (`requestsPerMinute`, `userRequestsPerMinute`) |
+| `STORAGE_QUOTA_BYTES` | 50 GiB | Per-tenant override in `tenant.limits.storageBytes` |
+| `HTTP_REQUEST_TIMEOUT_MS` | 60 000 | Upper bound for a whole request, including uploads |
+
+## Observability
+- **Metrics:** `GET /metrics` in Prometheus format, with `Authorization: Bearer $METRICS_TOKEN` (required in production). Labels never carry tenant or user ids.
+- **Tracing:** set `OTEL_EXPORTER_OTLP_ENDPOINT`, plus `OTEL_SERVICE_NAME` if wanted. Every request, Express route and SQL statement becomes a span. SQL spans carry the statement text but not parameter values. Responses carry a `trace-id` header.
+- **Logs:** JSON lines in production. There is one `request` line per call, with route template, status, latency, `requestId`, `traceId` and `tenantId`. Problem responses carry the same `requestId`, so a user's error report leads straight to the log line and the trace.
+- **Jobs:** `GET /v1/platform/jobs?name=<job>` (platform key) lists runs with their status, server, timing, result and error.
+
+## SLOs (proposed)
+
+| SLO | Target | Measured by |
+|---|---|---|
+| Availability | 99.9% of requests in 30 days not 5xx | `erm_http_request_duration_seconds_count{status="5xx"}` / all |
+| Latency | 95% of reads under 500 ms | `histogram_quantile(0.95, sum by (le) (rate(erm_http_request_duration_seconds_bucket{method="GET"}[5m])))` |
+| Event delivery | Webhooks start within 2 minutes of the change | `erm_outbox_backlog{measure="oldest_seconds"}` |
+| Regulator clocks | The sweep runs at least every 15 minutes | `time() - erm_job_last_success_timestamp_seconds{job="regulatory-clocks"}` |
+
+## Alerts (Prometheus rules)
+
+| Alert | Expression | Why it matters |
+|---|---|---|
+| HighErrorRate | `sum(rate(erm_http_request_duration_seconds_count{status="5xx"}[5m])) / sum(rate(erm_http_request_duration_seconds_count[5m])) > 0.02` for 10 m | Users see failures |
+| SlowReads | p95 GET latency `> 1` for 15 m | Burns the latency SLO |
+| PoolSaturated | `max(erm_db_pool_connections{state="waiting"}) > 0` for 5 m | Requests queue for connections; next comes 503 `overloaded` |
+| RegulatorySweepStale | `time() - max(erm_job_last_success_timestamp_seconds{job="regulatory-clocks"}) > 1800` | Deadline warnings may not go out (CERT-In 6 h) |
+| AuditAnchorStale | `time() - max(erm_job_last_success_timestamp_seconds{job="audit-anchor"}) > 93600` | The tamper-evidence anchor was missed |
+| OutboxBacklog | `erm_outbox_backlog{measure="oldest_seconds"} > 600` | The integration dispatcher is stuck |
+| WebhooksDead | `increase(erm_webhook_deliveries{status="dead"}[1h]) > 0` | A customer receiver is failing; contact the tenant admin |
+| RateLimitSpike | `sum(rate(erm_rate_limited_total[5m])) > 5` | Abuse or a misbehaving integration |
+| DbRetries | `rate(erm_db_retries_total[10m]) > 1` | Contention; look at the slowest traces |
+
+**Notes:**
+- `erm_job_last_success_timestamp_seconds` is per server. Use `max` across servers, as above, because only one server runs each slot.
+- Suggested dashboard: request rate and errors by route, p50/p95 latency, pool connections, job outcomes over time, outbox and webhook backlog, rate-limited requests.
+
+## When something is wrong
+
+| Symptom | Check | Fix |
+|---|---|---|
+| 503 `overloaded` | Pool waiting gauge; slow-query traces | Find the slow statement in traces; add servers only if the database has headroom |
+| 503 `timeout` | Trace of the request | Narrow the query or add an index; don't raise the timeout first |
+| 409 `busy` spikes | Traces with lock waits | Look for a long transaction or batch job holding row locks |
+| A job didn't run | `/v1/platform/jobs?name=...` | `skipped_running` with an old heartbeat clears itself after the lease; `failed` shows the error |
+| Webhook backlog grows | Dispatcher job history; receiver status codes in deliveries | Receivers returning 410 are disabled automatically; redeliver after the customer fixes theirs |

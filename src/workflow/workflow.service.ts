@@ -1,5 +1,6 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
+import { JobRunner } from '../ops/jobs.js';
 import { AuditService } from '../audit/audit.service.js';
 import { badRequest, conflict, forbidden, notFound } from '../common/errors.js';
 import { newId } from '../common/ids.js';
@@ -32,6 +33,7 @@ const ICOLS = 'id, definition_id, object_type, object_id, org_unit_id, state, st
 
 @Injectable()
 export class WorkflowService {
+  @Inject(JobRunner) private readonly jobs!: JobRunner;
   private readonly log = new Logger(WorkflowService.name);
 
   constructor(
@@ -134,8 +136,13 @@ export class WorkflowService {
     return { approvals, myRequests };
   }
 
-  /** Marks overdue steps as escalated and tells approvers and requester. Runs on a schedule. */
+  /** Scheduled entry point: runs on one server per slot (JobRunner). */
   @Cron(process.env.SLA_SWEEP_CRON ?? '*/5 * * * *', { name: 'workflow-sla-sweep' })
+  cron_sweepOverdue() {
+    return this.jobs.run('workflow-sla-sweep', () => this.sweepOverdue(), { leaseSeconds: 900 });
+  }
+
+  /** Marks overdue steps as escalated and tells approvers and requester. Runs on a schedule. */
   async sweepOverdue(): Promise<number> {
     const tenants = await this.db.global((q) => q.query<{ id: string }>("SELECT id FROM tenant WHERE status = 'active'"));
     let escalated = 0;
