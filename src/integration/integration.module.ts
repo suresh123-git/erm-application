@@ -46,7 +46,7 @@ export class IntegrationDispatcher {
     if (this.running) return; // never overlap runs within one instance; SKIP LOCKED covers several instances
     this.running = true;
     try {
-      const tenants = await this.db.global((q) => q.query<{ id: string }>("SELECT id FROM tenant WHERE status = 'active'"));
+      const tenants = await this.db.global((q) => q.query<{ id: string }>("SELECT id FROM tenant WHERE status = 'active' AND move_state IS NULL"));
       for (const t of tenants) {
         try {
           await this.runTenant(t.id);
@@ -67,7 +67,7 @@ export class IntegrationDispatcher {
 
   /** Daily: purge security events past retention (never under 180 days, CERT-In). */
   async purgeSecurityEvents(): Promise<number> {
-    const tenants = await this.db.global((q) => q.query<{ id: string }>('SELECT id FROM tenant'));
+    const tenants = await this.db.global((q) => q.query<{ id: string }>('SELECT id FROM tenant WHERE move_state IS NULL'));
     let n = 0;
     for (const t of tenants) {
       const r = await this.db.txAs(t.id, null, async (q) => {

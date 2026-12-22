@@ -37,7 +37,19 @@ export type SecurityEventType =
   | 'config.imported'
   | 'auth.mfa_required'
   | 'auth.saml_rejected'
-  | 'tenant.security_changed';
+  | 'tenant.security_changed'
+  | 'tenant.moved'
+  | 'tenant.key_registered'
+  | 'tenant.key_verified'
+  | 'tenant.key_activated'
+  | 'tenant.key_released'
+  | 'tenant.key_unavailable'
+  | 'tenant.key_restored'
+  | 'tenant.sandbox_created'
+  | 'config.promotion_requested'
+  | 'config.promotion_decided'
+  | 'device.registered'
+  | 'device.revoked';
 
 @Injectable()
 export class SecurityEventService {

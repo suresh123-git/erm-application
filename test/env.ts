@@ -17,6 +17,10 @@ export const env = {
   appPassword,
   adminUrl: `postgres://${user}${pass}@${host}:${port}/postgres`,
   ownerUrl: `postgres://${user}${pass}@${host}:${port}/erm_test`,
+  // A second database that plays a dedicated tenant database (ENT-01).
+  dedName: 'erm_test_ded',
+  dedOwnerUrl: `postgres://${user}${pass}@${host}:${port}/erm_test_ded`,
+  dedAppUrl: `postgres://erm_app:${appPassword}@${host}:${port}/erm_test_ded`,
   appUrl: `postgres://erm_app:${appPassword}@${host}:${port}/erm_test`,
   devSecret: need('TEST_AUTH_DEV_SECRET'),
   platformKey: need('TEST_PLATFORM_API_KEY'),

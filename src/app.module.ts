@@ -14,6 +14,10 @@ import { OpsModule } from './ops/ops.module.js';
 import { WorkModule } from './work/work.module.js';
 import { ScimModule } from './scim/scim.module.js';
 import { TransportModule } from './transport/transport.module.js';
+import { EnterpriseModule } from './enterprise/enterprise.module.js';
+import { ProjectsModule } from './projects/projects.module.js';
+import { EsgModule } from './esg/esg.module.js';
+import { MobileModule } from './mobile/mobile.module.js';
 import { TprmModule } from './tprm/tprm.module.js';
 import { BcmModule } from './bcm/bcm.module.js';
 import { CyberModule } from './cyber/cyber.module.js';
@@ -57,7 +61,7 @@ export class AppModule implements NestModule {
         RiskModule,
         IssuesModule,
         EvidenceModule,
-        ControlsModule, IncidentsModule, ReportingModule, IntegrationModule, ImportsModule, WorkModule, ScimModule, TransportModule, TprmModule, BcmModule, CyberModule, InternalAuditModule, PolicyModule, QuantModule, RiskGraphModule, AnalyticsModule, AiModule,
+        ControlsModule, IncidentsModule, ReportingModule, IntegrationModule, ImportsModule, WorkModule, ScimModule, TransportModule, TprmModule, BcmModule, CyberModule, InternalAuditModule, PolicyModule, QuantModule, RiskGraphModule, AnalyticsModule, AiModule, EnterpriseModule, ProjectsModule, EsgModule, MobileModule,
       ],
       providers: [
         { provide: APP_CONFIG, useValue: config },

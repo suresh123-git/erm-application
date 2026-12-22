@@ -127,3 +127,54 @@ variable "ai_model_fast" {
     error_message = "Use an India (\"in.\") profile or an in-region model id; cross-region profiles can process data outside India."
   }
 }
+
+variable "dedicated_databases" {
+  description = "Dedicated PostgreSQL instances for enterprise tenants (ENT-01), by name. Move a tenant in with `npm run tenant:move`. customer_kms_key_arn encrypts the instance with the customer's own key (ENT-02): their key policy must allow RDS in this account."
+  type = map(object({
+    instance_class       = string
+    allocated_storage_gb = number
+    customer_kms_key_arn = optional(string)
+  }))
+  default = {}
+  validation {
+    condition     = alltrue([for k, _ in var.dedicated_databases : can(regex("^[a-z][a-z0-9-]{1,30}$", k)) && k != "shared"])
+    error_message = "Database names are lower case letters, digits and hyphens (2-31 characters), and not \"shared\"."
+  }
+  validation {
+    condition     = alltrue([for _, v in var.dedicated_databases : v.customer_kms_key_arn == null || can(regex("^arn:aws:kms:ap-south-1:[0-9]{12}:key/[A-Za-z0-9-]+$", v.customer_kms_key_arn))])
+    error_message = "A customer key must be a key ARN (not an alias) in ap-south-1, the region of the database."
+  }
+}
+
+variable "dr_database_replica" {
+  description = "Keep a cross-region read replica of the main database in the DR region (ENT-03)."
+  type        = bool
+  default     = true
+}
+
+variable "dr_vpc_cidr" {
+  description = "Address range of the DR region's VPC; must not overlap vpc_cidr (the two are peered)."
+  type        = string
+  default     = "10.41.0.0/16"
+}
+
+variable "push_enabled" {
+  description = "Send mobile push notifications (MOB-01). Enter the Firebase service account JSON and the APNs key in Secrets Manager first."
+  type        = bool
+  default     = false
+}
+
+variable "apns_key_id" {
+  type    = string
+  default = ""
+}
+
+variable "apns_team_id" {
+  type    = string
+  default = ""
+}
+
+variable "apns_bundle_id" {
+  type    = string
+  default = ""
+}

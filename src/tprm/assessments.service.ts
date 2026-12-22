@@ -214,7 +214,7 @@ export class VendorAssessmentService {
   /** Exchanges a one-time invite or sign-in link for a short portal session scoped to one vendor. */
   async exchange(invite: string) {
     if (!this.cfg.SESSION_SIGNING_SECRET) throw new ApiError(503, 'portal_unavailable', 'The vendor portal is not configured (SESSION_SIGNING_SECRET)');
-    const hit = await this.db.global((g) => g.one<{ tenantId: string; vendorUserId: string }>('SELECT * FROM app_vendor_invite_lookup($1)', [hash(invite)]));
+    const hit = await this.db.lookup<{ tenantId: string; vendorUserId: string }>('SELECT * FROM app_vendor_invite_lookup($1)', [hash(invite)]);
     if (!hit) throw new ApiError(401, 'invalid_invite', 'This link has expired or was already used');
     const u = await this.db.txAs(hit.tenantId, null, async (q) => {
       const row = await q.one<{ vendorId: string; email: string }>(

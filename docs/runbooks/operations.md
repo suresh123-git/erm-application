@@ -109,6 +109,22 @@ Every key and password reaches the API only as an environment variable. The repo
 
 The bundle is signed with `CONFIG_TRANSPORT_KEY`. Deployments that exchange bundles must share that key. A bundle edited by hand fails with `invalid_signature`.
 
+## Enterprise tier (B10)
+- **Move a tenant to its own database:** add the database in Terraform (`dedicated_databases`), apply, run the migrate task, then run the migrate task with the command `node dist/scripts/tenant-move.js move <tenant-id> <database> --by "<name>"`.
+  - The tenant gets 503 with Retry-After for the copy (about a minute for a mid-size tenant, after a 35-second wait so every server sees the block).
+  - The tool prints each table copied and fails without switching if any table does not match. Re-running is safe.
+  - `GET /v1/platform/tenants/:id/moves` shows the history.
+  - After a day in use, run `... evict <tenant-id> shared --by "<name>"`.
+- **A customer key stops working:** `tenant.key_unavailable` in the tenant's security events, and an email to its administrators. Files answer 503 until the customer enables the key again or restores our access; the hourly check then restores the tenant by itself. Nothing on our side needs changing.
+- **Failover to Hyderabad (real event):**
+  1. Promote `erm-<env>-dr`.
+  2. Point the `DATABASE_URL` and `DATABASE_OWNER_URL` secrets (replicated in Hyderabad) at its address.
+  3. Start the API in `ap-south-2` from the same image (replicate the ECR repository there), with the replicated secrets and `EVIDENCE_BUCKET` / `ANCHOR_BUCKET` set to the DR buckets. The data, files and secrets are already in Hyderabad; the compute there is not built by this Terraform (infra/README.md, "Not in this code").
+  4. Move DNS.
+  5. Afterwards, rebuild a replica in the other direction.
+- **Failover drill (every six months):** `ops/dr-failover-drill.sh` (see infra/README.md). A failed drill is recorded as failed; fix the cause and run it again.
+- **Push:** `GET /v1/platform/jobs?name=notification-dispatch` shows delivery runs. A device whose token FCM or APNs rejects is marked `token_invalid` and gets nothing until the app registers again.
+
 ## Observability
 - **Metrics:** `GET /metrics` in Prometheus format, with `Authorization: Bearer $METRICS_TOKEN` (required in production). Labels never carry tenant or user ids.
 - **Tracing:** set `OTEL_EXPORTER_OTLP_ENDPOINT`, plus `OTEL_SERVICE_NAME` if wanted. Every request, Express route and SQL statement becomes a span. SQL spans carry the statement text but not parameter values. Responses carry a `trace-id` header.

@@ -283,7 +283,7 @@ export class IncidentService {
 
   /** Every 10 minutes: warn an hour before a deadline, and flag deadlines that pass unreported. */
   async sweepClocks(): Promise<{ warned: number; overdue: number }> {
-    const tenants = await this.db.global((q) => q.query<{ id: string }>("SELECT id FROM tenant WHERE status = 'active'"));
+    const tenants = await this.db.global((q) => q.query<{ id: string }>("SELECT id FROM tenant WHERE status = 'active' AND move_state IS NULL"));
     let warned = 0;
     let overdue = 0;
     for (const t of tenants) {

@@ -10,8 +10,6 @@ import { CurrentUser, Public } from '../iam/decorators.js';
 import { IamModule } from '../iam/iam.module.js';
 import { NotificationsModule } from '../notifications/notifications.js';
 import { EVIDENCE_OBJECTS, EvidenceService, requestCreate, type UploadedFile as File } from './evidence.service.js';
-import type pg from 'pg';
-import { PG_POOL } from '../database/db.service.js';
 import { s3Client, S3BlobStore } from '../storage/s3.js';
 import { tenantKeys } from '../storage/tenant-keys.js';
 import { ClamAvScanner } from './clamav.js';
@@ -149,10 +147,10 @@ export class EvidenceController {
     EvidenceService,
     {
       provide: BLOB_STORE,
-      inject: [APP_CONFIG, PG_POOL],
-      useFactory: (c: AppConfig, pool: pg.Pool) =>
+      inject: [APP_CONFIG, Db],
+      useFactory: (c: AppConfig, db: Db) =>
         c.STORAGE_DRIVER === 's3'
-          ? new S3BlobStore(s3Client({ region: c.S3_REGION, endpoint: c.S3_ENDPOINT, forcePathStyle: c.S3_FORCE_PATH_STYLE }), c.EVIDENCE_BUCKET!, tenantKeys(pool))
+          ? new S3BlobStore(s3Client({ region: c.S3_REGION, endpoint: c.S3_ENDPOINT, forcePathStyle: c.S3_FORCE_PATH_STYLE }), c.EVIDENCE_BUCKET!, tenantKeys(db))
           : new FileBlobStore(c.EVIDENCE_DIR),
     },
     {

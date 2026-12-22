@@ -215,7 +215,7 @@ export class ScimService {
 
   /** Resolves a bearer token to its tenant and settings, or null. */
   async authenticate(bearer: string): Promise<ScimToken | null> {
-    const hit = await this.db.global((q) => q.one<{ tenantId: string; tokenId: string }>('SELECT * FROM app_scim_token_lookup($1)', [hash(bearer)]));
+    const hit = await this.db.lookup<{ tenantId: string; tokenId: string }>('SELECT * FROM app_scim_token_lookup($1)', [hash(bearer)]);
     if (!hit) return null;
     return this.db.txAs(hit.tenantId, null, async (q) => {
       const t = await q.one<{ subjectFrom: 'userName' | 'externalId'; defaultOrgUnitId: string; manageRoles: boolean; lastUsedAt: Date | null }>(

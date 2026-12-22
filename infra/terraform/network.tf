@@ -54,11 +54,18 @@ resource "aws_route_table_association" "public" {
 }
 
 resource "aws_route_table" "private" {
+  #checkov:skip=CKV2_AWS_44:0.0.0.0/0 goes to the NAT gateway, not the peering; the peering route covers only the DR VPC range
   count  = 3
   vpc_id = aws_vpc.main.id
   route {
     cidr_block     = "0.0.0.0/0"
     nat_gateway_id = aws_nat_gateway.main[count.index].id
+  }
+  # The DR VPC in Hyderabad (enterprise.tf), for replica checks and failover drills. Inline, because
+  # this table's routes are all declared here.
+  route {
+    cidr_block                = var.dr_vpc_cidr
+    vpc_peering_connection_id = aws_vpc_peering_connection.dr.id
   }
 }
 

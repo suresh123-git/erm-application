@@ -40,6 +40,15 @@ locals {
     AI_ALLOWED_REGIONS    = "ap-south-1,ap-south-2"
     AI_MODEL_STANDARD     = var.ai_model_standard
     AI_MODEL_FAST         = var.ai_model_fast
+    # Enterprise tier (B10)
+    DB_CLUSTERS         = join(",", keys(var.dedicated_databases))
+    KMS_DRIVER          = "aws"
+    KMS_ALLOWED_REGIONS = "ap-south-1,ap-south-2"
+    API_ROLE_ARN        = aws_iam_role.api_task.arn
+    PUSH_PROVIDER       = var.push_enabled ? "live" : "off"
+    APNS_KEY_ID         = var.apns_key_id
+    APNS_TEAM_ID        = var.apns_team_id
+    APNS_BUNDLE_ID      = var.apns_bundle_id
   }
   log_config = {
     logDriver = "awslogs"
@@ -153,8 +162,10 @@ resource "aws_ecs_task_definition" "migrate" {
     essential              = true
     command                = ["node", "--experimental-strip-types", "--no-warnings", "scripts/migrate.ts"]
     readonlyRootFilesystem = true
-    secrets                = [for k in local.migrate_secrets : { name = k, valueFrom = aws_secretsmanager_secret.app[k].arn }]
-    logConfiguration       = local.log_config
+    # Dedicated databases are migrated in the same run; tenant moves use this task with another command.
+    environment      = [{ name = "DB_CLUSTERS", value = join(",", keys(var.dedicated_databases)) }]
+    secrets          = [for k in local.migrate_secrets : { name = k, valueFrom = aws_secretsmanager_secret.app[k].arn }]
+    logConfiguration = local.log_config
   }])
 }
 

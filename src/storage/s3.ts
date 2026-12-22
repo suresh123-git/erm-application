@@ -1,5 +1,7 @@
 import {
+  CopyObjectCommand,
   DeleteObjectsCommand,
+  HeadObjectCommand,
   GetObjectCommand,
   HeadBucketCommand,
   ListObjectVersionsCommand,
@@ -21,6 +23,15 @@ export function s3Client(s: S3Settings): S3Client {
   if (s.endpoint) cfg.endpoint = s.endpoint;
   // Credentials come from the standard AWS chain: the task's IAM role in production. Never from code.
   return new S3Client(cfg);
+}
+
+/** A tenant's key refused (disabled, deleted, or its policy no longer lets us use it): not a server fault. */
+function keyProblem(e: unknown): Error | null {
+  const err = e as { name?: string; message?: string };
+  if (/^KMS\./.test(err.name ?? '') || (err.name === 'AccessDenied' && /kms/i.test(err.message ?? ''))) {
+    return Object.assign(new Error(`the tenant's encryption key cannot be used: ${err.name}`), { code: 'TENANT_KEY_UNAVAILABLE' });
+  }
+  return null;
 }
 
 /** Resolves the KMS key a tenant's files are encrypted with (FND-05), or null for the bucket default. */
@@ -59,13 +70,42 @@ export class S3BlobStore implements BlobStore {
       );
     } catch (e) {
       if (isConflict(e)) throw new Error(`object ${key} already exists`);
-      throw e;
+      throw keyProblem(e) ?? e;
     }
   }
 
   async get(key: string): Promise<Buffer> {
-    const res = await this.s3.send(new GetObjectCommand({ Bucket: this.bucket, Key: key, ChecksumMode: 'ENABLED' }));
-    return Buffer.from(await res.Body!.transformToByteArray());
+    try {
+      const res = await this.s3.send(new GetObjectCommand({ Bucket: this.bucket, Key: key, ChecksumMode: 'ENABLED' }));
+      return Buffer.from(await res.Body!.transformToByteArray());
+    } catch (e) {
+      throw keyProblem(e) ?? e;
+    }
+  }
+
+  /** Copies the object onto itself encrypted with the given key; earlier versions keep the old key. */
+  async rekey(key: string, kmsKeyArn: string): Promise<void> {
+    const tenantId = key.split('/')[0]!;
+    try {
+      await this.s3.send(
+        new CopyObjectCommand({
+          Bucket: this.bucket,
+          Key: key,
+          CopySource: `${this.bucket}/${encodeURIComponent(key).replace(/%2F/g, '/')}`,
+          MetadataDirective: 'COPY',
+          ServerSideEncryption: 'aws:kms',
+          SSEKMSKeyId: kmsKeyArn,
+          SSEKMSEncryptionContext: Buffer.from(JSON.stringify({ tenant: tenantId })).toString('base64'),
+        }),
+      );
+    } catch (e) {
+      throw keyProblem(e) ?? e;
+    }
+  }
+
+  async replicationStatus(key: string): Promise<string | null> {
+    const res = await this.s3.send(new HeadObjectCommand({ Bucket: this.bucket, Key: key }));
+    return res.ReplicationStatus ?? null;
   }
 
   /** Retention purge: removes every version of the key, not just the latest. */
