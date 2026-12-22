@@ -79,6 +79,17 @@ const schema = z
     APP_BASE_URL: z.string().url().optional(),
     DIGEST_LOCAL_HOUR: z.coerce.number().int().min(0).max(23).default(8),
     HTTP_REQUEST_TIMEOUT_MS: z.coerce.number().int().min(1_000).max(600_000).default(60_000),
+    // AI assistance (B9). "off" disables it everywhere; "stub" is a deterministic local model for
+    // development and tests; "bedrock" calls Amazon Bedrock in AI_BEDROCK_REGION.
+    AI_PROVIDER: z.enum(['off', 'stub', 'bedrock']).default('off'),
+    AI_BEDROCK_REGION: z.string().regex(/^[a-z]{2}(-[a-z]+)+-\d$/).default('ap-south-1'),
+    // Regions model calls may be served from. India only by default: with Bedrock, use the India
+    // inference profiles (model ids starting "in.") or in-region model ids, never global ones.
+    AI_ALLOWED_REGIONS: z.string().default('ap-south-1,ap-south-2'),
+    AI_MODEL_STANDARD: z.string().max(200).optional(),
+    AI_MODEL_FAST: z.string().max(200).optional(),
+    AI_TIMEOUT_MS: z.coerce.number().int().min(1_000).max(300_000).default(60_000),
+    AI_LOG_RETENTION_DAYS: z.coerce.number().int().min(30).max(3_650).default(365),
   })
   .superRefine((c, ctx) => {
     if (c.AUTH_MODE === 'dev') {
@@ -89,6 +100,12 @@ const schema = z
     if (c.NODE_ENV === 'production' && (c.OUTBOUND_ALLOW_HTTP || c.OUTBOUND_ALLOW_PRIVATE)) {
       ctx.addIssue({ code: 'custom', message: 'OUTBOUND_ALLOW_HTTP and OUTBOUND_ALLOW_PRIVATE are not allowed in production' });
     }
+    if (c.AI_PROVIDER === 'bedrock') {
+      if (!c.AI_MODEL_STANDARD || !c.AI_MODEL_FAST) ctx.addIssue({ code: 'custom', message: 'AI_MODEL_STANDARD and AI_MODEL_FAST are required when AI_PROVIDER=bedrock' });
+      const problem = residencyProblem(c.AI_BEDROCK_REGION, [c.AI_MODEL_STANDARD, c.AI_MODEL_FAST], c.AI_ALLOWED_REGIONS);
+      if (problem) ctx.addIssue({ code: 'custom', message: problem });
+    }
+    if (c.NODE_ENV === 'production' && c.AI_PROVIDER === 'stub') ctx.addIssue({ code: 'custom', message: 'AI_PROVIDER=stub is for development and tests only' });
     if (c.MAIL_TRANSPORT === 'smtp' && !c.SMTP_URL) ctx.addIssue({ code: 'custom', message: 'SMTP_URL is required when MAIL_TRANSPORT=smtp' });
     if (c.NODE_ENV === 'production' && c.MAIL_TRANSPORT === 'memory') ctx.addIssue({ code: 'custom', message: 'MAIL_TRANSPORT=memory is for tests only' });
     if (c.NODE_ENV === 'production' && !c.METRICS_TOKEN) ctx.addIssue({ code: 'custom', message: 'METRICS_TOKEN is required in production' });
@@ -122,6 +139,28 @@ export const SECRET_SETTINGS = [
 
 // Values copied from old templates or docs. A real deployment never carries one of these.
 const PLACEHOLDER = /change-?me|changeme|^(password|secret|postgres)$/i;
+
+/**
+ * Data residency for model calls. The call's region must be allowed, and a Bedrock model id must
+ * not be a cross-region profile that can route outside it: "in." (India: Mumbai and Hyderabad
+ * only) is accepted when only Indian regions are allowed; "global.", "apac.", "us.", "eu." and
+ * the like are refused. A plain model id ("anthropic....") runs in the call's own region.
+ */
+export function residencyProblem(region: string, models: (string | undefined)[], allowedCsv: string): string | null {
+  const allowed = allowedCsv.split(',').map((s) => s.trim()).filter(Boolean);
+  if (!allowed.includes(region)) return `AI region ${region} is not in AI_ALLOWED_REGIONS (${allowed.join(', ')})`;
+  const indiaOnly = allowed.every((r) => r.startsWith('ap-south-'));
+  for (const m of models) {
+    if (!m) continue;
+    const arn = /^arn:aws:bedrock:([a-z0-9-]+):/.exec(m);
+    if (arn && !allowed.includes(arn[1]!)) return `AI model ${m} is in region ${arn[1]}, which is not allowed`;
+    const prefix = /^([a-z]{2,6})\./.exec(arn ? m.split('/').pop()! : m)?.[1];
+    if (!prefix || ['anthropic', 'amazon', 'meta', 'mistral', 'cohere', 'openai', 'deepseek', 'qwen'].includes(prefix)) continue;
+    if (prefix === 'in' && indiaOnly) continue;
+    return `AI model ${m} is a cross-region profile ("${prefix}.") that can process data outside the allowed regions; use an "in." profile or an in-region model id`;
+  }
+  return null;
+}
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   // A line such as `METRICS_TOKEN=` in .env means "not set", not "set to an empty string".

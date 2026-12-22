@@ -22,6 +22,7 @@ import { PolicyModule } from './policy/policy.module.js';
 import { QuantModule } from './quant/quant.module.js';
 import { RiskGraphModule } from './risk-graph/risk-graph.module.js';
 import { AnalyticsModule } from './analytics/analytics.module.js';
+import { AiModule } from './ai/ai.module.js';
 import { RateLimitInterceptor } from './ops/rate-limit.interceptor.js';
 import { IamModule } from './iam/iam.module.js';
 import { NotificationsModule } from './notifications/notifications.js';
@@ -56,7 +57,7 @@ export class AppModule implements NestModule {
         RiskModule,
         IssuesModule,
         EvidenceModule,
-        ControlsModule, IncidentsModule, ReportingModule, IntegrationModule, ImportsModule, WorkModule, ScimModule, TransportModule, TprmModule, BcmModule, CyberModule, InternalAuditModule, PolicyModule, QuantModule, RiskGraphModule, AnalyticsModule,
+        ControlsModule, IncidentsModule, ReportingModule, IntegrationModule, ImportsModule, WorkModule, ScimModule, TransportModule, TprmModule, BcmModule, CyberModule, InternalAuditModule, PolicyModule, QuantModule, RiskGraphModule, AnalyticsModule, AiModule,
       ],
       providers: [
         { provide: APP_CONFIG, useValue: config },

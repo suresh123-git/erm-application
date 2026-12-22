@@ -52,6 +52,9 @@ const T: Record<string, Template> = {
   'audit.workpaper_ready': { urgent: false, subject: (p) => `Workpaper ${v(p, 'ref')} is ready for review`, text: (p) => `${v(p, 'title')} on ${v(p, 'engagementNo')}.`, path: (p) => `/audit/engagements/${v(p, 'engagementId')}` },
   'policy.review_due': { urgent: false, subject: (p) => `Policy ${v(p, 'policyNo')} is due for review`, text: (p) => `${v(p, 'title')} was due for review on ${v(p, 'dueOn')}.`, path: (p) => `/policies/${v(p, 'policyId')}` },
   'policy.attestation_requested': { urgent: false, subject: (p) => `Please read and confirm: ${v(p, 'title')}`, text: (p) => `Confirm you have read and will follow the policies in ${v(p, 'campaignNo')} by ${v(p, 'dueDate')}.`, path: () => '/attestations' },
+  'regulatory.change_received': { urgent: false, subject: (p) => `${v(p, 'count')} new ${v(p, 'regulator')} item(s) to review`, text: (p) => `Latest: ${v(p, 'first')}.`, path: () => '/regulatory-changes' },
+  'regulatory.change_assigned': { urgent: false, subject: (p) => `Review regulatory change ${v(p, 'changeNo')}`, text: (p) => `${v(p, 'title')}`, path: (p) => `/regulatory-changes/${v(p, 'changeId')}` },
+  'emerging.review_due': { urgent: false, subject: (p) => `Emerging risk ${v(p, 'erNo')} is due for review`, text: (p) => `${v(p, 'title')} was due for review on ${v(p, 'dueOn')}.`, path: (p) => `/emerging-risks/${v(p, 'id')}` },
   'delegation.started': { urgent: true, subject: () => 'You are covering approvals', text: (p) => `You can approve on behalf of ${v(p, 'delegatorName', 'a colleague')} until ${v(p, 'validTo')}.`, path: () => '/inbox' },
 };
 

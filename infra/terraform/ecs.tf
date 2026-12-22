@@ -35,6 +35,11 @@ locals {
     OTEL_SERVICE_NAME     = "erm-api"
     DB_POOL_MAX           = "20"
     LOG_LEVEL             = "log"
+    AI_PROVIDER           = var.ai_enabled ? "bedrock" : "off"
+    AI_BEDROCK_REGION     = var.region
+    AI_ALLOWED_REGIONS    = "ap-south-1,ap-south-2"
+    AI_MODEL_STANDARD     = var.ai_model_standard
+    AI_MODEL_FAST         = var.ai_model_fast
   }
   log_config = {
     logDriver = "awslogs"

@@ -33,6 +33,10 @@ export const OBJECTS = {
   AUDIT: ['PLAN', 'EXECUTE', 'REVIEW', 'APPROVE', 'DISPLAY', 'GRANT'],
   POLICY: ['CHANGE', 'APPROVE', 'DISPLAY', 'CAMPAIGN'],
   QUANT: ['CHANGE', 'APPROVE', 'RUN', 'DISPLAY'],
+  AI: ['CONFIGURE', 'LOGS'],
+  REG_CHANGE: ['CHANGE', 'REVIEW', 'DISPLAY'],
+  EMERGING_RISK: ['CHANGE', 'DISPLAY'],
+  AI_SYSTEM: ['CHANGE', 'ASSESS', 'APPROVE', 'DISPLAY'],
 } as const;
 
 const allOf = (...objects: ObjectCode[]): [ObjectCode, string][] => objects.flatMap((o) => OBJECTS[o].map((a) => [o, a] as [ObjectCode, string]));
@@ -96,6 +100,10 @@ export const SYSTEM_ROLES: SystemRole[] = [
       ['AUDIT', 'DISPLAY'],
       ['POLICY', 'DISPLAY'],
       ['QUANT', 'DISPLAY'],
+      ['AI', 'LOGS'],
+      ['REG_CHANGE', 'DISPLAY'],
+      ['EMERGING_RISK', 'DISPLAY'],
+      ['AI_SYSTEM', 'DISPLAY'],
     ],
   },
   // Anyone can report an incident (seeing only their own) and read published policies.
@@ -124,6 +132,11 @@ export const SYSTEM_ROLES: SystemRole[] = [
       ['QUANT', 'CHANGE'],
       ['QUANT', 'RUN'],
       ['QUANT', 'DISPLAY'],
+      ...allOf('EMERGING_RISK'),
+      ['AI_SYSTEM', 'CHANGE'],
+      ['AI_SYSTEM', 'ASSESS'],
+      ['AI_SYSTEM', 'DISPLAY'],
+      ['REG_CHANGE', 'DISPLAY'],
       ['BOARD_PACK', 'PREPARE'],
       ['VENDOR', 'DISPLAY'],
       ['BCM', 'DISPLAY'],
@@ -194,6 +207,8 @@ export const SYSTEM_ROLES: SystemRole[] = [
       ['POLICY', 'APPROVE'],
       ['POLICY', 'DISPLAY'],
       ['POLICY', 'CAMPAIGN'],
+      ...allOf('REG_CHANGE'),
+      ['AI_SYSTEM', 'DISPLAY'],
     ],
   },
 ];
@@ -206,7 +221,7 @@ SYSTEM_ROLES.push(
     // Chief risk officer: everything a risk manager has, plus board pack approval.
     code: 'CRO',
     name: 'Chief risk officer',
-    permissions: [...riskManager.permissions, ['BOARD_PACK', 'APPROVE'], ['BOARD_PACK', 'DISPLAY'], ['QUANT', 'APPROVE']],
+    permissions: [...riskManager.permissions, ['BOARD_PACK', 'APPROVE'], ['BOARD_PACK', 'DISPLAY'], ['QUANT', 'APPROVE'], ['AI_SYSTEM', 'APPROVE']],
   },
   {
     // Third-party risk manager: vendors, assessments, contracts and the outsourcing register.

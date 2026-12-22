@@ -567,3 +567,55 @@ Short architecture decision records. Newest last.
 - **Saved reports:** a definition is run once when saved, so a broken report is refused at save time. Output keys come back in camelCase like the rest of the API.
 
 **Why:** a separate warehouse would add infrastructure and a second security model. At this scale, Postgres with a GIN index on the flattened rows is enough. Moving to a columnar store later only means replacing `an_object`, not the API.
+
+## ADR-066 One AI gateway, Amazon Bedrock in India, off by default
+**Decision:** every model call goes through `AiGateway`.
+- **Provider:** Amazon Bedrock in ap-south-1 (Mumbai), chosen by Suresh on 22 Dec 2026. For development and tests there is a deterministic local stub.
+- **Data residency, India only:**
+  - The call's region must be in `AI_ALLOWED_REGIONS`, which defaults to ap-south-1 and ap-south-2.
+  - Model ids must be India inference profiles (`in.`, which route only between Mumbai and Hyderabad) or in-region model ids. Global and other cross-region profiles are refused at startup, by the Terraform variable validation, and by an IAM deny on any other region.
+- **Switches:**
+  - AI is off for the platform until `AI_PROVIDER` is set, and off for each tenant until an administrator turns it on.
+  - A tenant can switch off single tasks and set a monthly token budget.
+  - Turning AI on registers the platform's own assistant in the tenant's AI inventory.
+- **Personal data:** removed before sending (email addresses, phone numbers, PAN, Aadhaar, Luhn-checked card numbers, IFSC codes, account numbers after an account keyword, IP addresses, and the tenant's user names). Each value becomes a numbered placeholder, and the values are put back in the answer.
+- **Logging:** every call is logged in its own transaction, so failures leave a record too. The log holds the redacted prompt as sent, the response, token counts, latency and status, and is kept for `AI_LOG_RETENTION_DAYS`.
+
+**Why:** regulated Indian customers need to show where their data went. One gateway gives one place to enforce and prove it.
+
+## ADR-067 AI chooses among real candidates; code checks every answer; people decide
+**Decision:**
+- **Closed candidate sets:** every task gives the model candidates taken from the tenant's own data, such as the taxonomy, the most similar requirements (by pg_trgm), the most similar risks or the emerging risks being watched.
+- **Checks in code:**
+  - Chosen ids must be among the candidates.
+  - Quotes must appear in the source text word for word (ignoring whitespace) and are stored with character offsets.
+  - Numbers in a narrative must come from facts computed by the database.
+  - An answer that fails a check, or doesn't parse, is retried once with the reason. After that the request fails and nothing is suggested.
+- **Suggestions:** results are stored as suggestions, which expire after 30 days and are superseded by newer ones on the same target. Accepting one applies it through the target's normal permission checks, as the person who accepts it.
+  - A category change is audited.
+  - Control mappings go through the compliance service.
+  - Document facts are tied to the exact document version and hash, and are refused if the file has changed since.
+  - An edited narrative keeps the person's text and lists any numbers in it that aren't among the facts.
+- **Scoring:** deterministic scoring is never touched.
+
+## ADR-068 Evaluation runs and drift signals
+**Decision:**
+- **Evaluation runs:** fixed synthetic cases per task (no tenant data) run through the same gateway. They report accuracy per task and grounding violations, and pass at 66% accuracy with no violations.
+- **Monitoring:** compares the acceptance rate per suggestion kind over the last four weeks with the eight weeks before. It flags a drop of 15 points or more (with at least 20 decisions in each window), more than 10% of answers rejected in a week, a doubling of p95 latency, or a failing latest evaluation.
+
+## ADR-069 Regulatory change: feeds in, reviewer decides, control owners act
+**Decision:**
+- **Starter feeds:** every tenant gets the RBI notifications and press releases RSS feeds and the SEBI RSS feed. No RSS feed could be found for IRDAI, CERT-In or MeitY, so IRDAI starts as a disabled listing-page reader (check the page and link pattern first). CERT-In and MeitY start as manual feeds, filled through the intake API from email alerts.
+- **Polling:** hourly, through the outbound SSRF policy, with each redirect re-checked and a size cap. An item is added once per feed.
+- **AI support:** a summary whose obligations are quoted from the text, and suggested impacted requirements.
+- **Decision:** the assigned reviewer decides. "Impact" needs at least one impacted requirement, and raises one issue per active control mapped to those requirements, owned by the control's owner. The change closes once those issues are closed.
+
+## ADR-070 Emerging risks and AI systems are governed like the rest of the register
+**Decision:**
+- **Emerging risks:** watched outside the register, with a horizon, velocity, impact, owner and review date. Promotion creates a draft risk through the normal register rules. Dismissal needs a reason.
+- **Signals:** ingested once per source item, then tagged by a person or through an AI suggestion. A trend counts signals per month: rising when the last three months hold at least half as many again as the three before (and at least three signals).
+- **AI systems inventory:** a tier is computed from the facts and can be overridden with a reason. High applies to decisions about people, sensitive personal data, or purposes like credit, employment, insurance, fraud or health.
+- **AI system assessments:** 19 items, one per NIST AI RMF 1.0 category (NIST's ids, our own wording), each mapped to the ISO/IEC 42001 Annex A objective it corresponds to (clause numbers only, since the text is licensed).
+  - Scoring is by NIST function and by ISO objective.
+  - Approval is by someone other than the assessor.
+  - A high-tier system in pilot or production needs an approved assessment no older than a year.

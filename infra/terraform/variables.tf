@@ -101,3 +101,29 @@ variable "dr_region" {
   type        = string
   default     = "ap-south-2"
 }
+
+variable "ai_enabled" {
+  description = "Turn on the AI gateway (Amazon Bedrock). Tenants still switch AI on for themselves."
+  type        = bool
+  default     = false
+}
+
+variable "ai_model_standard" {
+  description = "Bedrock model id for standard tasks: an India inference profile (\"in.\" prefix) or an in-region model id."
+  type        = string
+  default     = ""
+  validation {
+    condition     = var.ai_model_standard == "" || !can(regex("^(global|us|eu|apac|jp|au|ca|us-gov)\\.", var.ai_model_standard))
+    error_message = "Use an India (\"in.\") profile or an in-region model id; cross-region profiles can process data outside India."
+  }
+}
+
+variable "ai_model_fast" {
+  description = "Bedrock model id for quick tasks, under the same residency rule."
+  type        = string
+  default     = ""
+  validation {
+    condition     = var.ai_model_fast == "" || !can(regex("^(global|us|eu|apac|jp|au|ca|us-gov)\\.", var.ai_model_fast))
+    error_message = "Use an India (\"in.\") profile or an in-region model id; cross-region profiles can process data outside India."
+  }
+}
