@@ -66,6 +66,8 @@ export async function seedSandbox(call: Call, opts: { platformKey: string; devSe
     users[key] = { id: u.id, idpSubject: sub, email, role };
     tokens[key] = await tok(sub);
   }
+  // Periods follow the tenant's fiscal year (April for Indian tenants).
+  const quarter: string = (await must('settings', call('GET', '/v1/tenant/settings', { token: admin }))).body.calendar.quarter;
   const cats = Object.fromEntries(((await must('categories', call('GET', '/v1/risk-categories', { token: admin }))).body as { code: string; id: string }[]).map((c) => [c.code, c.id]));
   const approve = async (objectId: string, approver: string) => {
     const inbox = (await must('inbox', call('GET', '/v1/inbox', { token: tokens[approver] }))).body;
@@ -89,7 +91,7 @@ export async function seedSandbox(call: Call, opts: { platformKey: string; devSe
 
   const ctl = (await must('control', call('POST', '/v1/controls', { token: tokens.riskManager, body: { title: 'Call-back check before vendor bank detail changes', type: 'preventive', nature: 'manual', frequency: 'event', keyControl: true, ownerId: users.finOwner!.id, orgUnitId: units.FIN } }))).body;
   await must('map control', call('PUT', `/v1/risks/${riskIds[1]}/controls/${ctl.id}`, { token: tokens.riskManager, body: { designRating: 'effective', rationale: 'Second person confirms by phone' } }));
-  await must('attest', call('POST', `/v1/controls/${ctl.id}/attestations`, { token: tokens.finOwner, body: { period: currentQuarter(), result: 'operating' } }));
+  await must('attest', call('POST', `/v1/controls/${ctl.id}/attestations`, { token: tokens.finOwner, body: { period: quarter, result: 'operating' } }));
 
   const kri = (await must('kri', call('POST', '/v1/indicators', { token: tokens.riskManager, body: { code: 'VENDOR_CHG_UNVERIFIED', kind: 'KRI', name: 'Vendor bank changes without call-back', riskId: riskIds[1], orgUnitId: units.FIN, unit: 'count', frequency: 'monthly', direction: 'higher_is_worse', amber: 1, red: 3, ownerId: users.finOwner!.id } }))).body;
   await must('kri value', call('POST', `/v1/indicators/${kri.id}/values`, { token: tokens.finOwner, body: { periodEnd: new Date().toISOString().slice(0, 10), value: 4 } }));
@@ -97,7 +99,7 @@ export async function seedSandbox(call: Call, opts: { platformKey: string; devSe
   const inc = (await must('incident', call('POST', '/v1/incidents/intake', { token: tokens.employee, body: { title: 'Phishing email led to a vendor bank detail change request', cyber: true } }))).body;
   await must('issue', call('POST', '/v1/issues', { token: tokens.riskManager, body: { title: 'Call-back check skipped for urgent requests', severity: 'high', orgUnitId: units.FIN, ownerId: users.finOwner!.id, dueDate: plusDays(45) } }));
 
-  const period = currentQuarter();
+  const period = quarter;
   const pack = (await must('board pack', call('POST', '/v1/board-packs', { token: tokens.riskManager, body: { period } }))).body;
   const p = await must('board pack read', call('GET', `/v1/board-packs/${pack.id}`, { token: tokens.riskManager }));
   const text = Object.fromEntries(['summary', 'risks', 'appetite', 'controls', 'incidents', 'issues', 'outlook'].map((k) => [k, `Sandbox commentary on ${k}.`]));
@@ -109,10 +111,6 @@ export async function seedSandbox(call: Call, opts: { platformKey: string; devSe
   return { tenantId, code, users, counts: { risks: riskIds.length, controls: 1, incidents: inc?.id ? 1 : 0, indicators: 1, boardPacks: 1 } };
 }
 
-function currentQuarter() {
-  const d = new Date();
-  return `${d.getUTCFullYear()}-Q${Math.floor(d.getUTCMonth() / 3) + 1}`;
-}
 function plusDays(n: number) {
   return new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
 }

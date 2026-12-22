@@ -90,14 +90,40 @@ export class AssessmentService {
   }
 
   /** Makes a draft the active profile for new assessments; existing assessments keep their pinned version. */
-  async activateProfile(q: Tx, actor: string, id: string) {
+  async activateProfile(q: Tx, actor: string, id: string, effectiveFrom?: string) {
     const p = await this.profile(q, id);
     if (!p) throw notFound('Scoring profile');
-    if (p.status !== 'draft') throw conflict('invalid_status', 'Only a draft profile can be activated');
+    if (p.status !== 'draft' && p.status !== 'scheduled') throw conflict('invalid_status', 'Only a draft or scheduled profile can be activated');
+    const today = (await q.one<{ d: string }>('SELECT current_date::text AS d'))!.d;
+    // CFG-01: a future date schedules the switch; the change takes effect at the start of that day
+    // in the tenant's time zone, through the config-activation job.
+    if (effectiveFrom && effectiveFrom > today) {
+      if (await q.one("SELECT 1 FROM scoring_profile WHERE status = 'scheduled' AND id <> $1", [id])) throw conflict('already_scheduled', 'Another profile is already scheduled; cancel it first');
+      await q.query("UPDATE scoring_profile SET status = 'scheduled', effective_from = $2, activated_by = $3 WHERE id = $1", [id, effectiveFrom, actor]);
+      await this.audit.record(q, { objectType: 'SCORING_PROFILE', objectId: id, action: 'update', before: { status: p.status }, after: { status: 'scheduled', effectiveFrom } });
+      return this.profile(q, id);
+    }
     await q.query("UPDATE scoring_profile SET status = 'retired' WHERE status = 'active'");
     await q.query("UPDATE scoring_profile SET status = 'active', effective_from = current_date, activated_by = $2, activated_at = now() WHERE id = $1", [id, actor]);
-    await this.audit.record(q, { objectType: 'SCORING_PROFILE', objectId: id, action: 'update', before: { status: 'draft' }, after: { status: 'active' } });
+    await this.audit.record(q, { objectType: 'SCORING_PROFILE', objectId: id, action: 'update', before: { status: p.status }, after: { status: 'active' } });
     return this.profile(q, id);
+  }
+
+  async cancelScheduledProfile(q: Tx, id: string) {
+    const r = await q.one("UPDATE scoring_profile SET status = 'draft', effective_from = NULL WHERE id = $1 AND status = 'scheduled' RETURNING id", [id]);
+    if (!r) throw conflict('invalid_status', 'This profile is not scheduled');
+    await this.audit.record(q, { objectType: 'SCORING_PROFILE', objectId: id, action: 'update', before: { status: 'scheduled' }, after: { status: 'draft' } });
+    return this.profile(q, id);
+  }
+
+  /** Activates a scheduled profile whose day has come. Assessments already started keep their pinned profile. */
+  async activateDueProfiles(q: Tx): Promise<number> {
+    const due = await q.one<{ id: string; activatedBy: string }>("SELECT id, activated_by FROM scoring_profile WHERE status = 'scheduled' AND effective_from <= current_date");
+    if (!due) return 0;
+    await q.query("UPDATE scoring_profile SET status = 'retired' WHERE status = 'active'");
+    await q.query("UPDATE scoring_profile SET status = 'active', activated_at = now() WHERE id = $1", [due.id]);
+    await this.audit.record(q, { objectType: 'SCORING_PROFILE', objectId: due.id, action: 'update', before: { status: 'scheduled' }, after: { status: 'active', by: 'schedule' } });
+    return 1;
   }
 
   preview(definition: unknown, ratings: Record<string, number>) {

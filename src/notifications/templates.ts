@@ -1,0 +1,68 @@
+/**
+ * Message texts for every notification. In-app clients build their own UI from template code and
+ * payload; these texts are for email, Teams and Slack. Payload values come from the platform's own
+ * records, are trimmed, and are stripped of control characters before use.
+ */
+type P = Record<string, unknown>;
+export interface Rendered { subject: string; text: string; path: string | null }
+interface Template { urgent: boolean; subject: (p: P) => string; text: (p: P) => string; path?: (p: P) => string | null }
+
+const v = (p: P, k: string, d = '') => String(p[k] ?? d).replace(/[\u0000-\u001f\u007f]/g, ' ').slice(0, 200);
+const ref = (p: P, ...keys: string[]) => keys.map((k) => v(p, k)).find(Boolean) ?? '';
+
+const T: Record<string, Template> = {
+  'approval.requested': { urgent: true, subject: () => 'Approval needed', text: (p) => `A ${v(p, 'objectType').toLowerCase().replace(/_/g, ' ')} is waiting for your approval.`, path: () => '/inbox' },
+  'approval.decided': { urgent: false, subject: (p) => `Your request was ${v(p, 'decision') === 'approve' ? 'approved' : 'rejected'}`, text: (p) => `Decision: ${v(p, 'decision')}. New state: ${v(p, 'state')}.`, path: () => '/inbox' },
+  'approval.overdue': { urgent: true, subject: () => 'Approval overdue', text: (p) => `An approval for a ${v(p, 'objectType').toLowerCase().replace(/_/g, ' ')} is past its deadline.`, path: () => '/inbox' },
+  'action.assigned': { urgent: false, subject: (p) => `Action ${v(p, 'actionNo')} assigned to you`, text: (p) => `${v(p, 'title')} (due ${v(p, 'dueDate')}).`, path: (p) => `/action-plans/${v(p, 'actionId')}` },
+  'action.overdue': { urgent: false, subject: (p) => `Action ${v(p, 'actionNo')} is overdue`, text: (p) => `${v(p, 'title')} was due ${v(p, 'dueDate')}.`, path: (p) => `/action-plans/${v(p, 'actionId')}` },
+  'appetite.breach': { urgent: true, subject: () => 'Risk appetite breached', text: (p) => `${ref(p, 'riskNo', 'indicatorCode')} is outside the approved appetite.`, path: (p) => (p.riskId ? `/risks/${v(p, 'riskId')}` : `/indicators/${v(p, 'indicatorId')}`) },
+  'assessment.requested': { urgent: false, subject: () => 'Assessment requested', text: (p) => `Please assess ${v(p, 'riskNo', 'a risk')}.`, path: (p) => `/risks/${v(p, 'riskId')}` },
+  'board_pack.released': { urgent: true, subject: (p) => `Board pack ${v(p, 'period')} released`, text: () => 'A new board risk report is ready to read.', path: (p) => `/board-packs/${v(p, 'packId')}` },
+  'control.attestation_requested': { urgent: false, subject: () => 'Control attestation requested', text: (p) => `Please attest ${v(p, 'controlNo', 'your control')} for ${v(p, 'period')}.`, path: (p) => `/controls/${v(p, 'controlId')}` },
+  'control.ineffective': { urgent: true, subject: (p) => `Control ${v(p, 'controlNo')} failed testing`, text: () => 'A control linked to your risk was found ineffective. Consider reassessing the residual risk.', path: (p) => `/controls/${v(p, 'controlId')}` },
+  'control_test.assigned': { urgent: false, subject: () => 'Control test assigned', text: (p) => `Test ${v(p, 'testNo')} is assigned to you.`, path: (p) => `/control-tests/${v(p, 'testId')}` },
+  'control_test.planned': { urgent: false, subject: () => 'Control tests planned', text: (p) => `Tests were planned for ${v(p, 'period')}.`, path: () => '/control-tests' },
+  'control_test.returned': { urgent: false, subject: () => 'Control test returned', text: (p) => `Test ${v(p, 'testNo')} needs changes: ${v(p, 'comment')}`, path: (p) => `/control-tests/${v(p, 'testId')}` },
+  'evidence.requested': { urgent: false, subject: () => 'Evidence requested', text: (p) => `${v(p, 'title', 'Evidence')} is due ${v(p, 'dueDate')}.`, path: () => '/evidence-requests' },
+  'evidence.submitted': { urgent: false, subject: () => 'Evidence submitted', text: (p) => `${v(p, 'title', 'Requested evidence')} was submitted for review.`, path: () => '/evidence-requests' },
+  'incident.reported': { urgent: true, subject: (p) => `Incident ${v(p, 'incidentNo')} reported`, text: (p) => `${v(p, 'title')}${p.cyber ? ' (cyber)' : ''}${p.personalDataInvolved ? ' (personal data)' : ''}. Regulator clocks running: ${v(p, 'clocks', '0')}.`, path: (p) => `/incidents/${v(p, 'incidentId')}` },
+  'incident.assigned': { urgent: true, subject: (p) => `Incident ${v(p, 'incidentNo')} assigned to you`, text: () => 'You are the handler for this incident.', path: (p) => `/incidents/${v(p, 'incidentId')}` },
+  'regulatory.due_soon': { urgent: true, subject: (p) => `Regulator deadline in under an hour: ${v(p, 'ruleCode')}`, text: (p) => `${v(p, 'regulator')} report for ${v(p, 'incidentNo')} is due ${v(p, 'dueAt')}.`, path: (p) => `/incidents/${v(p, 'incidentId')}` },
+  'regulatory.overdue': { urgent: true, subject: (p) => `Regulator deadline missed: ${v(p, 'ruleCode')}`, text: (p) => `${v(p, 'regulator')} report for ${v(p, 'incidentNo')} was due ${v(p, 'dueAt')}. Submit now and record the reference.`, path: (p) => `/incidents/${v(p, 'incidentId')}` },
+  'issue.raised': { urgent: false, subject: (p) => `Issue ${v(p, 'issueNo')} raised`, text: (p) => `${v(p, 'title')} (${v(p, 'severity')}).`, path: (p) => `/issues/${v(p, 'issueId')}` },
+  'issue.validation_requested': { urgent: false, subject: (p) => `Issue ${v(p, 'issueNo')} ready for validation`, text: () => 'The owner says remediation is complete. Please validate it.', path: (p) => `/issues/${v(p, 'issueId')}` },
+  'issue.closed': { urgent: false, subject: (p) => `Issue ${v(p, 'issueNo')} closed`, text: (p) => `Validated: ${v(p, 'note')}`, path: (p) => `/issues/${v(p, 'issueId')}` },
+  'issue.reopened': { urgent: false, subject: (p) => `Issue ${v(p, 'issueNo')} reopened`, text: (p) => `Validation found: ${v(p, 'note')}`, path: (p) => `/issues/${v(p, 'issueId')}` },
+  'issue.extension_requested': { urgent: false, subject: (p) => `Extension requested for ${v(p, 'issueNo')}`, text: (p) => `New due date asked: ${v(p, 'newDue')}.`, path: (p) => `/issues/${v(p, 'issueId')}` },
+  'kri.persistent_breach': { urgent: true, subject: (p) => `KRI ${v(p, 'code')} red for ${v(p, 'streak', 'several')} periods`, text: (p) => `${v(p, 'name', 'An indicator')} has stayed red.`, path: (p) => `/indicators/${v(p, 'indicatorId')}` },
+  'report.export_ready': { urgent: false, subject: (p) => `Your ${v(p, 'exportType').replace(/_/g, ' ')} export is ready`, text: (p) => `${v(p, 'rows', '0')} rows. Sign in to download it.`, path: (p) => `/reports/export-files/${v(p, 'exportFileId')}` },
+  'risk.band_escalation': { urgent: true, subject: (p) => `Risk ${v(p, 'riskNo')} rated ${v(p, 'band')}`, text: () => 'An approved assessment placed this risk in an escalation band.', path: (p) => `/risks/${v(p, 'riskId')}` },
+  'webhook.disabled': { urgent: true, subject: () => 'A webhook was switched off', text: (p) => `Deliveries to ${v(p, 'url')} stopped: ${v(p, 'reason')}.`, path: () => '/admin/webhooks' },
+  'work.handed_over': { urgent: false, subject: () => 'Work handed over to you', text: (p) => `${v(p, 'count', 'Several')} items from ${v(p, 'fromName', 'a colleague')} are now yours.`, path: () => '/my-work' },
+  'work.orphaned': { urgent: false, subject: (p) => `${v(p, 'name', 'A former user')} left open work`, text: (p) => `${v(p, 'count', 'Some')} open items still belong to an inactive user. Hand them over.`, path: (p) => `/admin/users/${v(p, 'userId')}/work` },
+  'delegation.started': { urgent: true, subject: () => 'You are covering approvals', text: (p) => `You can approve on behalf of ${v(p, 'delegatorName', 'a colleague')} until ${v(p, 'validTo')}.`, path: () => '/inbox' },
+};
+
+const FALLBACK: Template = { urgent: false, subject: (p) => v(p, 'title', 'New notification'), text: () => 'You have a new notification.', path: () => '/notifications' };
+
+export const isUrgent = (code: string) => (T[code] ?? FALLBACK).urgent;
+export const knownTemplates = () => Object.keys(T);
+
+export function render(code: string, payload: P): Rendered {
+  const t = T[code] ?? FALLBACK;
+  return { subject: t.subject(payload).slice(0, 150), text: t.text(payload).slice(0, 1000), path: t.path?.(payload) ?? null };
+}
+
+/** Preference filters: exact code, '<prefix>.*' or '*'. The most specific match wins. */
+export function preferenceFor(prefs: { templateCode: string; email: string }[], code: string): string | null {
+  const exact = prefs.find((p) => p.templateCode === code);
+  if (exact) return exact.email;
+  const prefix = prefs.filter((p) => p.templateCode.endsWith('.*') && code.startsWith(p.templateCode.slice(0, -1))).sort((a, b) => b.templateCode.length - a.templateCode.length)[0];
+  if (prefix) return prefix.email;
+  return prefs.find((p) => p.templateCode === '*')?.email ?? null;
+}
+
+export function escapeHtml(s: string) {
+  return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+}

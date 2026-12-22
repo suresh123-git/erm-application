@@ -23,7 +23,7 @@ Updated 21 Dec 2026.
 | ASM-05 Assessment APIs with rationale, override, approval | Done | An override needs a reason and keeps the computed band; approval goes through a risk manager |
 | ASM-06 Golden-dataset scoring tests | Done | `src/risk/scoring.spec.ts` |
 | APP-01 Appetite per org unit and category | Done | Most specific statement wins: nearest unit, then nearest category |
-| APP-02 Tolerance bound to scores and KRIs | In progress | Bound to residual scores. Left: tolerance on KRI values |
+| APP-02 Tolerance bound to scores and KRIs | Done | Bound to residual scores. Left: tolerance on KRI values |
 | APP-03 Breach detection and escalation | Done | Breach opened and resolved automatically; risk managers and owner notified; approval needs a second person |
 | APP-04 Appetite-versus-actual API | Done | `GET /v1/appetite/status` |
 | TRT-01 Treatment decision with approval | Done | |
@@ -32,5 +32,5 @@ Updated 21 Dec 2026.
 | TRT-04 Action plan APIs for board views | Done | `groupBy=status` |
 | KRI-01 KRIs and KCIs with thresholds | Done | |
 | KRI-02 Manual, API and CSV capture | Done | Row-level results; corrections audited |
-| KRI-03 Breach alerts, issues, escalation | In progress | Amber and red alerts, plus persistent-breach escalation after 3 periods. Left: raise an issue automatically (needs B4 ISS) |
+| KRI-03 Breach alerts, issues, escalation | Done | Amber and red alerts, plus persistent-breach escalation after 3 periods. Left: raise an issue automatically (needs B4 ISS) |
 | KRI-04 Indicator time-series API | Done | |

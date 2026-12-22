@@ -18,6 +18,8 @@ function camelRow<T>(row: Record<string, unknown>): T {
 export interface Tx {
   query<R = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<R[]>;
   one<R = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<R | undefined>;
+  /** Rows exactly as PostgreSQL returns them (snake_case keys), for exports. */
+  queryRaw(sql: string, params?: unknown[]): Promise<Record<string, unknown>[]>;
   readonly tenantId: string | null;
   readonly userId: string | null;
   /** Binds this same transaction to a tenant (used once, when a new tenant is bootstrapped). */
@@ -36,6 +38,9 @@ class ClientTx implements Tx {
   }
   async one<R>(sql: string, params: unknown[] = []): Promise<R | undefined> {
     return (await this.query<R>(sql, params))[0];
+  }
+  async queryRaw(sql: string, params: unknown[] = []): Promise<Record<string, unknown>[]> {
+    return (await this.client.query(sql, params)).rows;
   }
   async bindTenant(tenantId: string): Promise<Tx> {
     await this.client.query("SELECT set_config('app.tenant_id', $1, true)", [tenantId]);
@@ -101,10 +106,13 @@ export class Db implements OnApplicationShutdown {
     }
     try {
       await client.query('BEGIN');
-      await client.query("SELECT set_config('app.tenant_id', $1, true), set_config('app.user_id', $2, true)", [
-        tenantId ?? '',
-        userId ?? '',
-      ]);
+      // The session clock follows the tenant's time zone, so current_date, date_trunc and "overdue"
+      // mean the tenant's local day everywhere in SQL. Cross-tenant work runs in UTC.
+      await client.query(
+        `SELECT set_config('app.tenant_id', $1, true), set_config('app.user_id', $2, true),
+                set_config('TimeZone', coalesce((SELECT time_zone FROM tenant WHERE id = nullif($1, '')::uuid), 'UTC'), true)`,
+        [tenantId ?? '', userId ?? ''],
+      );
       const result = await fn(new ClientTx(client, tenantId, userId));
       await client.query('COMMIT');
       return result;

@@ -44,8 +44,10 @@ export class BoardPackService {
 
   /** Enterprise-wide figures for the period. Runs with tenant-wide scope because the pack is for the board. */
   async assemble(q: Tx, period: string) {
-    const { from, to } = periodRange(period);
-    const end = `${to}T23:59:59.999Z`;
+    const fy = (await q.one<{ m: number }>('SELECT fiscal_year_start_month AS m FROM tenant WHERE id = $1', [q.tenantId]))!.m;
+    const { from, to } = periodRange(period, fy);
+    // No offset: the session runs in the tenant time zone, so period bounds are local days.
+    const end = `${to} 23:59:59.999999`;
     return {
       period, from, to,
       risks: {
@@ -58,6 +60,9 @@ export class BoardPackService {
       appetite: {
         openBreaches: await q.query(
           "SELECT r.risk_no, r.title, b.band_code, b.score::float AS score, b.detected_at FROM appetite_breach b JOIN risk r ON r.tenant_id = b.tenant_id AND r.id = b.risk_id WHERE b.status = 'open' ORDER BY b.detected_at",
+        ),
+        openKriBreaches: await q.query(
+          "SELECT i.code, i.name, b.value::float AS value, l.limit_value::float AS limit_value, b.detected_at FROM appetite_breach b JOIN indicator i ON i.tenant_id = b.tenant_id AND i.id = b.indicator_id LEFT JOIN appetite_kri_limit l ON l.tenant_id = b.tenant_id AND l.appetite_id = b.appetite_id AND l.indicator_id = b.indicator_id WHERE b.status = 'open' ORDER BY b.detected_at",
         ),
       },
       controls: await q.one(
@@ -187,6 +192,7 @@ export class BoardPackService {
       { heading: 'Risk profile', text: c.risks ?? '', table: t(['Band', 'Risks'], d.risks.byResidualBand, ['band', 'n']) },
       { heading: 'Top residual risks', table: t(['Risk', 'Title', 'Inherent', 'Residual', 'Band', 'Breach'], d.risks.top, ['riskNo', 'title', 'inherentScore', 'residualScore', 'residualBand', 'appetiteBreached']) },
       { heading: 'Risk appetite', text: c.appetite ?? '', table: t(['Risk', 'Title', 'Band', 'Score', 'Since'], d.appetite.openBreaches, ['riskNo', 'title', 'bandCode', 'score', 'detectedAt']) },
+      { heading: 'KRIs beyond appetite limits', table: t(['KRI', 'Name', 'Value', 'Limit', 'Since'], d.appetite.openKriBreaches, ['code', 'name', 'value', 'limitValue', 'detectedAt']) },
       { heading: 'Controls', text: `${c.controls ?? ''}\n\nTests signed off in the period: ${(d.controls as { effective: number }).effective} effective, ${(d.controls as { ineffective: number }).ineffective} ineffective.` },
       { heading: 'Incidents and losses', text: c.incidents ?? '', table: t(['Currency', 'Gross', 'Recovered', 'Net'], d.incidents.losses, ['currency', 'gross', 'recovered', 'net']) },
       { heading: 'Late regulatory reports', table: t(['Incident', 'Rule', 'Due', 'Submitted'], d.incidents.regulatoryLate, ['incidentNo', 'ruleCode', 'dueAt', 'submittedAt']) },

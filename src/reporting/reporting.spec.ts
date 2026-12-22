@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { periodRange } from './periods.js';
+import { periodOf, periodRange } from './periods.js';
 import { toCell, toPdf, toXlsx } from './render.js';
 
 describe('reporting periods', () => {
@@ -10,6 +10,16 @@ describe('reporting periods', () => {
     expect(periodRange('2026-H2')).toEqual({ from: '2026-07-01', to: '2026-12-31' });
     expect(periodRange('2028-FY')).toEqual({ from: '2028-01-01', to: '2028-12-31' });
     expect(() => periodRange('2026-Q5')).toThrow();
+  });
+
+  it('follows an April fiscal year (India)', () => {
+    expect(periodRange('2026-FY', 4)).toEqual({ from: '2026-04-01', to: '2027-03-31' });
+    expect(periodRange('2026-Q1', 4)).toEqual({ from: '2026-04-01', to: '2026-06-30' });
+    expect(periodRange('2026-Q4', 4)).toEqual({ from: '2027-01-01', to: '2027-03-31' });
+    expect(periodRange('2026-H2', 4)).toEqual({ from: '2026-10-01', to: '2027-03-31' });
+    expect(periodOf('2026-12-21', 4)).toEqual({ quarter: '2026-Q3', half: '2026-H2', year: '2026-FY' });
+    expect(periodOf('2027-02-10', 4)).toEqual({ quarter: '2026-Q4', half: '2026-H2', year: '2026-FY' });
+    expect(periodOf('2026-12-21', 1)).toEqual({ quarter: '2026-Q4', half: '2026-H2', year: '2026-FY' });
   });
 });
 

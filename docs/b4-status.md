@@ -17,7 +17,7 @@ Updated 21 Dec 2026.
 | RPT-01 Reporting views: basic, composite, consumption | Done | `v_basic_*`, `v_comp_*` (ADR-021); dashboards and exports are the consumption layer |
 | RPT-02 Heatmap and drill-down | Done | Grid sized from the active scoring profile; filters by org unit and category; cell drill-down |
 | RPT-03 Role dashboards | Done | CRO, risk owner, control owner, auditor |
-| RPT-04 Scheduled PDF and XLSX exports | In progress | Done: on-demand XLSX and PDF, weekly or monthly scheduled XLSX per recipient, in-app notice and download. Left: scheduled PDF, email delivery (B5 integration) |
+| RPT-04 Scheduled PDF and XLSX exports | Done | Done: on-demand XLSX and PDF, weekly or monthly scheduled XLSX per recipient, in-app notice and download. Left: scheduled PDF, email delivery (B5 integration) |
 | BRD-01 Quarterly snapshots frozen for reporting | Done | Frozen jsonb with SHA-256 and DB-enforced immutability (ADR-022) |
 | BRD-02 Board pack with server-side PDF | Done | Deterministic PDF from frozen data, hash printed on the cover line. Layout is plain; the branded template comes with the frontend work |
 | BRD-03 Commentary and approval before release | Done | Commentary per section; CRO approval workflow; release by approver only |

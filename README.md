@@ -35,6 +35,7 @@ Backend for a multi-tenant enterprise risk management (ERM) platform, built **ba
 | Import (B5) | CSV or JSON rows with mapping templates; dry-run report with duplicates and errors; one-time load through the normal create path; reconciliation |
 | Hardening (B5) | Contract check against `contracts/openapi.v1.json`; CodeQL, gitleaks, dependency review, ZAP API scan; backup drill; performance test at 10k risks / 1M scores; security-event retention |
 | Production safety (B5) | Jobs run once across servers; statement, lock and idle timeouts; deadlock retry; 503 or 409 answers clients can act on; shared per-user and per-tenant rate limits; storage quota; `/metrics`; OpenTelemetry tracing; liveness, readiness and graceful drain (docs/runbooks/operations.md) |
+| People and tenants (B5) | Email (SMTP), Teams and Slack, daily digests and preferences; approval delegation; leaver handover and DPDP erasure; tenant time zone and fiscal year; tenant suspension, export, closure and purge; sign-in events; KRI limits in appetite; scheduled profiles; route × role permission matrix test |
 | Board packs (B4) | Frozen, SHA-256-hashed quarterly snapshots; commentary per section; CRO approval workflow; release to a read-only board role; server-side PDF |
 | API conventions | `/v1`; RFC 9457 problem+json errors; ETag/If-Match optimistic locking; Idempotency-Key on POST; cursor paging; OpenAPI at `/docs` |
 
@@ -114,6 +115,7 @@ src/imports/        CSV parser, import templates, validation, load, reconciliati
 src/sandbox/        sandbox tenant seeder (also npm run sandbox)
 src/contract/       OpenAPI breaking-change detector
 contracts/          released API contract (openapi.v1.json)
+src/work/           open work per person, handover, erasure
 src/ops/            job runner, metrics, rate limits, health and shutdown
 src/tracing.ts      OpenTelemetry bootstrap (node --import ./dist/tracing.js)
 ops/                backup drill, performance test and their latest reports

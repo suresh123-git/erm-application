@@ -11,6 +11,7 @@ import { CustomizingModule } from './customizing/customizing.js';
 import { DatabaseModule } from './database/database.module.js';
 import { HttpMetricsMiddleware } from './ops/http-metrics.middleware.js';
 import { OpsModule } from './ops/ops.module.js';
+import { WorkModule } from './work/work.module.js';
 import { RateLimitInterceptor } from './ops/rate-limit.interceptor.js';
 import { IamModule } from './iam/iam.module.js';
 import { NotificationsModule } from './notifications/notifications.js';
@@ -32,7 +33,7 @@ export class AppModule implements NestModule {
       module: AppModule,
       global: true,
       imports: [
-        ThrottlerModule.forRoot([{ ttl: 60_000, limit: 600 }]),
+        ThrottlerModule.forRoot([{ ttl: 60_000, limit: config.RATE_LIMIT_IP_PER_MIN }]),
         ...(opts.schedule === false ? [] : [ScheduleModule.forRoot()]),
         DatabaseModule,
         OpsModule,
@@ -45,7 +46,7 @@ export class AppModule implements NestModule {
         RiskModule,
         IssuesModule,
         EvidenceModule,
-        ControlsModule, IncidentsModule, ReportingModule, IntegrationModule, ImportsModule,
+        ControlsModule, IncidentsModule, ReportingModule, IntegrationModule, ImportsModule, WorkModule,
       ],
       providers: [
         { provide: APP_CONFIG, useValue: config },

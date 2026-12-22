@@ -13,7 +13,7 @@ import { NotificationsModule } from '../notifications/notifications.js';
 import { connectorCreate, ConnectorService } from './connectors.service.js';
 import { EVENT_TYPES } from './events.js';
 import { hrisFeed, HrisService } from './hris.service.js';
-import { SECRET_BOX, SecretBox } from './secret-box.js';
+import { SECRET_BOX, secretBoxFactory } from './secret-box.js';
 import { eventsQuery, webhookCreate, WebhookService, webhookUpdate } from './webhooks.service.js';
 
 /** One loop drives the bus: fan events out to webhooks, deliver, then run connectors; plus log retention. */
@@ -70,7 +70,11 @@ export class IntegrationDispatcher {
     const tenants = await this.db.global((q) => q.query<{ id: string }>('SELECT id FROM tenant'));
     let n = 0;
     for (const t of tenants) {
-      const r = await this.db.txAs(t.id, null, (q) => q.one<{ n: string }>('SELECT app_purge_security_events($1)::text AS n', [this.cfg.SECURITY_EVENT_RETENTION_DAYS]));
+      const r = await this.db.txAs(t.id, null, async (q) => {
+        // Sign-in session records (token hashes) follow the same retention as security events.
+        await q.query('DELETE FROM user_session WHERE first_seen < now() - make_interval(days => $1)', [this.cfg.SECURITY_EVENT_RETENTION_DAYS]);
+        return q.one<{ n: string }>('SELECT app_purge_security_events($1)::text AS n', [this.cfg.SECURITY_EVENT_RETENTION_DAYS]);
+      });
       n += Number(r?.n ?? 0);
     }
     return n;
@@ -188,7 +192,7 @@ export class IntegrationController {
   controllers: [IntegrationController],
   providers: [
     WebhookService, ConnectorService, HrisService, IntegrationDispatcher,
-    { provide: SECRET_BOX, inject: [APP_CONFIG], useFactory: (c: AppConfig) => (c.INTEGRATION_SECRET_KEY ? new SecretBox(c.INTEGRATION_SECRET_KEY) : null) },
+    { provide: SECRET_BOX, inject: [APP_CONFIG], useFactory: secretBoxFactory },
   ],
   exports: [IntegrationDispatcher],
 })
