@@ -60,6 +60,22 @@ Every key and password reaches the API only as an environment variable. The repo
   2. Close the tenant (`status: closed`).
   3. After 30 days, purge it (`POST /v1/platform/tenants/{id}/purge` with the tenant code). Purge is irreversible; backups age out under their own retention.
 
+## Config transport (sandbox to production)
+
+1. Build and test the configuration in the sandbox tenant: custom fields, number ranges, taxonomy, risk templates, regulator rules and the scoring profile.
+2. Export it from the sandbox: `POST /v1/config/transport/exports` (CONFIG / TRANSPORT). Optionally pass `{"parts": [...]}` to export only some parts. The answer is a signed bundle; keep it with the change ticket.
+3. Dry run it in production: `POST /v1/config/transport/imports` with `{"bundle": ...}`. The answer lists each item as create, update, unchanged or skipped, with a reason for each skip (for example, a custom field whose data type differs).
+4. Apply it: the same call with `"dryRun": false`.
+
+**Rules**
+- Matching is by code.
+- Nothing is deleted.
+- Number ranges keep their local next number.
+- A scoring profile arrives as a draft and is activated through its normal approval.
+- The same bundle applies once per tenant.
+
+The bundle is signed with `CONFIG_TRANSPORT_KEY`. Deployments that exchange bundles must share that key. A bundle edited by hand fails with `invalid_signature`.
+
 ## Observability
 - **Metrics:** `GET /metrics` in Prometheus format, with `Authorization: Bearer $METRICS_TOKEN` (required in production). Labels never carry tenant or user ids.
 - **Tracing:** set `OTEL_EXPORTER_OTLP_ENDPOINT`, plus `OTEL_SERVICE_NAME` if wanted. Every request, Express route and SQL statement becomes a span. SQL spans carry the statement text but not parameter values. Responses carry a `trace-id` header.

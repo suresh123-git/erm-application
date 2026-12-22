@@ -8393,70 +8393,139 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "properties": {
-                  "kind": {
-                    "type": "string",
-                    "enum": [
-                      "jira"
-                    ]
-                  },
-                  "name": {
-                    "type": "string",
-                    "minLength": 2,
-                    "maxLength": 100
-                  },
-                  "settings": {
+                "oneOf": [
+                  {
                     "type": "object",
                     "properties": {
-                      "baseUrl": {
-                        "type": "string",
-                        "maxLength": 500,
-                        "format": "uri"
-                      },
-                      "email": {
-                        "type": "string",
-                        "format": "email",
-                        "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
-                      },
-                      "projectKey": {
-                        "type": "string",
-                        "pattern": "^[A-Z][A-Z0-9_]{1,19}$"
-                      },
-                      "issueType": {
-                        "default": "Task",
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 60
-                      },
-                      "minSeverity": {
-                        "default": "high",
+                      "kind": {
                         "type": "string",
                         "enum": [
-                          "low",
-                          "medium",
-                          "high",
-                          "critical"
+                          "jira"
                         ]
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 2,
+                        "maxLength": 100
+                      },
+                      "settings": {
+                        "type": "object",
+                        "properties": {
+                          "baseUrl": {
+                            "type": "string",
+                            "maxLength": 500,
+                            "format": "uri"
+                          },
+                          "email": {
+                            "type": "string",
+                            "format": "email",
+                            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                          },
+                          "projectKey": {
+                            "type": "string",
+                            "pattern": "^[A-Z][A-Z0-9_]{1,19}$"
+                          },
+                          "issueType": {
+                            "default": "Task",
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 60
+                          },
+                          "minSeverity": {
+                            "default": "high",
+                            "type": "string",
+                            "enum": [
+                              "low",
+                              "medium",
+                              "high",
+                              "critical"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "baseUrl",
+                          "email",
+                          "projectKey"
+                        ]
+                      },
+                      "apiToken": {
+                        "type": "string",
+                        "minLength": 8,
+                        "maxLength": 500
                       }
                     },
                     "required": [
-                      "baseUrl",
-                      "email",
-                      "projectKey"
+                      "kind",
+                      "name",
+                      "settings",
+                      "apiToken"
                     ]
                   },
-                  "apiToken": {
-                    "type": "string",
-                    "minLength": 8,
-                    "maxLength": 500
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "servicenow"
+                        ]
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 2,
+                        "maxLength": 100
+                      },
+                      "settings": {
+                        "type": "object",
+                        "properties": {
+                          "instanceUrl": {
+                            "type": "string",
+                            "maxLength": 500,
+                            "format": "uri"
+                          },
+                          "username": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "table": {
+                            "default": "incident",
+                            "type": "string",
+                            "pattern": "^[a-z][a-z0-9_]{1,79}$"
+                          },
+                          "assignmentGroup": {
+                            "type": "string",
+                            "maxLength": 100
+                          },
+                          "minSeverity": {
+                            "default": "high",
+                            "type": "string",
+                            "enum": [
+                              "low",
+                              "medium",
+                              "high",
+                              "critical"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "instanceUrl",
+                          "username"
+                        ]
+                      },
+                      "apiToken": {
+                        "type": "string",
+                        "minLength": 8,
+                        "maxLength": 500
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "name",
+                      "settings",
+                      "apiToken"
+                    ]
                   }
-                },
-                "required": [
-                  "kind",
-                  "name",
-                  "settings",
-                  "apiToken"
                 ]
               }
             }
@@ -9113,6 +9182,627 @@
         ],
         "tags": [
           "Users"
+        ]
+      }
+    },
+    "/v1/scim-tokens": {
+      "get": {
+        "operationId": "ScimTokenController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Provisioning"
+        ]
+      },
+      "post": {
+        "operationId": "ScimTokenController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 100
+                  },
+                  "subjectFrom": {
+                    "default": "userName",
+                    "type": "string",
+                    "enum": [
+                      "userName",
+                      "externalId"
+                    ]
+                  },
+                  "defaultOrgUnitId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "manageRoles": {
+                    "default": false,
+                    "type": "boolean"
+                  },
+                  "expiresInDays": {
+                    "default": 365,
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 730
+                  }
+                },
+                "required": [
+                  "name",
+                  "defaultOrgUnitId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Provisioning"
+        ]
+      }
+    },
+    "/v1/scim-tokens/{id}": {
+      "delete": {
+        "operationId": "ScimTokenController_revoke",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Provisioning"
+        ]
+      }
+    },
+    "/v1/config/transport/exports": {
+      "post": {
+        "operationId": "TransportController_export",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "parts": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "customFields",
+                        "numberRanges",
+                        "riskCategories",
+                        "driverCategories",
+                        "impactCategories",
+                        "riskTemplates",
+                        "regulatorRules",
+                        "scoringProfile"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Config transport"
+        ]
+      }
+    },
+    "/v1/config/transport/imports": {
+      "post": {
+        "operationId": "TransportController_import",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "bundle": {
+                    "type": "object",
+                    "properties": {
+                      "format": {
+                        "type": "string",
+                        "enum": [
+                          "erm-config-bundle"
+                        ]
+                      },
+                      "version": {
+                        "type": "number",
+                        "enum": [
+                          1
+                        ]
+                      },
+                      "exportedAt": {
+                        "type": "string"
+                      },
+                      "source": {
+                        "type": "object",
+                        "properties": {
+                          "tenantId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "tenantCode": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "tenantId",
+                          "tenantCode"
+                        ]
+                      },
+                      "parts": {
+                        "type": "object",
+                        "properties": {
+                          "customFields": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "objectType": {
+                                  "type": "string",
+                                  "pattern": "^[A-Z][A-Z0-9_]{1,39}$"
+                                },
+                                "key": {
+                                  "type": "string",
+                                  "pattern": "^[a-z][a-z0-9_]{1,39}$"
+                                },
+                                "label": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 200
+                                },
+                                "dataType": {
+                                  "type": "string",
+                                  "enum": [
+                                    "text",
+                                    "number",
+                                    "date",
+                                    "boolean",
+                                    "select"
+                                  ]
+                                },
+                                "required": {
+                                  "type": "boolean"
+                                },
+                                "options": {
+                                  "maxItems": 200,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "maxLength": 200
+                                  }
+                                },
+                                "active": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "objectType",
+                                "key",
+                                "label",
+                                "dataType",
+                                "required",
+                                "options",
+                                "active"
+                              ]
+                            }
+                          },
+                          "numberRanges": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "objectType": {
+                                  "type": "string",
+                                  "pattern": "^[A-Z][A-Z0-9_]{1,39}$"
+                                },
+                                "prefix": {
+                                  "type": "string",
+                                  "pattern": "^[A-Z]{1,6}-?$"
+                                },
+                                "padding": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 12
+                                }
+                              },
+                              "required": [
+                                "objectType",
+                                "prefix",
+                                "padding"
+                              ]
+                            }
+                          },
+                          "riskCategories": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "type": "string",
+                                  "pattern": "^[A-Z][A-Z0-9_]{1,39}$"
+                                },
+                                "name": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 200
+                                },
+                                "description": {
+                                  "nullable": true,
+                                  "type": "string",
+                                  "maxLength": 4000
+                                },
+                                "parentCode": {
+                                  "nullable": true,
+                                  "type": "string",
+                                  "pattern": "^[A-Z][A-Z0-9_]{1,39}$"
+                                },
+                                "active": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "name",
+                                "description",
+                                "parentCode",
+                                "active"
+                              ]
+                            }
+                          },
+                          "driverCategories": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "type": "string",
+                                  "pattern": "^[A-Z][A-Z0-9_]{1,39}$"
+                                },
+                                "name": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 200
+                                },
+                                "active": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "name",
+                                "active"
+                              ]
+                            }
+                          },
+                          "impactCategories": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "type": "string",
+                                  "pattern": "^[A-Z][A-Z0-9_]{1,39}$"
+                                },
+                                "name": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 200
+                                },
+                                "unit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "currency",
+                                    "count",
+                                    "days",
+                                    "rating"
+                                  ]
+                                },
+                                "active": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "name",
+                                "unit",
+                                "active"
+                              ]
+                            }
+                          },
+                          "riskTemplates": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "type": "string",
+                                  "pattern": "^[A-Z][A-Z0-9_]{1,39}$"
+                                },
+                                "title": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 300
+                                },
+                                "description": {
+                                  "nullable": true,
+                                  "type": "string",
+                                  "maxLength": 4000
+                                },
+                                "categoryCode": {
+                                  "type": "string",
+                                  "pattern": "^[A-Z][A-Z0-9_]{1,39}$"
+                                },
+                                "defaultDrivers": {
+                                  "maxItems": 50,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "maxLength": 1000
+                                  }
+                                },
+                                "defaultImpacts": {
+                                  "maxItems": 50,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "maxLength": 1000
+                                  }
+                                },
+                                "active": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "title",
+                                "description",
+                                "categoryCode",
+                                "defaultDrivers",
+                                "defaultImpacts",
+                                "active"
+                              ]
+                            }
+                          },
+                          "regulatorRules": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "type": "string",
+                                  "pattern": "^[A-Z][A-Z0-9_]{1,39}$"
+                                },
+                                "regulator": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 100
+                                },
+                                "description": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 2000
+                                },
+                                "hours": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 2160
+                                },
+                                "whenCyber": {
+                                  "type": "boolean"
+                                },
+                                "whenPersonal": {
+                                  "type": "boolean"
+                                },
+                                "minSeverity": {
+                                  "nullable": true,
+                                  "type": "string",
+                                  "enum": [
+                                    "low",
+                                    "medium",
+                                    "high",
+                                    "critical"
+                                  ]
+                                },
+                                "entityTypes": {
+                                  "maxItems": 50,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "maxLength": 60
+                                  }
+                                },
+                                "requirementRef": {
+                                  "nullable": true,
+                                  "type": "string",
+                                  "maxLength": 200
+                                },
+                                "active": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "regulator",
+                                "description",
+                                "hours",
+                                "whenCyber",
+                                "whenPersonal",
+                                "minSeverity",
+                                "entityTypes",
+                                "requirementRef",
+                                "active"
+                              ]
+                            }
+                          },
+                          "scoringProfile": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "code": {
+                                "type": "string",
+                                "pattern": "^[A-Z][A-Z0-9_]{1,39}$"
+                              },
+                              "name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              },
+                              "definition": {}
+                            },
+                            "required": [
+                              "code",
+                              "name",
+                              "definition"
+                            ]
+                          }
+                        }
+                      },
+                      "signature": {
+                        "type": "object",
+                        "properties": {
+                          "alg": {
+                            "type": "string",
+                            "enum": [
+                              "HS256"
+                            ]
+                          },
+                          "value": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "alg",
+                          "value"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "format",
+                      "version",
+                      "exportedAt",
+                      "source",
+                      "parts",
+                      "signature"
+                    ]
+                  },
+                  "parts": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "customFields",
+                        "numberRanges",
+                        "riskCategories",
+                        "driverCategories",
+                        "impactCategories",
+                        "riskTemplates",
+                        "regulatorRules",
+                        "scoringProfile"
+                      ]
+                    }
+                  },
+                  "dryRun": {
+                    "default": true,
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "bundle"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Config transport"
+        ]
+      }
+    },
+    "/v1/config/transport/history": {
+      "get": {
+        "operationId": "TransportController_history",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Config transport"
         ]
       }
     }

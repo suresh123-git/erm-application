@@ -344,3 +344,33 @@ Short architecture decision records. Newest last.
 
 **Why:** fixed test keys taught people that keys in code are normal and needed a scanner allowlist; a copied placeholder could reach a real environment.
 **Note:** earlier commits held placeholder test values only. None was ever a live key, so the history is left as is.
+
+## ADR-042 SCIM 2.0 for provisioning, with deactivate-only deletes
+**Decision:** identity providers provision through SCIM 2.0 at `/v1/scim/v2`.
+- Each connection has its own bearer token, stored as a hash and expiring by default after a year.
+- `DELETE` deactivates. Erasure stays a separate step.
+- Users that already exist are linked, not duplicated.
+- Groups map to roles, and may change role assignments only when the token allows it.
+- SCIM routes are left out of the OpenAPI contract, because the RFCs are their contract.
+
+**Why:** Entra ID and Okta speak SCIM natively, so leavers lose access the moment HR or IT disables them. Making role changes opt-in keeps access decisions in the ERM unless the customer chooses otherwise.
+
+## ADR-043 Config transport as signed bundles, dry run first
+**Decision:** customizing moves between tenants as an HMAC-signed JSON bundle.
+- An import is planned first, then applied in one transaction.
+- Records match by code, and nothing is deleted.
+- Scoring profiles arrive as drafts.
+- Each bundle applies once per tenant.
+
+**Why:** this follows the SAP transport model: build in a sandbox, then move a reviewed change to production. Signing stops hand-edited bundles. Drafts keep a re-rating of every risk behind approval.
+
+## ADR-044 ServiceNow alongside Jira on the same connector framework
+**Decision:** ServiceNow is a second `connector.kind`.
+- Serious issues become records in a configurable table (incident by default), with impact and urgency set from severity and `correlation_id` set to the ERM issue.
+- Closure adds a work note.
+- It reuses the per-connector outbox cursor, the SSRF policy and SecretBox.
+
+## ADR-045 No durable workflow engine (WFL-01 closed)
+**Decision:** keep the database state-machine workflow. Temporal or Camunda are not added.
+
+**Why:** every Phase 1 flow is a short approval chain inside the ERM. The engine already has timers (SLA escalation), delegation, segregation-of-duties checks, crash-safe jobs and audit. A durable engine pays off only for long flows that span several systems. If one appears (Phase 2 TPRM onboarding, for example), it can be added behind the existing `WorkflowRegistry` interface without changing callers.

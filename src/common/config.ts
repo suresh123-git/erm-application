@@ -25,6 +25,8 @@ const schema = z
     ANCHOR_CRON: z.string().default('15 0 * * *'),
     // Encrypts webhook and connector secrets. Without it, integrations cannot be configured.
     INTEGRATION_SECRET_KEY: z.string().min(32).optional(),
+    // Signs config transport bundles. Give every deployment that exchanges bundles the same key.
+    CONFIG_TRANSPORT_KEY: z.string().min(32).optional(),
     // Outbound calls: http and private addresses are refused unless explicitly allowed (never in production).
     OUTBOUND_ALLOW_HTTP: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
     OUTBOUND_ALLOW_PRIVATE: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
@@ -79,6 +81,7 @@ export const SECRET_SETTINGS = [
   'PLATFORM_API_KEY',
   'DOWNLOAD_SIGNING_SECRET',
   'INTEGRATION_SECRET_KEY',
+  'CONFIG_TRANSPORT_KEY',
   'METRICS_TOKEN',
   'SMTP_URL',
 ] as const;
