@@ -13,7 +13,7 @@ import { CurrentUser } from '../iam/decorators.js';
 import { IamModule } from '../iam/iam.module.js';
 import { NotificationService, NotificationsModule } from '../notifications/notifications.js';
 
-export type IssueSource = 'control_test' | 'kri' | 'incident' | 'audit' | 'self_identified' | 'attestation';
+export type IssueSource = 'control_test' | 'kri' | 'incident' | 'audit' | 'self_identified' | 'attestation' | 'vendor_assessment' | 'bcm_exercise' | 'security_finding';
 const severity = z.enum(['low', 'medium', 'high', 'critical']);
 const issueCreate = z.object({
   title: z.string().trim().min(3).max(300),

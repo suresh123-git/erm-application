@@ -26,6 +26,10 @@ export const OBJECTS = {
   IMPORT: ['RUN', 'DISPLAY'],
   TENANT: ['EXPORT', 'CHANGE', 'SECURITY'],
   DELEGATION: ['CHANGE'],
+  VENDOR: ['CREATE', 'CHANGE', 'DISPLAY', 'ASSESS'],
+  BCM: ['CHANGE', 'DISPLAY', 'APPROVE'],
+  ASSET: ['CHANGE', 'DISPLAY', 'SYNC'],
+  SECURITY_FINDING: ['INGEST', 'CHANGE', 'DISPLAY'],
 } as const;
 
 const allOf = (...objects: ObjectCode[]): [ObjectCode, string][] => objects.flatMap((o) => OBJECTS[o].map((a) => [o, a] as [ObjectCode, string]));
@@ -82,6 +86,10 @@ export const SYSTEM_ROLES: SystemRole[] = [
       ['BOARD_PACK', 'DISPLAY'],
       ['INTEGRATION', 'DISPLAY'],
       ['IMPORT', 'DISPLAY'],
+      ['VENDOR', 'DISPLAY'],
+      ['BCM', 'DISPLAY'],
+      ['ASSET', 'DISPLAY'],
+      ['SECURITY_FINDING', 'DISPLAY'],
     ],
   },
   // Anyone can report an incident; they see only their own reports.
@@ -108,6 +116,10 @@ export const SYSTEM_ROLES: SystemRole[] = [
       ['EVIDENCE', 'REQUEST'],
       ...allOf('ISSUE', 'INCIDENT', 'REPORT', 'IMPORT'),
       ['BOARD_PACK', 'PREPARE'],
+      ['VENDOR', 'DISPLAY'],
+      ['BCM', 'DISPLAY'],
+      ['ASSET', 'DISPLAY'],
+      ['SECURITY_FINDING', 'DISPLAY'],
     ],
   },
   {
@@ -181,6 +193,24 @@ SYSTEM_ROLES.push(
     code: 'CRO',
     name: 'Chief risk officer',
     permissions: [...riskManager.permissions, ['BOARD_PACK', 'APPROVE'], ['BOARD_PACK', 'DISPLAY']],
+  },
+  {
+    // Third-party risk manager: vendors, assessments, contracts and the outsourcing register.
+    code: 'TPRM_MANAGER',
+    name: 'Third-party risk manager',
+    permissions: [...allOf('VENDOR'), ['RISK', 'DISPLAY'], ['ISSUE', 'CREATE'], ['ISSUE', 'DISPLAY'], ['EVIDENCE', 'UPLOAD'], ['EVIDENCE', 'DISPLAY'], ['EVIDENCE', 'REQUEST'], ['ORG_UNIT', 'DISPLAY'], ['IAM_USER', 'DISPLAY'], ['REPORT', 'DISPLAY'], ['REPORT', 'EXPORT'], ['BCM', 'DISPLAY']],
+  },
+  {
+    // Business continuity manager: processes, BIAs, plans and exercises; approves only others' work.
+    code: 'BCM_MANAGER',
+    name: 'Business continuity manager',
+    permissions: [...allOf('BCM'), ['VENDOR', 'DISPLAY'], ['ASSET', 'DISPLAY'], ['RISK', 'DISPLAY'], ['ISSUE', 'CREATE'], ['ISSUE', 'DISPLAY'], ['EVIDENCE', 'UPLOAD'], ['EVIDENCE', 'DISPLAY'], ['ORG_UNIT', 'DISPLAY'], ['IAM_USER', 'DISPLAY'], ['WORKFLOW', 'DISPLAY']],
+  },
+  {
+    // Security analyst: assets, scanner and SIEM findings and their links to risks and controls.
+    code: 'SECURITY_ANALYST',
+    name: 'Security analyst',
+    permissions: [...allOf('ASSET', 'SECURITY_FINDING'), ['RISK', 'DISPLAY'], ['CONTROL', 'DISPLAY'], ['ISSUE', 'CREATE'], ['ISSUE', 'DISPLAY'], ['INCIDENT', 'CREATE'], ['INCIDENT', 'DISPLAY'], ['ORG_UNIT', 'DISPLAY'], ['IAM_USER', 'DISPLAY']],
   },
   // Board members read released board packs and nothing else.
   { code: 'BOARD_MEMBER', name: 'Board member (read-only)', permissions: [['BOARD_PACK', 'DISPLAY']] },

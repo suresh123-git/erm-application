@@ -423,3 +423,57 @@ Short architecture decision records. Newest last.
   - A tenant loads the licensed wording from its own copy (`PUT /v1/frameworks/:id/texts`). That text stays in the tenant's rows and is never shared.
 
 **Why:** the regulations are public, so the obligations can be complete now. ISO, COSO and AICPA texts are licensed per organisation. The legal review (CMP-06) becomes a tick-list against linked clauses (`docs/compliance/legal-review.md`) rather than research.
+
+## ADR-051 Vendor tier from what the vendor does, scored line by line
+**Decision:** a vendor's inherent tier is computed from its active services, not chosen.
+- Points come from material outsourcing, the most sensitive data it touches, data held outside India, cloud IT, customer-facing work, how hard it is to replace, whether a critical business process depends on it, and spend. The basis is stored with the tier.
+- Material outsourcing that touches personal data is never below high.
+- People may override the tier, with a written reason, and the computed tier stays visible beside it.
+- The tier sets the review cycle (12, 12, 24, 36 months) and the inherent rating of each assessment.
+
+**Why:** tiering drives how much assurance a vendor gets, so it has to be explainable to an auditor and consistent across assessors. RBI's 2025 outsourcing directions put the weight on materiality, data and substitutability; the points follow that.
+
+## ADR-052 A separate, narrow session for vendor portal users
+**Decision:** vendor staff never get an internal account.
+- They sign in with a one-time invite or a 30-minute emailed link; only the link's hash is stored.
+- The link is exchanged for an 8-hour HS256 token from issuer `erm-vendor` with audience `erm-vendor-portal`, holding the tenant and one vendor. Internal routes refuse it, and portal routes refuse internal tokens.
+- The portal shows only that vendor's sent assessments, without scores, ratings or internal notes.
+- Asking for a sign-in link always answers 202, whether or not the email is known.
+
+**Why:** a vendor portal is the most exposed surface of a TPRM product. A separate issuer and audience make a mix-up between the two kinds of token impossible rather than unlikely.
+
+## ADR-053 Questionnaires are versioned data; scoring is a weighted mean
+**Decision:** questionnaires are JSON definitions validated on save.
+- Publishing freezes a version and retires the previous one; open assessments keep theirs.
+- Questions can be shown conditionally, but only on an earlier answer.
+- The score is the weighted mean of scored questions within weighted sections, from 0 to 100. Residual rating moves the inherent tier down by up to two levels for a strong score and up by one for a weak one. A reviewer may override it, with the reason in the review note.
+- The person who owns the vendor relationship cannot review its assessment. Findings become issues, linked to the assessment through their own table.
+
+## ADR-054 BIA approval sets recovery targets; exercises are judged against them
+**Decision:** recovery targets on a process change only when a BIA is approved, by someone other than its preparer.
+- A BIA's impact ratings may not fall as an outage gets longer, the RTO may not exceed the MTPD, and the MTPD may not be later than the first point rated severe (4 or more).
+- Criticality comes from the impact at 24 hours, or is critical when the MTPD is 4 hours or less. Vendors whose services a critical process depends on are retiered.
+- Process dependencies may not form a loop, and a dependency that recovers later than the process it serves is shown as a gap.
+- Plans are versioned, with one approved version in force; a new version is written while the old one stays approved.
+- An exercise compares each achieved RTO and RPO with the target. A miss gives "passed with gaps". Missing a target by more than double, or missing targets on more than half of two or more processes, is "failed". Either raises one issue for the exercise and tells the process owner.
+
+**Why:** an RTO nobody approved is just a wish, and a drill without a target cannot fail. ISO 22301 structure, written in our own words.
+
+## ADR-055 Security findings are ingested, not managed here
+**Decision:** scanners, cloud posture tools and the SIEM stay the system of record for findings. We keep what risk management needs.
+- Assets sync from a CMDB or cloud inventory on (source, external id). A full snapshot retires missing assets. Fields people curate here (criticality, owner) are not overwritten unless the batch asks.
+- Findings arrive in a normalized format or as AWS Security Hub (ASFF). A full scan closes what it no longer reports; a finding seen again after it was fixed reopens.
+- Severity is the stated one or the CVSS band. A known-exploited vulnerability goes up one level, or to critical on an internet-facing asset.
+- Deadlines come from the tenant's policy (default 72 h, 15, 45 and 90 days). A worse severity can tighten a deadline; a better one never extends it.
+- Accepting a finding's risk lapses within 180 days. For critical and high findings it must name a risk in the register.
+- An hourly sweep reopens lapsed acceptances and turns overdue critical and high findings into one issue each for the asset owner.
+- Exposure is reported per risk through the assets linked to it, which can feed a KRI.
+
+**Why:** duplicating a vulnerability manager would be large and always behind. The ERM question is which risks the findings make worse, and whether the fix deadlines are kept.
+
+## ADR-056 Vendor monitoring signals bring reviews forward
+**Decision:** signals from rating services, breach and adverse-media feeds, sanctions screening and credit alerts are posted in one format, matched to vendors by vendor number or website domain, and stored once per (source, external id).
+- A sanctions match is critical by default and a breach high. A security rating at or below the batch's threshold counts as high.
+- A critical or high signal on an active vendor brings its next review forward to today and tells the owner, so the reassessment reminder picks it up.
+
+**Why:** providers differ, so a small adapter or scheduled export feeds one endpoint. No provider is required.
