@@ -29,7 +29,8 @@ const IMPACTS: [string, string, string][] = [
   ['FINANCIAL', 'Financial loss', 'currency'], ['REPUTATION', 'Reputation', 'rating'], ['REGULATORY', 'Regulatory', 'rating'],
   ['CUSTOMER', 'Customer harm', 'count'], ['OPERATIONS', 'Operational disruption', 'days'], ['SAFETY', 'Health and safety', 'rating'],
 ];
-const RANGES: [string, string][] = [['RISK', 'R-'], ['ACTION', 'A-'], ['CONTROL', 'C-'], ['CONTROL_TEST', 'CT-'], ['ISSUE', 'I-'], ['INCIDENT', 'INC-']];
+const RANGES: [string, string][] = [['RISK', 'R-'], ['ACTION', 'A-'], ['CONTROL', 'C-'], ['CONTROL_TEST', 'CT-'], ['ISSUE', 'I-'], ['INCIDENT', 'INC-'],
+  ['VENDOR', 'V-'], ['VENDOR_ASSESSMENT', 'VA-'], ['CONTRACT', 'CTR-'], ['PROCESS', 'BP-'], ['CONTINUITY_PLAN', 'PLN-'], ['EXERCISE', 'EX-'], ['ASSET', 'AS-'], ['SECURITY_FINDING', 'SF-']];
 /**
  * Starting regulator clocks. Hours and triggers come from the compliance research and are pending
  * legal review; tenants adjust them. A rule fires when the incident matches its flags and the
