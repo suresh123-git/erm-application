@@ -477,3 +477,56 @@ Short architecture decision records. Newest last.
 - A critical or high signal on an active vendor brings its next review forward to today and tells the owner, so the reassessment reminder picks it up.
 
 **Why:** providers differ, so a small adapter or scheduled export feeds one endpoint. No provider is required.
+
+## ADR-057 The audit universe is ranked by explained factors
+**Decision:** each auditable entity gets a 0–100 priority from stated factors, and the basis is shown beside the score.
+- **Factors:** the auditor's inherent-risk rating, the control environment, regulatory obligation, time since the last audit against the entity's cycle (never audited counts most), the last opinion, open high and critical issues on linked objects, and the highest linked residual risk.
+- **Linked risks:** measured as a percentile within the tenant, so the score doesn't depend on the scoring profile's scale.
+- **Proposed plan:** includes entities that are due or score 60 or more, in score order, until auditor capacity is used. People then adjust it.
+- **Approval:** recorded by someone other than the preparer, and stands for the audit committee's.
+
+**Why:** IIA Standards ask for a risk-based plan. A ranking the chief audit executive can explain line by line holds up in front of the committee better than a single opaque number.
+
+## ADR-058 Engagements follow the working-paper discipline
+**Decision:**
+- An engagement has a lead and a separate reviewer.
+- Workpapers move from draft to prepared (signed by the preparer, with results and a conclusion) to reviewed (signed by someone else).
+- A review note sends the workpaper back. The preparer answers it, and sign-off clears it.
+- Every finding rests on at least one workpaper of the engagement. It is answered by the named responder, usually the auditee, who needs no audit rights.
+- An agreed or partly agreed response needs an action plan, an owner and a future date.
+- The report is issued only by the reviewer, and only when nothing is unsigned, unanswered or in draft.
+- Issuing freezes the engagement, stores a SHA-256 of the report, updates the entity's last audit and opinion, and turns agreed actions into issues owned by the action owner and due on the agreed date. A disagreement stays on the report and raises no issue.
+
+## ADR-059 Auditor access is a role assignment with an end date, and their reads are logged
+**Decision:**
+- Holders of AUDIT/GRANT can give AUDITOR or INTERNAL_AUDITOR for at most 180 days, scoped to an org unit, with a reason. Underneath, this is an ordinary role assignment with `valid_to`, so the existing checks apply.
+- While a grant is active, an interceptor logs every request the grantee makes (method, path, status).
+- Access ends on the end date (a nightly job removes the assignment) or when the linked engagement closes.
+
+**Why:** external auditors and inspectors need broad read access for a short time. The organisation must be able to show exactly what they looked at.
+
+## ADR-060 Policies are versioned texts; attestations bind to the text's hash
+**Decision:**
+- Each policy version stores its full text and a SHA-256 of it.
+- **Versions:**
+  - A version identical to the one in force is refused; the policy owner records a review with no change instead.
+  - Only one version can be in progress at a time.
+  - The author can't approve their own version.
+  - Approval publishes at once or on a future effective date (a daily job publishes it then).
+- **Visibility:** published policies are readable by every employee. Drafts and history are visible only to people who manage or approve policies.
+- **Reviews:** a periodic review either confirms the policy unchanged, restarting the cycle, or records that a revision has started. Owners are reminded 30 days ahead.
+- **Attestation campaigns:**
+  - The audience (org units, optionally narrowed by role) is resolved to named people at launch. Refreshing adds joiners.
+  - A person confirms by sending the hashes of the texts they were shown, which must match the campaign's versions.
+  - Declining needs a reason. People can be excused with a reason, but nobody can excuse themselves.
+  - Closing marks the unanswered as overdue.
+
+**Why:** an attestation is evidence that a person read particular wording. Binding it to the hash means a later edit can never be passed off as attested.
+
+## ADR-061 Policy coverage builds on compliance coverage
+**Decision:** policies map to requirements, controls and risks. Policy coverage takes the framework's applicability and controls from the compliance service, then marks each applicable requirement as:
+- **covered:** a policy in force maps to the requirement directly, or through a mapped control
+- **control_only:** controls but no policy
+- **gap:** neither
+
+**Why:** regulators ask both "where is this in your policies" and "how is it controlled". One view answers both without a second applicability model.

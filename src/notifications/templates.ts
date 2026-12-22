@@ -47,6 +47,11 @@ const T: Record<string, Template> = {
   'vendor.signal': { urgent: true, subject: (p) => `${v(p, 'vendorName', 'A vendor')}: ${v(p, 'kindLabel', 'monitoring alert')}`, text: (p) => `${v(p, 'title')} (${v(p, 'severity')}). The vendor is now due for reassessment.`, path: (p) => `/vendors/${v(p, 'vendorId')}` },
   'bcm.target_missed': { urgent: true, subject: (p) => `Exercise ${v(p, 'exerciseNo')} missed a recovery target`, text: (p) => `${v(p, 'processName', 'A process')} recovered in ${v(p, 'achieved')} h against a target of ${v(p, 'target')} h.`, path: (p) => `/bcm/exercises/${v(p, 'exerciseId')}` },
   'security.finding_overdue': { urgent: true, subject: (p) => `${v(p, 'severity')} finding ${v(p, 'findingNo')} is past its fix deadline`, text: (p) => `${v(p, 'title')} on ${v(p, 'assetName', 'an asset')} was due ${v(p, 'dueAt')}.`, path: (p) => `/security-findings/${v(p, 'findingId')}` },
+  'audit.response_requested': { urgent: false, subject: (p) => `Audit finding ${v(p, 'findingNo')} needs your response`, text: (p) => `${v(p, 'title')} (rated ${v(p, 'rating')}). Please respond by ${v(p, 'respondBy')}.`, path: (p) => `/audit/findings/${v(p, 'findingId')}` },
+  'audit.report_issued': { urgent: false, subject: (p) => `Audit report ${v(p, 'engagementNo')} issued`, text: (p) => `${v(p, 'title')}: ${v(p, 'opinion')}.`, path: (p) => `/audit/engagements/${v(p, 'engagementId')}` },
+  'audit.workpaper_ready': { urgent: false, subject: (p) => `Workpaper ${v(p, 'ref')} is ready for review`, text: (p) => `${v(p, 'title')} on ${v(p, 'engagementNo')}.`, path: (p) => `/audit/engagements/${v(p, 'engagementId')}` },
+  'policy.review_due': { urgent: false, subject: (p) => `Policy ${v(p, 'policyNo')} is due for review`, text: (p) => `${v(p, 'title')} was due for review on ${v(p, 'dueOn')}.`, path: (p) => `/policies/${v(p, 'policyId')}` },
+  'policy.attestation_requested': { urgent: false, subject: (p) => `Please read and confirm: ${v(p, 'title')}`, text: (p) => `Confirm you have read and will follow the policies in ${v(p, 'campaignNo')} by ${v(p, 'dueDate')}.`, path: () => '/attestations' },
   'delegation.started': { urgent: true, subject: () => 'You are covering approvals', text: (p) => `You can approve on behalf of ${v(p, 'delegatorName', 'a colleague')} until ${v(p, 'validTo')}.`, path: () => '/inbox' },
 };
 

@@ -186,6 +186,6 @@ export class ControlsController {
   imports: [IamModule, CustomizingModule, NotificationsModule, IssuesModule, RiskModule],
   controllers: [ControlsController],
   providers: [ControlService, ControlTestService, ComplianceService],
-  exports: [ControlService],
+  exports: [ControlService, ComplianceService],
 })
 export class ControlsModule {}
