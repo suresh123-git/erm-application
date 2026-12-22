@@ -22,7 +22,7 @@ jobs:
     # The tests generate their own keys for each run (vitest.config.ts).
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -55,7 +55,7 @@ jobs:
         with:
           fetch-depth: 0
       - name: Secret scan (gitleaks)
-        uses: gitleaks/gitleaks-action@v2
+        uses: gitleaks/gitleaks-action@v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Dependency review (new vulnerable or copyleft dependencies)
@@ -63,7 +63,7 @@ jobs:
         # Needs "Dependency graph" on in the repository's security settings. Until then it reports
         # "not supported" without failing the build; remove continue-on-error once it is on.
         continue-on-error: true
-        uses: actions/dependency-review-action@v4
+        uses: actions/dependency-review-action@v5
         with:
           fail-on-severity: high
           deny-licenses: AGPL-3.0, GPL-3.0
@@ -84,7 +84,7 @@ jobs:
       LIVE_GOTENBERG_URL: http://127.0.0.1:3000
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -141,7 +141,7 @@ jobs:
           echo "APP_DB_PASSWORD=$APP_DB_PASSWORD" >> "$GITHUB_ENV"
           echo "DATABASE_URL=postgres://erm_app:$APP_DB_PASSWORD@localhost:5432/postgres" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -157,7 +157,7 @@ jobs:
           TENANT=$(node -p "require('./sandbox.json').tenantId")
           echo "ZAP_AUTH_HEADER_VALUE=Bearer $(npm run -s token:dev -- $TENANT admin@dast)" >> $GITHUB_ENV
       - name: OWASP ZAP API scan
-        uses: zaproxy/action-api-scan@v0.9.0
+        uses: zaproxy/action-api-scan@v0.10.0
         with:
           target: http://localhost:3000/docs-json
           format: openapi
