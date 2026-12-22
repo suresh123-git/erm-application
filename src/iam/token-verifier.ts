@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { createRemoteJWKSet, jwtVerify, JWTPayload } from 'jose';
+import { createRemoteJWKSet, decodeJwt, jwtVerify, JWTPayload } from 'jose';
 import { APP_CONFIG, AppConfig } from '../common/config.js';
 
 export interface VerifiedToken {
@@ -9,6 +9,7 @@ export interface VerifiedToken {
 }
 
 export const DEV_ISSUER = 'erm-dev';
+export const SESSION_ISSUER = 'erm-session';
 
 /** Verifies bearer tokens: OIDC (JWKS from discovery) in shared environments, HS256 for local development only. */
 @Injectable()
@@ -18,8 +19,22 @@ export class TokenVerifier {
   constructor(@Inject(APP_CONFIG) private readonly cfg: AppConfig) {}
 
   async verify(token: string): Promise<VerifiedToken> {
+    // Sessions the API issued itself after a SAML sign-in (IAM-01).
+    const unverifiedIssuer = (() => {
+      try {
+        return decodeJwt(token).iss;
+      } catch {
+        return undefined;
+      }
+    })();
     const { payload } =
-      this.cfg.AUTH_MODE === 'dev'
+      unverifiedIssuer === SESSION_ISSUER && this.cfg.SESSION_SIGNING_SECRET
+        ? await jwtVerify(token, new TextEncoder().encode(this.cfg.SESSION_SIGNING_SECRET), {
+            issuer: SESSION_ISSUER,
+            audience: this.cfg.OIDC_AUDIENCE,
+            algorithms: ['HS256'],
+          })
+        : this.cfg.AUTH_MODE === 'dev'
         ? await jwtVerify(token, new TextEncoder().encode(this.cfg.AUTH_DEV_SECRET), {
             issuer: DEV_ISSUER,
             audience: this.cfg.OIDC_AUDIENCE,

@@ -110,6 +110,25 @@
         ]
       }
     },
+    "/v1/audit/anchors/verify": {
+      "post": {
+        "operationId": "AuditController_verifyAnchors",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Audit"
+        ]
+      }
+    },
     "/v1/audit/verify": {
       "post": {
         "operationId": "AuditController_verify",
@@ -897,6 +916,213 @@
         ],
         "tags": [
           "Org units"
+        ]
+      }
+    },
+    "/v1/auth/saml/{tenant}/metadata": {
+      "get": {
+        "operationId": "SamlController_metadata",
+        "parameters": [
+          {
+            "name": "tenant",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Sign-in"
+        ]
+      }
+    },
+    "/v1/auth/saml/{tenant}/login": {
+      "get": {
+        "operationId": "SamlController_login",
+        "parameters": [
+          {
+            "name": "tenant",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Sign-in"
+        ]
+      }
+    },
+    "/v1/tenant/saml": {
+      "get": {
+        "operationId": "TenantSecurityController_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Tenant"
+        ]
+      },
+      "put": {
+        "operationId": "TenantSecurityController_put",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "idpEntityId": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 500
+                  },
+                  "ssoUrl": {
+                    "type": "string",
+                    "maxLength": 1000,
+                    "format": "starts_with",
+                    "pattern": "^https:\\/\\/.*"
+                  },
+                  "idpCerts": {
+                    "minItems": 1,
+                    "maxItems": 3,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 10000
+                    }
+                  },
+                  "subjectAttribute": {
+                    "default": null,
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 300
+                  }
+                },
+                "required": [
+                  "idpEntityId",
+                  "ssoUrl",
+                  "idpCerts"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Tenant"
+        ]
+      },
+      "delete": {
+        "operationId": "TenantSecurityController_remove",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Tenant"
+        ]
+      }
+    },
+    "/v1/tenant/security": {
+      "get": {
+        "operationId": "TenantSecurityController_security",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Tenant"
+        ]
+      },
+      "put": {
+        "operationId": "TenantSecurityController_setSecurity",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "requireMfa": {
+                    "type": "boolean"
+                  },
+                  "mfaAcrValues": {
+                    "maxItems": 10,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    }
+                  },
+                  "kmsKeyArn": {
+                    "nullable": true,
+                    "type": "string",
+                    "pattern": "^arn:aws[a-z-]*:kms:[a-z0-9-]+:[0-9]{12}:(key|alias)\\/[A-Za-z0-9/_-]+$"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Tenant"
         ]
       }
     },
@@ -5580,6 +5806,40 @@
             "schema": {
               "type": "number"
             }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Evidence"
+        ]
+      }
+    },
+    "/v1/documents/{id}/preview": {
+      "get": {
+        "operationId": "EvidenceController_preview",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "version",
+            "required": false,
+            "in": "query",
+            "schema": {}
           }
         ],
         "responses": {

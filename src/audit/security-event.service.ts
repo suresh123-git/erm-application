@@ -34,7 +34,10 @@ export type SecurityEventType =
   | 'scim.token_revoked'
   | 'scim.user_provisioned'
   | 'config.exported'
-  | 'config.imported';
+  | 'config.imported'
+  | 'auth.mfa_required'
+  | 'auth.saml_rejected'
+  | 'tenant.security_changed';
 
 @Injectable()
 export class SecurityEventService {

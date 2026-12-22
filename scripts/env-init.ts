@@ -24,6 +24,7 @@ const values: Record<string, string> = {
   INTEGRATION_SECRET_KEY: random(),
   DOWNLOAD_SIGNING_SECRET: random(),
   CONFIG_TRANSPORT_KEY: random(),
+  SESSION_SIGNING_SECRET: random(),
   METRICS_TOKEN: random(24),
 };
 values.DATABASE_URL = `postgres://erm_app:${values.APP_DB_PASSWORD}@localhost:5432/erm`;

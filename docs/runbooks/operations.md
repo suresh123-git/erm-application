@@ -60,6 +60,39 @@ Every key and password reaches the API only as an environment variable. The repo
   2. Close the tenant (`status: closed`).
   3. After 30 days, purge it (`POST /v1/platform/tenants/{id}/purge` with the tenant code). Purge is irreversible; backups age out under their own retention.
 
+## Storage, scanning and previews
+
+| Setting | Development | Production |
+|---|---|---|
+| `STORAGE_DRIVER` | `file` | `s3` (required) |
+| `EVIDENCE_BUCKET` | — | versioned bucket, SSE-KMS, public access blocked |
+| `ANCHOR_BUCKET` | — | bucket created with **Object Lock**; anchors written in compliance mode for `ANCHOR_RETENTION_DAYS` (default 7 years) |
+| `SCANNER` | `eicar` | `clamav` (required), with `CLAMAV_HOST` pointing at a clamd service |
+| `PREVIEW_DRIVER` | `off` or `soffice` | `gotenberg`, with `GOTENBERG_URL`. LibreOffice runs in its own container. |
+
+- **S3 credentials** come from the task's IAM role. No key goes in configuration.
+- **Per-tenant keys:** a tenant can have its own KMS key. Set it with `PUT /v1/tenant/security {"kmsKeyArn": ...}` (TENANT / SECURITY). New files then use that key, and deleting the key makes the tenant's files unreadable.
+- **Scanner down:** uploads fail closed with `503 scanner_unavailable`; nothing is stored unscanned. Alert on a rising rate of 503s on `/v1/documents`.
+- **Anchors:**
+  - The nightly job writes the anchor, then re-checks the last 7 against the write-once copies.
+  - `POST /v1/audit/anchors/verify` runs the check on demand.
+  - A mismatch raises `audit.chain_broken`, with an `AUDIT ANCHOR MISMATCH` log line for alerting. Treat it as a security incident (`breach-response.md`).
+
+## Sign-in: SAML and MFA
+
+- **OIDC** stays the default. For an identity provider that only speaks SAML 2.0:
+  1. `PUT /v1/tenant/saml` with the IdP's entity ID, SSO URL and signing certificate(s). Up to 3 are accepted, for rollover.
+  2. Give the IdP the SP metadata from `GET /v1/auth/saml/<tenant-code>/metadata`.
+  3. The web app sends users to `/v1/auth/saml/<tenant-code>/login?returnTo=<app URL>`.
+  4. After sign-in, the API redirects back to `returnTo` with a session token in the URL fragment. Only `APP_BASE_URL` and `CORS_ORIGINS` origins are accepted.
+- **Checks on every assertion:** it must be signed, answer a request we issued, be for our audience, and be fresh. An assertion is accepted once (replay protection is shared by all servers).
+- **Server settings:** `SESSION_SIGNING_SECRET` must be set, and `PUBLIC_API_URL` when behind a proxy.
+- **Requiring MFA:** `PUT /v1/tenant/security {"requireMfa": true}`.
+  - Every token must then show a second factor: OIDC `amr` (`mfa`, `otp`, `hwk` and others) or an `acr` listed in `mfaAcrValues`; for SAML, a multi-factor authentication context, or Entra's `multipleauthn`.
+  - The administrator turning it on must be signed in with MFA, so nobody is locked out.
+  - Changes apply within a minute on every server.
+- **Microsoft Entra ID with OIDC:** add the `amr` optional claim to the access token, or use an authentication context (for example `c1`) and list it in `mfaAcrValues`.
+
 ## Config transport (sandbox to production)
 
 1. Build and test the configuration in the sandbox tenant: custom fields, number ranges, taxonomy, risk templates, regulator rules and the scoring profile.

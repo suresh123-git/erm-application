@@ -19,6 +19,31 @@ const schema = z
     ANCHOR_DIR: z.string().default('./var/anchors'),
     EVIDENCE_DIR: z.string().default('./var/evidence'),
     MAX_UPLOAD_MB: z.coerce.number().int().min(1).max(500).default(25),
+    // Storage (EVD-01, AUD-02). "file" is for development; production uses S3.
+    STORAGE_DRIVER: z.enum(['file', 's3']).default('file'),
+    S3_REGION: z.string().default('ap-south-1'),
+    // Only for S3-compatible stores such as MinIO; leave unset on AWS.
+    S3_ENDPOINT: z.string().url().optional(),
+    S3_FORCE_PATH_STYLE: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
+    EVIDENCE_BUCKET: z.string().min(3).max(63).optional(),
+    // Must be created with Object Lock enabled.
+    ANCHOR_BUCKET: z.string().min(3).max(63).optional(),
+    ANCHOR_RETENTION_DAYS: z.coerce.number().int().min(1).max(36_500).default(2_557),
+    // Malware scanning. "eicar" only blocks the test signature (development); production uses ClamAV.
+    SCANNER: z.enum(['eicar', 'clamav']).default('eicar'),
+    CLAMAV_HOST: z.string().optional(),
+    CLAMAV_PORT: z.coerce.number().int().min(1).max(65535).default(3310),
+    CLAMAV_TIMEOUT_MS: z.coerce.number().int().min(1_000).max(300_000).default(30_000),
+    // Document previews (EVD-04): Office files converted to PDF. Gotenberg isolates the conversion in its own container.
+    PREVIEW_DRIVER: z.enum(['off', 'soffice', 'gotenberg']).default('off'),
+    GOTENBERG_URL: z.string().url().optional(),
+    SOFFICE_BIN: z.string().default('soffice'),
+    PREVIEW_TIMEOUT_MS: z.coerce.number().int().min(1_000).max(300_000).default(60_000),
+    // Sessions the API issues after a SAML sign-in (IAM-01).
+    SESSION_SIGNING_SECRET: z.string().min(32).optional(),
+    // The API's public address, used in SAML metadata (behind a proxy the request host may differ).
+    PUBLIC_API_URL: z.string().url().optional(),
+    SESSION_TTL_MINUTES: z.coerce.number().int().min(5).max(1_440).default(480),
     DOWNLOAD_SIGNING_SECRET: z.string().min(32).optional(),
     CORS_ORIGINS: z.string().default(''),
     SLA_SWEEP_CRON: z.string().default('*/5 * * * *'),
@@ -67,6 +92,14 @@ const schema = z
     if (c.MAIL_TRANSPORT === 'smtp' && !c.SMTP_URL) ctx.addIssue({ code: 'custom', message: 'SMTP_URL is required when MAIL_TRANSPORT=smtp' });
     if (c.NODE_ENV === 'production' && c.MAIL_TRANSPORT === 'memory') ctx.addIssue({ code: 'custom', message: 'MAIL_TRANSPORT=memory is for tests only' });
     if (c.NODE_ENV === 'production' && !c.METRICS_TOKEN) ctx.addIssue({ code: 'custom', message: 'METRICS_TOKEN is required in production' });
+    if (c.STORAGE_DRIVER === 's3' && (!c.EVIDENCE_BUCKET || !c.ANCHOR_BUCKET)) ctx.addIssue({ code: 'custom', message: 'EVIDENCE_BUCKET and ANCHOR_BUCKET are required when STORAGE_DRIVER=s3' });
+    if (c.SCANNER === 'clamav' && !c.CLAMAV_HOST) ctx.addIssue({ code: 'custom', message: 'CLAMAV_HOST is required when SCANNER=clamav' });
+    if (c.PREVIEW_DRIVER === 'gotenberg' && !c.GOTENBERG_URL) ctx.addIssue({ code: 'custom', message: 'GOTENBERG_URL is required when PREVIEW_DRIVER=gotenberg' });
+    if (c.NODE_ENV === 'production') {
+      if (c.STORAGE_DRIVER !== 's3') ctx.addIssue({ code: 'custom', message: 'STORAGE_DRIVER=s3 is required in production (write-once anchors and encrypted evidence)' });
+      if (c.SCANNER !== 'clamav') ctx.addIssue({ code: 'custom', message: 'SCANNER=clamav is required in production' });
+      if (c.PREVIEW_DRIVER === 'soffice') ctx.addIssue({ code: 'custom', message: 'PREVIEW_DRIVER=soffice is for development; use gotenberg in production' });
+    }
     if (c.AUTH_MODE === 'oidc' && !c.OIDC_ISSUER) ctx.addIssue({ code: 'custom', message: 'OIDC_ISSUER is required when AUTH_MODE=oidc' });
   });
 
@@ -82,6 +115,7 @@ export const SECRET_SETTINGS = [
   'DOWNLOAD_SIGNING_SECRET',
   'INTEGRATION_SECRET_KEY',
   'CONFIG_TRANSPORT_KEY',
+  'SESSION_SIGNING_SECRET',
   'METRICS_TOKEN',
   'SMTP_URL',
 ] as const;

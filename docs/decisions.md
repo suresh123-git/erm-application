@@ -374,3 +374,37 @@ Short architecture decision records. Newest last.
 **Decision:** keep the database state-machine workflow. Temporal or Camunda are not added.
 
 **Why:** every Phase 1 flow is a short approval chain inside the ERM. The engine already has timers (SLA escalation), delegation, segregation-of-duties checks, crash-safe jobs and audit. A durable engine pays off only for long flows that span several systems. If one appears (Phase 2 TPRM onboarding, for example), it can be added behind the existing `WorkflowRegistry` interface without changing callers.
+
+## ADR-046 S3 adapters: versioned evidence with per-tenant KMS keys, anchors under Object Lock
+**Decision:** evidence goes to a versioned S3 bucket with SHA-256 checksums.
+- Writes are conditional (`If-None-Match: *`), so nothing is overwritten.
+- Each file uses the tenant's KMS key when one is set, with the tenant in the encryption context.
+- Anchors go to a separate Object Lock bucket in compliance mode.
+- A nightly re-check compares database anchors and the chain against the locked copies.
+- Production refuses `STORAGE_DRIVER=file`.
+
+**Why:** compliance-mode Object Lock is the one place an insider with full database and cloud rights still cannot rewrite, so the audit chain is provable to a regulator. Per-tenant keys allow crypto-shredding at off-boarding.
+
+## ADR-047 ClamAV over clamd INSTREAM, failing closed
+**Decision:** the scanner streams each upload to clamd.
+- If clamd is down, slow or errors, the upload is refused with 503 rather than stored as unscanned.
+- Production requires `SCANNER=clamav`.
+- CI tests against a real ClamAV container and the EICAR signature.
+
+## ADR-048 Previews through Gotenberg, cached next to the original
+**Decision:** Office files are converted to PDF by Gotenberg, a LibreOffice service in its own container.
+- Each version is converted once, and the PDF is kept next to the original and purged with it.
+- PDFs, images and text are shown as stored.
+- Every preview is served inline with a sandbox CSP, `nosniff` and `no-store`.
+- Local LibreOffice is allowed in development only.
+
+**Why:** parsing untrusted Office files is a classic exploit path, so it stays out of the API process.
+
+## ADR-049 SAML through node-saml, exchanged for the API's own session; MFA as a tenant policy
+**Decision:** SAML 2.0 for identity providers without OIDC.
+- Assertions must be signed and answer a request we issued (IDs in the database). Each is accepted once, and audience and time are checked.
+- A valid assertion is exchanged for a short HS256 session token from issuer `erm-session`, which the API accepts like an OIDC token.
+- A tenant can require MFA for every token, judged from `amr` or `acr` claims or the SAML authentication context.
+- Turning MFA on requires proving MFA first.
+
+**Why:** the rest of the API keeps one bearer-token model. A well-maintained library handles XML signature checks, and tests cover forged signatures, replays, unknown requests, wrong audiences and open redirects.
