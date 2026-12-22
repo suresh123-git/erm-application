@@ -352,7 +352,7 @@ export class VendorReminders {
   }
 
   async runAll() {
-    const tenants = await this.db.global((q) => q.query<{ id: string }>("SELECT id FROM tenant WHERE status = 'active'"));
+    const tenants = await this.db.global((q) => q.query<{ id: string }>("SELECT id FROM tenant WHERE status = 'active' AND move_state IS NULL"));
     let total = 0;
     for (const t of tenants) total += await this.runTenant(t.id).then((r) => r.renewals + r.reviews);
     return total;

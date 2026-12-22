@@ -90,6 +90,32 @@ const schema = z
     AI_MODEL_FAST: z.string().max(200).optional(),
     AI_TIMEOUT_MS: z.coerce.number().int().min(1_000).max(300_000).default(60_000),
     AI_LOG_RETENTION_DAYS: z.coerce.number().int().min(30).max(3_650).default(365),
+    // Enterprise tier (B10). Dedicated databases: DB_CLUSTERS lists their names, and each name's
+    // address comes from DATABASE_URL__<NAME> (upper case, hyphens as underscores).
+    DB_CLUSTERS: z.string().default(''),
+    DB_CLUSTER_URLS: z.record(z.string(), z.string().url()).default({}),
+    // Read-only address of the cross-region replica (ENT-03), for the DR status check.
+    DATABASE_DR_URL: z.string().url().optional(),
+    DR_RPO_TARGET_SECONDS: z.coerce.number().int().min(1).default(900),
+    DR_RTO_TARGET_SECONDS: z.coerce.number().int().min(60).default(14_400),
+    // Customer-managed keys (ENT-02): "stub" checks keys locally (tests); "aws" calls AWS KMS.
+    KMS_DRIVER: z.enum(['off', 'stub', 'aws']).default('off'),
+    KMS_ALLOWED_REGIONS: z.string().default('ap-south-1,ap-south-2'),
+    // The API's IAM role, shown in the key policy a customer adds to their key.
+    API_ROLE_ARN: z.string().regex(/^arn:aws:iam::\d{12}:role\/.+$/).optional(),
+    // Push (MOB-01): "stub" records messages (tests); "live" sends through FCM and APNs.
+    PUSH_PROVIDER: z.enum(['off', 'stub', 'live']).default('off'),
+    FCM_SERVICE_ACCOUNT_JSON: z.string().optional(),
+    FCM_API_BASE: z.string().url().default('https://fcm.googleapis.com'),
+    FCM_TOKEN_URL: z.string().url().default('https://oauth2.googleapis.com/token'),
+    APNS_KEY_P8: z.string().optional(),
+    APNS_KEY_ID: z.string().regex(/^[A-Z0-9]{10}$/).optional(),
+    APNS_TEAM_ID: z.string().regex(/^[A-Z0-9]{10}$/).optional(),
+    APNS_BUNDLE_ID: z.string().optional(),
+    APNS_HOST: z.string().url().default('https://api.push.apple.com'),
+    // Signs the offline answer tokens a device receives with its attestations (MOB-02).
+    MOBILE_SIGNING_SECRET: z.string().min(32).optional(),
+    MOBILE_OFFLINE_GRACE_DAYS: z.coerce.number().int().min(0).max(30).default(7),
   })
   .superRefine((c, ctx) => {
     if (c.AUTH_MODE === 'dev') {
@@ -118,7 +144,36 @@ const schema = z
       if (c.PREVIEW_DRIVER === 'soffice') ctx.addIssue({ code: 'custom', message: 'PREVIEW_DRIVER=soffice is for development; use gotenberg in production' });
     }
     if (c.AUTH_MODE === 'oidc' && !c.OIDC_ISSUER) ctx.addIssue({ code: 'custom', message: 'OIDC_ISSUER is required when AUTH_MODE=oidc' });
+    for (const n of clusterNames(c.DB_CLUSTERS)) {
+      if (!/^[a-z][a-z0-9-]{1,30}$/.test(n) || n === 'shared') ctx.addIssue({ code: 'custom', message: `DB_CLUSTERS: "${n}" is not a valid database name (lower case, digits, hyphens; not "shared")` });
+      else if (!c.DB_CLUSTER_URLS[n]) ctx.addIssue({ code: 'custom', message: `DATABASE_URL__${envName(n)} is required for database "${n}" in DB_CLUSTERS` });
+    }
+    if (c.FCM_SERVICE_ACCOUNT_JSON) {
+      try {
+        const sa = JSON.parse(c.FCM_SERVICE_ACCOUNT_JSON) as Record<string, unknown>;
+        if (!sa.project_id || !sa.client_email || !sa.private_key) throw new Error('missing fields');
+      } catch {
+        ctx.addIssue({ code: 'custom', message: 'FCM_SERVICE_ACCOUNT_JSON must be a Firebase service account key (JSON with project_id, client_email and private_key)' });
+      }
+    }
+    if (c.APNS_KEY_P8 && !/BEGIN PRIVATE KEY/.test(c.APNS_KEY_P8)) ctx.addIssue({ code: 'custom', message: 'APNS_KEY_P8 must be the .p8 key file from Apple (PEM, BEGIN PRIVATE KEY)' });
+    if (c.PUSH_PROVIDER === 'live') {
+      if (!c.FCM_SERVICE_ACCOUNT_JSON && !c.APNS_KEY_P8) ctx.addIssue({ code: 'custom', message: 'PUSH_PROVIDER=live needs FCM_SERVICE_ACCOUNT_JSON, APNS_KEY_P8 or both' });
+      if (c.APNS_KEY_P8 && (!c.APNS_KEY_ID || !c.APNS_TEAM_ID || !c.APNS_BUNDLE_ID)) ctx.addIssue({ code: 'custom', message: 'APNS_KEY_ID, APNS_TEAM_ID and APNS_BUNDLE_ID are required with APNS_KEY_P8' });
+    }
+    if (c.NODE_ENV === 'production') {
+      if (c.PUSH_PROVIDER === 'stub') ctx.addIssue({ code: 'custom', message: 'PUSH_PROVIDER=stub is for tests only' });
+      if (c.KMS_DRIVER === 'stub') ctx.addIssue({ code: 'custom', message: 'KMS_DRIVER=stub is for tests only' });
+    }
   });
+
+const clusterNames = (csv: string) => csv.split(',').map((s) => s.trim()).filter(Boolean);
+const envName = (cluster: string) => cluster.toUpperCase().replace(/-/g, '_');
+
+/** The dedicated databases this server can reach, by name (ENT-01). */
+export function clusterUrls(c: AppConfig): Record<string, string> {
+  return Object.fromEntries(clusterNames(c.DB_CLUSTERS).map((n) => [n, c.DB_CLUSTER_URLS[n]!]));
+}
 
 export type AppConfig = z.infer<typeof schema>;
 export const APP_CONFIG = Symbol('APP_CONFIG');
@@ -135,7 +190,13 @@ export const SECRET_SETTINGS = [
   'SESSION_SIGNING_SECRET',
   'METRICS_TOKEN',
   'SMTP_URL',
+  'DATABASE_DR_URL',
+  'FCM_SERVICE_ACCOUNT_JSON',
+  'APNS_KEY_P8',
+  'MOBILE_SIGNING_SECRET',
 ] as const;
+
+const OPERATOR_SET = new Set(['FCM_SERVICE_ACCOUNT_JSON', 'APNS_KEY_P8']);
 
 // Values copied from old templates or docs. A real deployment never carries one of these.
 const PLACEHOLDER = /change-?me|changeme|^(password|secret|postgres)$/i;
@@ -164,11 +225,12 @@ export function residencyProblem(region: string, models: (string | undefined)[],
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   // A line such as `METRICS_TOKEN=` in .env means "not set", not "set to an empty string".
-  const cleaned = Object.fromEntries(Object.entries(env).filter(([, v]) => v !== undefined && v !== ''));
+  // So is "set-me", the placeholder Terraform writes for credentials an operator enters (push keys).
+  const cleaned = Object.fromEntries(Object.entries(env).filter(([k, v]) => v !== undefined && v !== '' && !(OPERATOR_SET.has(k) && v === 'set-me')));
   const placeholders = SECRET_SETTINGS.filter((k) => {
     const v = cleaned[k];
     if (!v) return false;
-    if (k === 'DATABASE_URL' || k === 'SMTP_URL') {
+    if (k === 'DATABASE_URL' || k === 'SMTP_URL' || k === 'DATABASE_DR_URL') {
       try {
         return PLACEHOLDER.test(decodeURIComponent(new URL(v).password));
       } catch {
@@ -180,7 +242,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   if (placeholders.length && cleaned.NODE_ENV !== 'test') {
     throw new Error(`Invalid configuration: ${placeholders.join(', ')}: placeholder value, not a real secret. Run \`npm run env:init\` or set real secrets.`);
   }
-  const parsed = schema.safeParse(cleaned);
+  // DATABASE_URL__<NAME> settings become DB_CLUSTER_URLS, keyed by the database name.
+  const clusters: Record<string, string> = {};
+  for (const n of clusterNames(String(cleaned.DB_CLUSTERS ?? ''))) {
+    const url = cleaned[`DATABASE_URL__${envName(n)}`];
+    if (url) clusters[n] = url;
+  }
+  const parsed = schema.safeParse({ ...cleaned, DB_CLUSTER_URLS: clusters });
   if (!parsed.success) {
     const issues = parsed.error.issues.map((i) => `${i.path.join('.') || 'config'}: ${i.message}`).join('; ');
     throw new Error(`Invalid configuration: ${issues}`);

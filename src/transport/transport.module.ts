@@ -47,5 +47,6 @@ export class TransportController {
   imports: [RiskModule],
   controllers: [TransportController],
   providers: [TransportService],
+  exports: [TransportService],
 })
 export class TransportModule {}

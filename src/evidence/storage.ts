@@ -7,6 +7,10 @@ export interface BlobStore {
   put(key: string, data: Buffer): Promise<void>;
   get(key: string): Promise<Buffer>;
   remove(key: string): Promise<void>;
+  /** Re-encrypts a stored object under a tenant's new key (ENT-02). Stores without keys omit it. */
+  rekey?(key: string, kmsKeyArn: string): Promise<void>;
+  /** Cross-region replication state of an object (ENT-03), where the store replicates. */
+  replicationStatus?(key: string): Promise<string | null>;
 }
 export const BLOB_STORE = Symbol('BLOB_STORE');
 

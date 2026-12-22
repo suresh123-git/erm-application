@@ -200,7 +200,7 @@ export class PolicyJobs {
   }
 
   async runAll() {
-    const tenants = await this.db.global((q) => q.query<{ id: string }>("SELECT id FROM tenant WHERE status = 'active'"));
+    const tenants = await this.db.global((q) => q.query<{ id: string }>("SELECT id FROM tenant WHERE status = 'active' AND move_state IS NULL"));
     let n = 0;
     for (const t of tenants) n += (await this.runTenant(t.id)).published;
     return n;

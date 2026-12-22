@@ -4,6 +4,7 @@ import { newId } from '../common/ids.js';
 import type { Tx } from '../database/db.service.js';
 import { SYSTEM_ROLES } from '../iam/permissions.js';
 import { DEFAULT_PROFILE } from '../risk/scoring.js';
+import { ESG_CATEGORIES, ESG_METRICS } from '../esg/catalog.js';
 
 /** Level 1 enterprise categories; operational risk uses the seven public Basel II event types. */
 const TAXONOMY: { code: string; name: string; parent?: string }[] = [
@@ -21,6 +22,7 @@ const TAXONOMY: { code: string; name: string; parent?: string }[] = [
   { code: 'OP_PHYSICAL_ASSETS', name: 'Damage to physical assets', parent: 'OPERATIONAL' },
   { code: 'OP_DISRUPTION', name: 'Business disruption and system failures', parent: 'OPERATIONAL' },
   { code: 'OP_EXECUTION', name: 'Execution, delivery and process management', parent: 'OPERATIONAL' },
+  ...ESG_CATEGORIES.map((c) => ({ ...c, parent: 'ESG' })),
 ];
 const DRIVERS = [
   ['PEOPLE', 'People'], ['PROCESS', 'Process'], ['SYSTEMS', 'Systems'], ['EXTERNAL', 'External events'], ['THIRD_PARTY', 'Third parties'],
@@ -43,7 +45,7 @@ export const REG_FEEDS: { regulator: string; name: string; kind: 'rss' | 'html_l
   { regulator: 'MeitY', name: 'Notifications', kind: 'manual', enabled: true, note: 'No RSS found. Post notifications through the intake API.' },
 ];
 
-const RANGES: [string, string][] = [['RISK', 'R-'], ['ACTION', 'A-'], ['CONTROL', 'C-'], ['CONTROL_TEST', 'CT-'], ['ISSUE', 'I-'], ['INCIDENT', 'INC-'],
+const RANGES: [string, string][] = [['PROGRAM', 'PGM-'], ['PROJECT', 'PRJ-'], ['PROJECT_RISK', 'PR-'], ['PROJECT_ESCALATION', 'ESC-'], ['CONFIG_PROMOTION', 'CP-'],['RISK', 'R-'], ['ACTION', 'A-'], ['CONTROL', 'C-'], ['CONTROL_TEST', 'CT-'], ['ISSUE', 'I-'], ['INCIDENT', 'INC-'],
   ['VENDOR', 'V-'], ['VENDOR_ASSESSMENT', 'VA-'], ['CONTRACT', 'CTR-'], ['PROCESS', 'BP-'], ['CONTINUITY_PLAN', 'PLN-'], ['EXERCISE', 'EX-'], ['ASSET', 'AS-'], ['SECURITY_FINDING', 'SF-'],
   ['AUDIT_ENTITY', 'AU-'], ['ENGAGEMENT', 'AE-'], ['AUDIT_FINDING', 'AF-'], ['POLICY', 'POL-'], ['ATTESTATION_CAMPAIGN', 'AC-'], ['QUANT_SCENARIO', 'QS-'],
   ['REG_CHANGE', 'RC-'], ['EMERGING_RISK', 'ER-'], ['AI_SYSTEM', 'AIS-']];
@@ -129,6 +131,14 @@ export class TenantSeedService {
         `INSERT INTO regulator_rule (tenant_id, id, code, regulator, description, hours, when_cyber, when_personal, entity_types, requirement_ref)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT DO NOTHING`,
         [q.tenantId, newId(), r.code, r.regulator, r.description, r.hours, !!r.cyber, !!r.personal, r.entityTypes, r.ref],
+      );
+    }
+    for (const m of ESG_METRICS) {
+      await q.query(
+        `INSERT INTO esg_metric (tenant_id, id, code, name, pillar, topic, unit, kind, aggregation, formula, decimals, higher_is_better, brsr_attribute, brsr_ref, ghg_scope, source)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, 'seed') ON CONFLICT (tenant_id, code) DO NOTHING`,
+        [q.tenantId, newId(), m.code, m.name, m.pillar, m.topic, m.unit, m.formula ? 'derived' : 'input', m.aggregation ?? null, m.formula ? JSON.stringify(m.formula) : null, m.decimals ?? 2,
+          m.higherIsBetter ?? null, m.brsrAttribute ?? null, m.brsrRef ?? null, m.ghgScope ?? null],
       );
     }
     for (const [type, years, basis] of RETENTION) {

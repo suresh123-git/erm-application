@@ -10,3 +10,13 @@ mail_enabled    = true
 tenant_keys = {
   # acme = "0190aaaa-bbbb-7ccc-8ddd-eeeeeeeeeeee"
 }
+
+# Enterprise tier (B10)
+dedicated_databases = {
+  # acme = { instance_class = "db.r7g.large", allocated_storage_gb = 200, customer_kms_key_arn = "arn:aws:kms:ap-south-1:444455556666:key/..." }
+}
+dr_database_replica = true
+push_enabled        = false
+# apns_key_id    = "ABC123DEFG"
+# apns_team_id   = "TEAM123456"
+# apns_bundle_id = "com.example.erm"
