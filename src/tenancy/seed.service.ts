@@ -31,7 +31,7 @@ const IMPACTS: [string, string, string][] = [
 ];
 const RANGES: [string, string][] = [['RISK', 'R-'], ['ACTION', 'A-'], ['CONTROL', 'C-'], ['CONTROL_TEST', 'CT-'], ['ISSUE', 'I-'], ['INCIDENT', 'INC-'],
   ['VENDOR', 'V-'], ['VENDOR_ASSESSMENT', 'VA-'], ['CONTRACT', 'CTR-'], ['PROCESS', 'BP-'], ['CONTINUITY_PLAN', 'PLN-'], ['EXERCISE', 'EX-'], ['ASSET', 'AS-'], ['SECURITY_FINDING', 'SF-'],
-  ['AUDIT_ENTITY', 'AU-'], ['ENGAGEMENT', 'AE-'], ['AUDIT_FINDING', 'AF-'], ['POLICY', 'POL-'], ['ATTESTATION_CAMPAIGN', 'AC-']];
+  ['AUDIT_ENTITY', 'AU-'], ['ENGAGEMENT', 'AE-'], ['AUDIT_FINDING', 'AF-'], ['POLICY', 'POL-'], ['ATTESTATION_CAMPAIGN', 'AC-'], ['QUANT_SCENARIO', 'QS-']];
 /**
  * Starting regulator clocks. Hours and triggers come from the compliance research and are pending
  * legal review; tenants adjust them. A rule fires when the incident matches its flags and the
@@ -102,6 +102,7 @@ export class TenantSeedService {
     for (const [type, prefix] of RANGES) {
       await q.query('INSERT INTO number_range (tenant_id, object_type, prefix) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [q.tenantId, type, prefix]);
     }
+    await q.query('INSERT INTO an_cursor (tenant_id) VALUES ($1) ON CONFLICT DO NOTHING', [q.tenantId]);
     for (const r of REGULATOR_RULES) {
       await q.query(
         `INSERT INTO regulator_rule (tenant_id, id, code, regulator, description, hours, when_cyber, when_personal, entity_types, requirement_ref)

@@ -530,3 +530,40 @@ Short architecture decision records. Newest last.
 - **gap:** neither
 
 **Why:** regulators ask both "where is this in your policies" and "how is it controlled". One view answers both without a second applicability model.
+
+## ADR-062 A small, seeded Monte Carlo engine of our own
+**Decision:** quantification runs in-process, using a seeded engine written in TypeScript (`src/quant/engine.ts`).
+- **Frequency:** a PERT over a min, most likely and max events per year, then a Poisson count.
+- **Magnitude:** a lognormal fitted to a 90% interval, or a PERT, with an optional cap.
+- **Results:** percentiles, the mean of the worst 1% of years, and a loss exceedance curve.
+- **Reproducible runs:** every run stores its inputs, their SHA-256, the seed and the engine version, and `reproduce` replays a run exactly.
+- **Bounded work:** iterations × scenarios is capped at 2 million per request.
+- **Approval:** a scenario is approved by someone other than its author, and only after it has been run. Changing its numbers sends it back to draft.
+
+**Why:** the maths is small and well understood. Owning it keeps runs reproducible and auditable, with no extra service. The unit tests check it against analytic results.
+
+## ADR-063 Portfolios use a Gaussian copula with stated correlations
+**Decision:**
+- **How scenarios combine:** each scenario is simulated on its own, and the results are joined through a Gaussian copula on the ranks of annual losses.
+- **Correlations:** stated per pair, each with a reason. Unlisted pairs are independent, and a set of correlations that can't all hold at once is refused.
+- **Output:** the aggregate, each scenario's standalone figures, and the diversification benefit at the 99th and 99.5th percentiles. The assumptions are returned with every result.
+- **Back-testing:** each year's net loss on incidents linked to the risk (in the scenario's currency) is placed in the simulated distribution. Exceedances are tested with Kupiec's proportion-of-failures test, and the observed event rate is compared with the frequency range. A run with fewer than ten years carries a warning that the test has little power.
+- **Model card:** `GET /v1/quant/model` serves the methodology, assumptions and limitations from the code itself.
+
+## ADR-064 The risk graph has typed edges and no causal loops
+**Decision:**
+- **Edge types:** relations are causes, amplifies or correlates, each weak, moderate or strong.
+- **Rules:** "causes" may not form a loop. "Amplifies" may be mutual. "Correlates" has no direction and is stored once.
+- **Graph views:** a risk's neighbourhood within a chosen number of steps, the whole visible graph, and the correlated pairs for use as quantification assumptions. Risks the caller can't see are left out with their edges, and only counted.
+- **Bow-tie:** causes and consequences with barriers, where a barrier must be a control already linked to the risk. Each barrier shows its last signed-off test and its design rating. Upstream and downstream risks come from the graph, alongside the risk's indicators. Gaps are flagged: no barrier, or every barrier failing.
+- **Concentration:** controls, vendors and assets ranked by their share of dependency links, with an HHI score for each kind. A control behind three or more risks that has failed its last test, or protects two or more high-scoring risks, is flagged as a single point of failure.
+
+## ADR-065 The analytics store reads the change log; the report engine compiles only whitelisted fields
+**Decision:**
+- **Change data capture:** the audit change log is written in the same transaction as every change, so it serves as the domain's change data capture stream. A five-minute job reads it past a cursor and refreshes only the affected rows of six flattened datasets (risks, issues, controls, incidents, security findings, vendors) in `an_object`. A nightly full refresh catches values that change without a write.
+- **Snapshots:** taken at each month end, and on demand, into `an_snapshot`. Trends compare snapshot periods; periods without a snapshot are left out rather than guessed.
+- **Query engine:** a report definition is compiled to SQL in which only whitelisted field expressions appear. Values are always bound parameters.
+- **Visibility:** rows are limited to the org units where the viewer holds the dataset's permission. A shared report therefore shows each viewer only their own slice.
+- **Saved reports:** a definition is run once when saved, so a broken report is refused at save time. Output keys come back in camelCase like the rest of the API.
+
+**Why:** a separate warehouse would add infrastructure and a second security model. At this scale, Postgres with a GIN index on the flattened rows is enough. Moving to a columnar store later only means replacing `an_object`, not the API.
