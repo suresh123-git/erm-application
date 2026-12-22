@@ -43,7 +43,7 @@
     "@opentelemetry/semantic-conventions": "1.45.0",
     "helmet": "^9.0.0",
     "jose": "^6.3.1",
-    "nodemailer": "10.6.4",
+    "nodemailer": "10.6.8",
     "pdfkit": "^0.21.0",
     "pg": "^8.23.1",
     "prom-client": "15.1.3",
