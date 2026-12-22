@@ -154,3 +154,16 @@ describe('plans and exercises (BCM-03, BCM-04)', () => {
     expect(issue.rows[0].severity).toBe('high');
   });
 });
+
+describe('resilience metrics (BCM-05)', () => {
+  it('reports plan, exercise and recovery-target coverage for key processes', async () => {
+    const m = (await t.http.get('/v1/bcm/metrics').set(as(mgr)).expect(200)).body;
+    expect(m.keyProcesses).toBeGreaterThanOrEqual(5);
+    expect(m.keyWithPlan).toBe(1); // Treasury dealing
+    expect(m.keyExercised12m).toBe(1);
+    expect(m.keyMissedRtoLastExercise).toBe(1); // its last exercise missed the 4 h target
+    expect(m.pctKeyWithPlan).toBeCloseTo((100 * 1) / m.keyProcesses, 1);
+    expect(m.openExerciseIssues).toBe(2);
+  });
+});
+

@@ -145,6 +145,30 @@ CREATE TABLE vendor_assessment_finding (
 );
 SELECT app_enable_tenant_rls('vendor_assessment_finding');
 
+-- Continuous monitoring (TPR-07): signals from rating services, breach feeds, adverse media and
+-- sanctions screening, matched to a vendor by vendor number or web domain.
+CREATE TABLE vendor_signal (
+  tenant_id    uuid NOT NULL REFERENCES tenant (id),
+  id           uuid NOT NULL,
+  vendor_id    uuid NOT NULL,
+  source       text NOT NULL CHECK (source ~ '^[a-z][a-z0-9_]{1,30}$'),
+  external_id  text NOT NULL,
+  kind         text NOT NULL CHECK (kind IN ('security_rating', 'breach', 'adverse_media', 'sanctions', 'financial')),
+  severity     text NOT NULL CHECK (severity IN ('critical', 'high', 'medium', 'low', 'info')),
+  score        numeric(6, 2),
+  title        text NOT NULL,
+  url          text,
+  observed_at  timestamptz NOT NULL,
+  acknowledged_by uuid,
+  acknowledged_at timestamptz,
+  created_at   timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (tenant_id, id),
+  UNIQUE (tenant_id, source, external_id),
+  FOREIGN KEY (tenant_id, vendor_id) REFERENCES vendor (tenant_id, id)
+);
+CREATE INDEX vendor_signal_vendor ON vendor_signal (tenant_id, vendor_id, observed_at DESC);
+SELECT app_enable_tenant_rls('vendor_signal');
+
 CREATE TABLE vendor_contract (
   tenant_id          uuid NOT NULL REFERENCES tenant (id),
   id                 uuid NOT NULL,
@@ -385,6 +409,9 @@ CREATE TABLE security_finding (
   closed_at    timestamptz,
   decision_note text,
   decided_by   uuid,
+  -- A risk acceptance lapses; a critical or high one is recorded against a risk in the register.
+  accepted_until date,
+  accepted_risk_id uuid,
   issue_id     uuid,
   version      int NOT NULL DEFAULT 1,
   PRIMARY KEY (tenant_id, id),

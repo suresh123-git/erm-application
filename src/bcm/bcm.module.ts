@@ -36,6 +36,12 @@ export class BcmController {
     return this.db.tx((q) => this.bcm.resilienceSummary(q, u));
   }
 
+  @Get('bcm/metrics')
+  @RequirePermission('BCM', 'DISPLAY', 'any')
+  metrics(@CurrentUser() u: string) {
+    return this.db.tx((q) => this.bcm.metrics(q, u));
+  }
+
   @Post('processes')
   @ApiZodBody(processCreate)
   @RequirePermission('BCM', 'CHANGE', 'any')

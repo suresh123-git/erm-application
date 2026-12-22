@@ -16,6 +16,7 @@ import { ScimModule } from './scim/scim.module.js';
 import { TransportModule } from './transport/transport.module.js';
 import { TprmModule } from './tprm/tprm.module.js';
 import { BcmModule } from './bcm/bcm.module.js';
+import { CyberModule } from './cyber/cyber.module.js';
 import { RateLimitInterceptor } from './ops/rate-limit.interceptor.js';
 import { IamModule } from './iam/iam.module.js';
 import { NotificationsModule } from './notifications/notifications.js';
@@ -50,7 +51,7 @@ export class AppModule implements NestModule {
         RiskModule,
         IssuesModule,
         EvidenceModule,
-        ControlsModule, IncidentsModule, ReportingModule, IntegrationModule, ImportsModule, WorkModule, ScimModule, TransportModule, TprmModule, BcmModule,
+        ControlsModule, IncidentsModule, ReportingModule, IntegrationModule, ImportsModule, WorkModule, ScimModule, TransportModule, TprmModule, BcmModule, CyberModule,
       ],
       providers: [
         { provide: APP_CONFIG, useValue: config },

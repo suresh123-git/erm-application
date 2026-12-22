@@ -218,3 +218,29 @@ describe('questionnaires, the vendor portal and assessments (TPR-02..04)', () =>
     expect(mail.sent.length).toBe(before + 1);
   });
 });
+
+describe('continuous monitoring (TPR-07)', () => {
+  it('matches signals by vendor number or domain, ignores repeats and escalates serious ones', async () => {
+    const v = (await t.http.post('/v1/vendors').set(as(owner)).send({ name: 'Adventure Works Payroll', website: 'https://www.adventure-works.test/about', orgUnitId: ten.rootOrgUnitId, ownerId: owner.id }).expect(201)).body;
+    await t.http.patch(`/v1/vendors/${v.id}`).set(as(owner)).set('if-match', `"${v.version}"`).send({ status: 'active' }).expect(200);
+    const batch = {
+      source: 'security_scorecard', ratingThreshold: 60,
+      signals: [
+        { externalId: 's1', domain: 'adventure-works.test', kind: 'security_rating', score: 55, title: 'Rating fell from 82 to 55', observedAt: '2026-12-20T00:00:00Z' },
+        { externalId: 's2', vendorNo: v.vendorNo, kind: 'adverse_media', severity: 'low', title: 'Office relocation reported', observedAt: '2026-12-21T00:00:00Z' },
+        { externalId: 's3', domain: 'unknown.test', kind: 'breach', title: 'Breach at unknown company', observedAt: '2026-12-21T00:00:00Z' },
+      ],
+    };
+    const r = await t.http.post('/v1/vendors/monitoring-signals').set(as(owner)).send(batch).expect(200);
+    expect(r.body).toMatchObject({ recorded: 2, escalated: 1, unmatched: ['unknown.test'] });
+    const again = await t.http.post('/v1/vendors/monitoring-signals').set(as(owner)).send(batch).expect(200);
+    expect(again.body).toMatchObject({ recorded: 0, duplicates: 2 });
+    const list = (await t.http.get(`/v1/vendors/${v.id}/signals`).set(as(owner)).expect(200)).body;
+    expect(list.find((x: { title: string }) => x.title.startsWith('Rating fell')).severity).toBe('high');
+    const after = (await t.http.get(`/v1/vendors/${v.id}`).set(as(owner)).expect(200)).body;
+    expect(after.nextReviewOn).toBe(new Date().toISOString().slice(0, 10));
+    await t.http.post(`/v1/vendors/${v.id}/signals/${list[0].id}/acknowledge`).set(as(owner)).expect(200);
+    await t.http.post(`/v1/vendors/${v.id}/signals/${list[0].id}/acknowledge`).set(as(owner)).expect(409);
+  });
+});
+

@@ -492,6 +492,47 @@ export class BcmService {
     return this.exercise(q, actor, id);
   }
 
+  /**
+   * BCM-05: resilience metrics for dashboards and board packs. Percentages are over active
+   * processes rated critical or high (the ones a regulator asks about), with counts beside them.
+   */
+  async metrics(q: Tx, user: string) {
+    const r = await q.one<Record<string, number>>(
+      `WITH p AS (
+         SELECT p.* FROM business_process p WHERE p.status = 'active' AND ${coversOrg('BCM', 'DISPLAY', 'p.org_unit_id', '$1')}
+       ), key AS (SELECT * FROM p WHERE criticality IN ('critical', 'high')),
+       last_ex AS (
+         SELECT DISTINCT ON (k.id) k.id, e.conducted_on, e.outcome, (res->>'rtoMet')::boolean AS rto_met
+           FROM key k JOIN continuity_plan pl ON k.id = ANY(pl.process_ids)
+           JOIN bcm_exercise e ON e.tenant_id = pl.tenant_id AND e.plan_id = pl.id AND e.status = 'completed'
+           LEFT JOIN LATERAL jsonb_array_elements(e.results) res ON res->>'processId' = k.id::text
+          ORDER BY k.id, e.conducted_on DESC
+       )
+       SELECT (SELECT count(*) FROM p)::int AS processes,
+              (SELECT count(*) FROM p WHERE current_bia_id IS NULL)::int AS without_bia,
+              (SELECT count(*) FROM key)::int AS key_processes,
+              (SELECT count(*) FROM key k WHERE EXISTS (SELECT 1 FROM continuity_plan pl WHERE k.id = ANY(pl.process_ids) AND pl.status = 'approved'))::int AS key_with_plan,
+              (SELECT count(*) FROM last_ex WHERE conducted_on >= current_date - 365)::int AS key_exercised_12m,
+              (SELECT count(*) FROM last_ex WHERE rto_met)::int AS key_met_rto_last_exercise,
+              (SELECT count(*) FROM last_ex WHERE rto_met = false)::int AS key_missed_rto_last_exercise,
+              (SELECT count(*) FROM key k WHERE EXISTS (SELECT 1 FROM bia b WHERE b.id = k.current_bia_id AND b.approved_at < now() - interval '12 months'))::int AS key_bia_older_than_12m,
+              (SELECT count(*) FROM continuity_plan pl WHERE pl.status = 'approved' AND pl.next_review_on < current_date AND ${coversOrg('BCM', 'DISPLAY', 'pl.org_unit_id', '$1')})::int AS plans_overdue_review,
+              (SELECT count(*) FROM bcm_exercise e JOIN continuity_plan pl ON pl.tenant_id = e.tenant_id AND pl.id = e.plan_id
+                WHERE e.status = 'planned' AND e.scheduled_for < current_date AND ${coversOrg('BCM', 'DISPLAY', 'pl.org_unit_id', '$1')})::int AS exercises_overdue,
+              (SELECT count(*) FROM issue i WHERE i.source_type = 'bcm_exercise' AND i.status <> 'closed')::int AS open_exercise_issues`,
+      [user],
+    );
+    const m = r!;
+    const pct = (n: number) => (m.keyProcesses ? Math.round((n / m.keyProcesses) * 1000) / 10 : null);
+    return {
+      ...m,
+      pctKeyWithPlan: pct(m.keyWithPlan!),
+      pctKeyExercised12m: pct(m.keyExercised12m!),
+      pctKeyMetRtoLastExercise: pct(m.keyMetRtoLastExercise!),
+      asOf: new Date().toISOString(),
+    };
+  }
+
   /** Regulator-facing summary: critical processes, their targets, plan cover and latest exercise. */
   resilienceSummary(q: Tx, user: string) {
     return q.query(

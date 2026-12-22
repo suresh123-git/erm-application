@@ -17,6 +17,7 @@ import { IssuesModule } from '../issues/issues.js';
 import { NotificationService, NotificationsModule } from '../notifications/notifications.js';
 import { JobRunner } from '../ops/jobs.js';
 import { answersInput, assessmentCreate, portalUserInput, questionnaireCreate, reviewInput, VENDOR_ISSUER, VendorAssessmentService, VendorSession } from './assessments.service.js';
+import { signalIngest, VendorMonitoringService } from './monitoring.service.js';
 import { contractInput, contractUpdate, serviceInput, subcontractorDecision, subcontractorInput, vendorCreate, VendorService, vendorUpdate } from './vendors.service.js';
 
 const listQuery = z.object({ tier: z.enum(['critical', 'high', 'medium', 'low']).optional(), status: z.enum(['prospective', 'active', 'offboarding', 'exited']).optional(), search: z.string().max(200).optional() });
@@ -31,7 +32,30 @@ export class VendorController {
     private readonly db: Db,
     private readonly vendors: VendorService,
     private readonly assessments: VendorAssessmentService,
+    private readonly monitoring: VendorMonitoringService,
   ) {}
+
+  /** TPR-07: rating services, breach and adverse-media feeds, sanctions screening. */
+  @Post('vendors/monitoring-signals')
+  @HttpCode(200)
+  @ApiZodBody(signalIngest)
+  @RequirePermission('VENDOR', 'CHANGE', 'any')
+  signals(@CurrentUser() u: string, @Body(new ZodPipe(signalIngest)) body: z.infer<typeof signalIngest>) {
+    return this.db.tx((q) => this.monitoring.ingest(q, u, body));
+  }
+
+  @Get('vendors/:id/signals')
+  @RequirePermission('VENDOR', 'DISPLAY', 'any')
+  vendorSignals(@CurrentUser() u: string, @Param('id', new ZodPipe(uuidParam)) id: string) {
+    return this.db.tx((q) => this.monitoring.list(q, u, id));
+  }
+
+  @Post('vendors/:id/signals/:signalId/acknowledge')
+  @HttpCode(200)
+  @RequirePermission('VENDOR', 'CHANGE', 'any')
+  ack(@CurrentUser() u: string, @Param('id', new ZodPipe(uuidParam)) id: string, @Param('signalId', new ZodPipe(uuidParam)) sid: string) {
+    return this.db.tx((q) => this.monitoring.acknowledge(q, u, id, sid));
+  }
 
   @Get('vendors')
   @RequirePermission('VENDOR', 'DISPLAY', 'any')
@@ -342,7 +366,7 @@ export class VendorReminders {
 @Module({
   imports: [IamModule, CustomizingModule, IssuesModule, NotificationsModule],
   controllers: [VendorController, VendorPortalSessionController, VendorPortalController],
-  providers: [VendorService, VendorAssessmentService, VendorGuard, VendorReminders],
+  providers: [VendorService, VendorAssessmentService, VendorMonitoringService, VendorGuard, VendorReminders],
   exports: [VendorService],
 })
 export class TprmModule {}
