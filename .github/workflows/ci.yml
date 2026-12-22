@@ -63,7 +63,7 @@ jobs:
         # Needs "Dependency graph" on in the repository's security settings. Until then it reports
         # "not supported" without failing the build; remove continue-on-error once it is on.
         continue-on-error: true
-        uses: actions/dependency-review-action@v4
+        uses: actions/dependency-review-action@v5
         with:
           fail-on-severity: high
           deny-licenses: AGPL-3.0, GPL-3.0
