@@ -30,6 +30,8 @@ export const OBJECTS = {
   BCM: ['CHANGE', 'DISPLAY', 'APPROVE'],
   ASSET: ['CHANGE', 'DISPLAY', 'SYNC'],
   SECURITY_FINDING: ['INGEST', 'CHANGE', 'DISPLAY'],
+  AUDIT: ['PLAN', 'EXECUTE', 'REVIEW', 'APPROVE', 'DISPLAY', 'GRANT'],
+  POLICY: ['CHANGE', 'APPROVE', 'DISPLAY', 'CAMPAIGN'],
 } as const;
 
 const allOf = (...objects: ObjectCode[]): [ObjectCode, string][] => objects.flatMap((o) => OBJECTS[o].map((a) => [o, a] as [ObjectCode, string]));
@@ -90,10 +92,12 @@ export const SYSTEM_ROLES: SystemRole[] = [
       ['BCM', 'DISPLAY'],
       ['ASSET', 'DISPLAY'],
       ['SECURITY_FINDING', 'DISPLAY'],
+      ['AUDIT', 'DISPLAY'],
+      ['POLICY', 'DISPLAY'],
     ],
   },
-  // Anyone can report an incident; they see only their own reports.
-  { code: 'EMPLOYEE', name: 'Employee', permissions: [['ORG_UNIT', 'DISPLAY'], ['INCIDENT', 'CREATE']] },
+  // Anyone can report an incident (seeing only their own) and read published policies.
+  { code: 'EMPLOYEE', name: 'Employee', permissions: [['ORG_UNIT', 'DISPLAY'], ['INCIDENT', 'CREATE'], ['POLICY', 'DISPLAY']] },
   {
     // Second line: owns the framework, approves assessments and treatments, runs campaigns.
     code: 'RISK_MANAGER',
@@ -182,11 +186,16 @@ export const SYSTEM_ROLES: SystemRole[] = [
       ['ORG_UNIT', 'DISPLAY'],
       ['WORKFLOW', 'DISPLAY'],
       ['AUDIT_LOG', 'DISPLAY'],
+      ['POLICY', 'APPROVE'],
+      ['POLICY', 'DISPLAY'],
+      ['POLICY', 'CAMPAIGN'],
     ],
   },
 ];
 
 const riskManager = SYSTEM_ROLES.find((r) => r.code === 'RISK_MANAGER')!;
+/** Everything the read-only auditor role sees, for the internal audit roles. */
+const auditorReads = () => SYSTEM_ROLES.find((r) => r.code === 'AUDITOR')!.permissions.filter(([o]) => o !== 'AUDIT');
 SYSTEM_ROLES.push(
   {
     // Chief risk officer: everything a risk manager has, plus board pack approval.
@@ -211,6 +220,24 @@ SYSTEM_ROLES.push(
     code: 'SECURITY_ANALYST',
     name: 'Security analyst',
     permissions: [...allOf('ASSET', 'SECURITY_FINDING'), ['RISK', 'DISPLAY'], ['CONTROL', 'DISPLAY'], ['ISSUE', 'CREATE'], ['ISSUE', 'DISPLAY'], ['INCIDENT', 'CREATE'], ['INCIDENT', 'DISPLAY'], ['ORG_UNIT', 'DISPLAY'], ['IAM_USER', 'DISPLAY']],
+  },
+  {
+    // Head of internal audit: plans, reviews and issues reports, grants auditor access. Read access everywhere, change nowhere else.
+    code: 'CHIEF_AUDIT_EXECUTIVE',
+    name: 'Chief audit executive',
+    permissions: [...allOf('AUDIT'), ...auditorReads(), ['ISSUE', 'CREATE'], ['EVIDENCE', 'UPLOAD'], ['EVIDENCE', 'REQUEST']],
+  },
+  {
+    // Internal auditor: workpapers and draft findings; reviews others' workpapers when named reviewer.
+    code: 'INTERNAL_AUDITOR',
+    name: 'Internal auditor',
+    permissions: [['AUDIT', 'EXECUTE'], ['AUDIT', 'REVIEW'], ['AUDIT', 'DISPLAY'], ...auditorReads(), ['EVIDENCE', 'UPLOAD'], ['EVIDENCE', 'REQUEST']],
+  },
+  {
+    // Policy manager: drafts policies and runs attestation campaigns; approval sits with someone else.
+    code: 'POLICY_MANAGER',
+    name: 'Policy manager',
+    permissions: [['POLICY', 'CHANGE'], ['POLICY', 'DISPLAY'], ['POLICY', 'CAMPAIGN'], ['COMPLIANCE', 'DISPLAY'], ['CONTROL', 'DISPLAY'], ['RISK', 'DISPLAY'], ['ORG_UNIT', 'DISPLAY'], ['IAM_USER', 'DISPLAY'], ['IAM_ROLE', 'DISPLAY']],
   },
   // Board members read released board packs and nothing else.
   { code: 'BOARD_MEMBER', name: 'Board member (read-only)', permissions: [['BOARD_PACK', 'DISPLAY']] },
