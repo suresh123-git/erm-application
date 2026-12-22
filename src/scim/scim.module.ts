@@ -63,8 +63,9 @@ export class ScimGuard implements CanActivate {
   constructor(private readonly scim: ScimService) {}
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const req = context.switchToHttp().getRequest<ScimRequest>();
-    const m = /^Bearer\s+(scim_[A-Za-z0-9_-]{20,})$/i.exec(req.headers.authorization ?? '');
-    const token = m ? await this.scim.authenticate(m[1]!) : null;
+    // Every request is checked against the token store; the header's shape alone never decides.
+    const presented = (req.headers.authorization ?? '').replace(/^Bearer\s+/i, '').trim().slice(0, 200);
+    const token = await this.scim.authenticate(presented);
     if (!token) throw new ScimError(401, 'A valid SCIM bearer token is required');
     req.scimToken = token;
     const ctx = Context.get();

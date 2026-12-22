@@ -118,14 +118,28 @@ function fromPatch(body: Record<string, unknown>): Incoming {
       if (op === 'remove' || typeof raw.value !== 'object' || raw.value === null) throw new ScimError(400, 'A value object is required', 'invalidSyntax');
       const v = raw.value as Record<string, unknown>;
       // Entra sends dotted keys such as "name.givenName" inside the value object.
-      const expanded: Record<string, unknown> = {};
+      // Only the attributes we keep are copied, by fixed names, so no client key becomes a property name.
+      const name = new Map<string, unknown>();
+      let department: unknown;
+      let email: unknown;
       for (const [k, val] of Object.entries(v)) {
-        if (k.startsWith(`${SCIM_ENTERPRISE}:`)) expanded[SCIM_ENTERPRISE] = { ...(expanded[SCIM_ENTERPRISE] as object), [k.slice(SCIM_ENTERPRISE.length + 1)]: val };
-        else if (k.startsWith('name.')) expanded.name = { ...(expanded.name as object), [k.slice(5)]: val };
-        else if (/^emails\[.*\]\.value$/.test(k)) expanded.emails = [{ value: val, primary: true }];
-        else expanded[k] = val;
+        if (k === `${SCIM_ENTERPRISE}:department`) department = val;
+        else if (k.startsWith('name.')) name.set(k.slice(5), val);
+        else if (/^emails\[.*\]\.value$/.test(k)) email = val;
       }
-      Object.assign(out, fromResource(expanded));
+      const ent = (v[SCIM_ENTERPRISE] ?? {}) as Record<string, unknown>;
+      Object.assign(
+        out,
+        fromResource({
+          userName: v.userName,
+          externalId: v.externalId,
+          displayName: v.displayName,
+          active: v.active,
+          emails: email !== undefined ? [{ value: email, primary: true }] : v.emails,
+          name: { ...((v.name ?? {}) as object), givenName: name.get('givenName') ?? (v.name as { givenName?: unknown } | undefined)?.givenName, familyName: name.get('familyName') ?? (v.name as { familyName?: unknown } | undefined)?.familyName, formatted: name.get('formatted') ?? (v.name as { formatted?: unknown } | undefined)?.formatted },
+          [SCIM_ENTERPRISE]: { department: department ?? ent.department },
+        }),
+      );
       continue;
     }
     const path = String(raw.path);

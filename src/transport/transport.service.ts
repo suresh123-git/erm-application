@@ -85,8 +85,10 @@ export class TransportService {
   async export(q: Tx, actor: string, partList?: string): Promise<Bundle> {
     const parts = parsePartList(partList);
     const tenant = (await q.one<{ code: string }>('SELECT code FROM tenant WHERE id = $1', [q.tenantId]))!;
-    const out: Partial<Record<Part, unknown>> = {};
-    for (const p of parts) out[p] = await this.read(q, p);
+    const read = new Map<Part, unknown>();
+    for (const p of parts) read.set(p, await this.read(q, p));
+    // Keys come from the fixed PARTS list, never from the request.
+    const out = Object.fromEntries(PARTS.filter((p) => read.has(p)).map((p) => [p, read.get(p)])) as Partial<Record<Part, unknown>>;
     const unsigned = { format: FORMAT, version: 1 as const, exportedAt: new Date().toISOString(), source: { tenantId: q.tenantId!, tenantCode: tenant.code }, parts: out as Bundle['parts'] };
     const bundle: Bundle = { ...unsigned, signature: { alg: 'HS256', value: this.sign(unsigned) } };
     const summary = Object.fromEntries(parts.map((p) => [p, Array.isArray(out[p]) ? (out[p] as unknown[]).length : out[p] ? 1 : 0]));

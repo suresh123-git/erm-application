@@ -188,7 +188,7 @@ export class SamlService {
     const xml = profile.getAssertionXml?.() ?? '';
     const context = /<(?:\w+:)?AuthnContextClassRef>\s*([^<\s]+)\s*</.exec(xml)?.[1] ?? '';
     const methods = [profile[ENTRA_AMR]].flat().map(String);
-    const mfa = MFA_CONTEXTS.has(context) || acr.includes(context) || methods.includes(ENTRA_MFA);
+    const mfa = MFA_CONTEXTS.has(context) || acr.some((a) => a === context) || methods.some((m) => m === ENTRA_MFA);
     const user = await this.db.txAs(tenantId, null, (q) => q.one<{ id: string; status: string }>('SELECT id, status FROM app_user WHERE idp_subject = $1', [subject]));
     if (!user || user.status !== 'active') {
       await this.db.txAs(tenantId, null, (q) => this.events.record(q, 'auth.saml_rejected', { reason: user ? 'inactive user' : 'no provisioned user' }));

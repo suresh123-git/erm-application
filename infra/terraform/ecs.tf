@@ -14,27 +14,27 @@ resource "aws_service_discovery_private_dns_namespace" "main" {
 locals {
   internal = aws_service_discovery_private_dns_namespace.main.name
   api_env = {
-    NODE_ENV                = "production"
-    PORT                    = "3000"
-    AUTH_MODE               = "oidc"
-    OIDC_ISSUER             = var.oidc_issuer
-    OIDC_AUDIENCE           = var.oidc_audience
-    APP_BASE_URL            = var.app_base_url
-    PUBLIC_API_URL          = "https://${var.domain_name}"
-    CORS_ORIGINS            = var.app_base_url
-    STORAGE_DRIVER          = "s3"
-    S3_REGION               = var.region
-    EVIDENCE_BUCKET         = aws_s3_bucket.evidence.bucket
-    ANCHOR_BUCKET           = aws_s3_bucket.anchors.bucket
-    ANCHOR_RETENTION_DAYS   = tostring(var.anchor_retention_days)
-    SCANNER                 = "clamav"
-    CLAMAV_HOST             = "clamav.${local.internal}"
-    PREVIEW_DRIVER          = "gotenberg"
-    GOTENBERG_URL           = "http://gotenberg.${local.internal}:3000"
-    MAIL_TRANSPORT          = var.mail_enabled ? "smtp" : "log"
-    OTEL_SERVICE_NAME       = "erm-api"
-    DB_POOL_MAX             = "20"
-    LOG_LEVEL               = "log"
+    NODE_ENV              = "production"
+    PORT                  = "3000"
+    AUTH_MODE             = "oidc"
+    OIDC_ISSUER           = var.oidc_issuer
+    OIDC_AUDIENCE         = var.oidc_audience
+    APP_BASE_URL          = var.app_base_url
+    PUBLIC_API_URL        = "https://${var.domain_name}"
+    CORS_ORIGINS          = var.app_base_url
+    STORAGE_DRIVER        = "s3"
+    S3_REGION             = var.region
+    EVIDENCE_BUCKET       = aws_s3_bucket.evidence.bucket
+    ANCHOR_BUCKET         = aws_s3_bucket.anchors.bucket
+    ANCHOR_RETENTION_DAYS = tostring(var.anchor_retention_days)
+    SCANNER               = "clamav"
+    CLAMAV_HOST           = "clamav.${local.internal}"
+    PREVIEW_DRIVER        = "gotenberg"
+    GOTENBERG_URL         = "http://gotenberg.${local.internal}:3000"
+    MAIL_TRANSPORT        = var.mail_enabled ? "smtp" : "log"
+    OTEL_SERVICE_NAME     = "erm-api"
+    DB_POOL_MAX           = "20"
+    LOG_LEVEL             = "log"
   }
   log_config = {
     logDriver = "awslogs"
@@ -143,13 +143,13 @@ resource "aws_ecs_task_definition" "migrate" {
     cpu_architecture        = "ARM64"
   }
   container_definitions = jsonencode([{
-    name             = "migrate"
-    image            = var.image
-    essential        = true
+    name                   = "migrate"
+    image                  = var.image
+    essential              = true
     command                = ["node", "--experimental-strip-types", "--no-warnings", "scripts/migrate.ts"]
     readonlyRootFilesystem = true
-    secrets          = [for k in local.migrate_secrets : { name = k, valueFrom = aws_secretsmanager_secret.app[k].arn }]
-    logConfiguration = local.log_config
+    secrets                = [for k in local.migrate_secrets : { name = k, valueFrom = aws_secretsmanager_secret.app[k].arn }]
+    logConfiguration       = local.log_config
   }])
 }
 
@@ -195,8 +195,8 @@ resource "aws_ecs_task_definition" "gotenberg" {
     image     = "gotenberg/gotenberg:8"
     essential = true
     # No Chromium (only LibreOffice is used) and no outbound fetching of remote content.
-    command          = ["gotenberg", "--chromium-auto-start=false", "--api-timeout=60s", "--libreoffice-disable-routes=false", "--chromium-disable-routes=true", "--webhook-disable=true"]
-    portMappings     = [{ containerPort = 3000, protocol = "tcp" }]
+    command                = ["gotenberg", "--chromium-auto-start=false", "--api-timeout=60s", "--libreoffice-disable-routes=false", "--chromium-disable-routes=true", "--webhook-disable=true"]
+    portMappings           = [{ containerPort = 3000, protocol = "tcp" }]
     user                   = "gotenberg"
     readonlyRootFilesystem = true
     mountPoints            = [{ sourceVolume = "tmp", containerPath = "/tmp" }]
