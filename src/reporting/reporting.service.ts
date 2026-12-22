@@ -36,50 +36,44 @@ export class ReportingService {
   ) {}
 
   // ---------- heatmap ----------
-  private heatSql(extra = '') {
-    return `WITH cur AS (
-        SELECT r.id, r.risk_no, r.title, r.owner_id, r.org_unit_id, s.score, s.band_code, s.posted_at,
-               (SELECT max(x.level) FILTER (WHERE x.dimension = 'likelihood') FROM assessment_score x JOIN risk_score_ledger l ON l.tenant_id = x.tenant_id AND l.assessment_id = x.assessment_id
-                 WHERE l.risk_id = r.id AND l.score_type = s.score_type AND l.posted_at = s.posted_at) AS likelihood,
-               (SELECT max(x.level) FILTER (WHERE x.dimension = 'impact') FROM assessment_score x JOIN risk_score_ledger l ON l.tenant_id = x.tenant_id AND l.assessment_id = x.assessment_id
-                 WHERE l.risk_id = r.id AND l.score_type = s.score_type AND l.posted_at = s.posted_at) AS impact
-          FROM risk r JOIN v_risk_current_score s ON s.tenant_id = r.tenant_id AND s.risk_id = r.id AND s.score_type = $2
-         WHERE r.status = 'active' AND ${coversOrg('RISK', 'DISPLAY', 'r.org_unit_id', '$1')}
-           AND ($3::uuid IS NULL OR r.org_unit_id IN (SELECT c.id FROM org_unit c, org_unit p WHERE p.id = $3 AND c.path LIKE p.path || '%'))
-           AND ($4::uuid IS NULL OR r.category_id IN (SELECT c.id FROM risk_category c, risk_category p WHERE p.id = $4 AND (c.id = p.id OR c.parent_id = p.id))))
-      SELECT * FROM cur ${extra}`;
+  /** Active risks the user can see with their current score and the likelihood and impact behind it. */
+  private heatFrom() {
+    return `FROM risk r
+      JOIN risk_score_current s ON s.tenant_id = r.tenant_id AND s.risk_id = r.id AND s.score_type = $2
+      LEFT JOIN assessment_score li ON li.tenant_id = s.tenant_id AND li.assessment_id = s.assessment_id AND li.dimension = 'likelihood'
+      LEFT JOIN assessment_score im ON im.tenant_id = s.tenant_id AND im.assessment_id = s.assessment_id AND im.dimension = 'impact'
+     WHERE r.status = 'active' AND ${coversOrg('RISK', 'DISPLAY', 'r.org_unit_id', '$1')}
+       AND ($3::uuid IS NULL OR r.org_unit_id IN (SELECT c.id FROM org_unit c, org_unit p WHERE p.id = $3 AND c.path LIKE p.path || '%'))
+       AND ($4::uuid IS NULL OR r.category_id IN (SELECT c.id FROM risk_category c, risk_category p WHERE p.id = $4 AND (c.id = p.id OR c.parent_id = p.id)))`;
   }
 
   /** Likelihood x impact grid of active risks the user can see, with counts and the worst band per cell. */
   async heatmap(q: Tx, user: string, f: z.infer<typeof heatmapQuery>) {
-    const rows = await q.query<{ likelihood: number | null; impact: number | null; bandCode: string; score: string }>(this.heatSql(), [user, f.scoreType, f.orgUnitId ?? null, f.categoryId ?? null]);
+    // Aggregated in the database: one row per cell instead of one per risk.
+    const rows = await q.query<{ likelihood: number | null; impact: number | null; n: number; maxScore: string; band: string }>(
+      `SELECT li.level AS likelihood, im.level AS impact, count(*)::int AS n, max(s.score) AS max_score,
+              (array_agg(s.band_code ORDER BY s.score DESC))[1] AS band ${this.heatFrom()} GROUP BY 1, 2`,
+      [user, f.scoreType, f.orgUnitId ?? null, f.categoryId ?? null],
+    );
     const profile = await q.one<{ definition: { dimensions?: { key: string; levels: unknown[] }[]; bands?: { code: string; label: string; min: number; max: number; color: string }[] } }>(
       "SELECT definition FROM scoring_profile WHERE status = 'active' LIMIT 1",
     );
     const dims = profile?.definition.dimensions ?? [];
     const size = (key: string) => dims.find((d) => d.key === key)?.levels.length ?? 5;
-    const cells = new Map<string, { likelihood: number; impact: number; count: number; maxScore: number; band: string }>();
-    let unplotted = 0;
-    for (const r of rows) {
-      if (!r.likelihood || !r.impact) {
-        unplotted++;
-        continue;
-      }
-      const k = `${r.likelihood}:${r.impact}`;
-      const c = cells.get(k) ?? { likelihood: r.likelihood, impact: r.impact, count: 0, maxScore: 0, band: r.bandCode };
-      c.count++;
-      if (Number(r.score) >= c.maxScore) {
-        c.maxScore = Number(r.score);
-        c.band = r.bandCode;
-      }
-      cells.set(k, c);
-    }
-    return { scoreType: f.scoreType, likelihoodLevels: size('likelihood'), impactLevels: size('impact'), bands: profile?.definition.bands ?? [], cells: [...cells.values()], total: rows.length, unplotted };
+    const plotted = rows.filter((r) => r.likelihood && r.impact);
+    const cells = plotted.map((r) => ({ likelihood: r.likelihood!, impact: r.impact!, count: r.n, maxScore: Number(r.maxScore), band: r.band }));
+    const total = rows.reduce((a, r) => a + r.n, 0);
+    const unplotted = total - plotted.reduce((a, r) => a + r.n, 0);
+    return { scoreType: f.scoreType, likelihoodLevels: size('likelihood'), impactLevels: size('impact'), bands: profile?.definition.bands ?? [], cells, total, unplotted };
   }
 
   /** The risks behind one heatmap cell. */
   heatmapCell(q: Tx, user: string, f: z.infer<typeof cellQuery>) {
-    return q.query(this.heatSql('WHERE likelihood = $5 AND impact = $6 ORDER BY score DESC, risk_no'), [user, f.scoreType, f.orgUnitId ?? null, f.categoryId ?? null, f.likelihood, f.impact]);
+    return q.query(
+      `SELECT r.id, r.risk_no, r.title, r.owner_id, r.org_unit_id, s.score, s.band_code, s.posted_at, li.level AS likelihood, im.level AS impact
+       ${this.heatFrom()} AND li.level = $5 AND im.level = $6 ORDER BY s.score DESC, r.risk_no LIMIT 500`,
+      [user, f.scoreType, f.orgUnitId ?? null, f.categoryId ?? null, f.likelihood, f.impact],
+    );
   }
 
   // ---------- dashboards ----------

@@ -7,6 +7,7 @@ Backend for a multi-tenant enterprise risk management (ERM) platform, built **ba
 - **B2 Risk core:** [docs/b2-status.md](docs/b2-status.md)
 - **B3 Controls and compliance:** [docs/b3-status.md](docs/b3-status.md)
 - **B4 Incidents, issues and reporting:** [docs/b4-status.md](docs/b4-status.md)
+- **B5 Integration, hardening and handover:** [docs/b5-status.md](docs/b5-status.md). Frontend team: start with [docs/handover.md](docs/handover.md)
 
 **Stack:** NestJS 12 (ES modules) · TypeScript 6 · PostgreSQL 16+ · Vitest · zod · jose
 
@@ -30,6 +31,9 @@ Backend for a multi-tenant enterprise risk management (ERM) platform, built **ba
 | Issues (B3, extended in B4) | One issue model; failed tests, "not operating" attestations, persistent KRI breaches and incidents raise issues automatically, one open issue per source. Remediation actions, closure only after independent validation, extension approvals, ageing buckets |
 | Incidents (B4) | Intake open to every employee; occurred, detected and aware times; triage with If-Match; links to realised risks and failed controls; append-only loss ledger (gross, recoveries, provisions); regulator clocks (CERT-In 6 h, RBI 6 h, DPDP 72 h, GDPR 72 h, tenant-editable) timed from awareness, with warnings and overdue sweeps; closure blocked until every clock is resolved |
 | Reporting (B4) | Layered views (basic, composite); likelihood-by-impact heatmap with cell drill-down; CRO, risk-owner, control-owner and auditor dashboards; XLSX and PDF exports with formula-injection guard; scheduled exports built per recipient with their own visibility |
+| Integration (B5) | Transactional event outbox and pull feed; signed webhooks with retries; Jira connector; HRIS user feed; encrypted integration secrets; SSRF-safe outbound calls |
+| Import (B5) | CSV or JSON rows with mapping templates; dry-run report with duplicates and errors; one-time load through the normal create path; reconciliation |
+| Hardening (B5) | Contract check against `contracts/openapi.v1.json`; CodeQL, gitleaks, dependency review, ZAP API scan; backup drill; performance test at 10k risks / 1M scores; security-event retention |
 | Board packs (B4) | Frozen, SHA-256-hashed quarterly snapshots; commentary per section; CRO approval workflow; release to a read-only board role; server-side PDF |
 | API conventions | `/v1`; RFC 9457 problem+json errors; ETag/If-Match optimistic locking; Idempotency-Key on POST; cursor paging; OpenAPI at `/docs` |
 
@@ -80,6 +84,9 @@ The end-to-end suite recreates the `erm_test` database, applies every migration,
 - **Configuration:** number ranges under concurrency, custom fields, metadata, and idempotency.
 - **Risk, controls, compliance and evidence (B2, B3):** scoring golden cases, approvals, effectiveness roll-up, coverage, file integrity.
 - **Incidents and reporting (B4):** regulator clocks and sweeps, append-only losses, issue validation rules, heatmap scope, exports and immutable board packs.
+- **Integration and acceptance (B5):** the 15 core workflows end to end, webhook signatures and retries against a live receiver, Jira sync, HRIS feed rails, imports and reconciliation, the sandbox seeder, retention limits.
+
+`npm run contract:check` fails on breaking API changes; `npm run contract:update` records additive ones.
 
 ## Layout
 
@@ -101,6 +108,12 @@ src/evidence/       documents, versions, storage and scanner ports, signed downl
 src/issues/         issues: remediation, validation, extensions, ageing
 src/incidents/      incident intake and investigation, loss ledger, regulator clocks
 src/reporting/      heatmap, dashboards, exports and schedules, board packs, PDF and XLSX renderers
+src/integration/    event outbox, webhooks, connectors (Jira), HRIS feed, secret box, outbound URL policy
+src/imports/        CSV parser, import templates, validation, load, reconciliation
+src/sandbox/        sandbox tenant seeder (also npm run sandbox)
+src/contract/       OpenAPI breaking-change detector
+contracts/          released API contract (openapi.v1.json)
+ops/                backup drill, performance test and their latest reports
 test/               end-to-end suites
 docs/               decisions and per-milestone status
 ```

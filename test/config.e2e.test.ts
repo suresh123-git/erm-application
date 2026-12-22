@@ -63,3 +63,17 @@ describe('idempotency keys', () => {
     await t.http.post('/v1/org-units').set(ten.auth()).set('idempotency-key', 'create-dup-00001').send({ ...body, code: 'IDEM2' }).expect(201);
   });
 });
+
+describe('hostile input found by the DAST scan', () => {
+  it('answers NUL bytes and other unstorable input with 400, not 500', async () => {
+    const t2 = await startApp();
+    try {
+      const ten = await newTenant(t2, 'nul');
+      await t2.http.get(`/v1/risks/duplicates?title=${encodeURIComponent('\'"\u0000<script>alert(1);</script>')}`).set(ten.auth()).expect(400);
+      const r = await t2.http.post('/v1/saved-views').set(ten.auth()).send({ name: 'View\u0000', query: { q: 'a\u0000b' } }).expect(400);
+      expect(r.body.code).toBe('invalid_input');
+    } finally {
+      await t2.close();
+    }
+  });
+});

@@ -47,6 +47,10 @@ export async function startApp(): Promise<TestApp> {
     ANCHOR_DIR: mkdtempSync(join(tmpdir(), 'erm-anchors-')),
     EVIDENCE_DIR: mkdtempSync(join(tmpdir(), 'erm-evidence-')),
     LOG_LEVEL: 'error',
+    INTEGRATION_SECRET_KEY: 'test-integration-key-0123456789abcdef',
+    // Tests call receivers on localhost.
+    OUTBOUND_ALLOW_HTTP: 'true',
+    OUTBOUND_ALLOW_PRIVATE: 'true',
   });
   const app = await createApp(config, { schedule: false, logger: false });
   app.get(WorkflowRegistry).register(TEST_WORKFLOW);

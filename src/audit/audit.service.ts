@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Context } from '../common/context.js';
 import { newId } from '../common/ids.js';
 import type { Tx } from '../database/db.service.js';
+import { toEvent } from '../integration/events.js';
 import { chainHash, ChangeItem, diff, GENESIS } from './hash-chain.js';
 
 export interface AuditInput {
@@ -80,6 +81,13 @@ export class AuditService {
         'INSERT INTO change_log_item (tenant_id, change_log_id, field_name, old_value, new_value) VALUES ($1, $2, $3, $4, $5)',
         [tenantId, entry.id, it.fieldName, it.oldValue, it.newValue],
       );
+    }
+    // Transactional outbox: the event commits or rolls back with the change it describes.
+    const ev = toEvent(input.objectType, input.objectId, input.action, items);
+    if (ev) {
+      await q.query('INSERT INTO event_outbox (tenant_id, id, event_type, object_type, object_id, payload, occurred_at) VALUES ($1, $2, $3, $4, $5, $6, $7)', [
+        tenantId, newId(), ev.eventType, input.objectType, input.objectId, ev.payload, entry.occurredAt,
+      ]);
     }
   }
 
