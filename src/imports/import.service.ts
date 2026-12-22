@@ -34,6 +34,27 @@ const ENUMS: Record<string, readonly string[]> = {
   frequency: ['event', 'daily', 'weekly', 'monthly', 'quarterly', 'annual', 'multiple_daily'],
 };
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+// How legacy registers usually spell control attributes (QAP-04 dry run).
+const SYNONYMS: Record<string, Record<string, string>> = {
+  type: { preventative: 'preventive', prevent: 'preventive', detect: 'detective', correct: 'corrective', corrective_action: 'corrective' },
+  nature: { automatic: 'automated', auto: 'automated', system: 'automated', it_dependent: 'it_dependent_manual', itdm: 'it_dependent_manual', semi_automated: 'it_dependent_manual', hybrid: 'it_dependent_manual' },
+  frequency: {
+    ad_hoc: 'event', adhoc: 'event', as_needed: 'event', on_event: 'event', per_transaction: 'event', each_transaction: 'event', continuous: 'multiple_daily', real_time: 'multiple_daily',
+    several_times_a_day: 'multiple_daily', annually: 'annual', yearly: 'annual', year: 'annual', month: 'monthly', week: 'weekly', day: 'daily', quarter: 'quarterly',
+  },
+};
+/** Builds a lookup that matches a code or a name, ignoring case and spacing; names used twice are ambiguous. */
+function lookup(rows: { id: string; code: string; name: string }[]) {
+  const byCode = new Map(rows.map((r) => [r.code.toLowerCase(), r.id]));
+  const byName = new Map<string, string | null>();
+  for (const r of rows) byName.set(norm(r.name), byName.has(norm(r.name)) ? null : r.id);
+  return (v: string): { id?: string; ambiguous?: boolean } => {
+    const c = byCode.get(v.toLowerCase());
+    if (c) return { id: c };
+    const n = byName.get(norm(v));
+    return n === null ? { ambiguous: true } : { id: n };
+  };
+}
 const truthy = (v: string) => ['true', 'yes', 'y', '1', 'key'].includes(v.toLowerCase());
 
 /** Converts spreadsheet text to the custom field's type; leaves invalid input for the validator to report. */
@@ -111,8 +132,9 @@ export class ImportService {
     mapping ??= Object.fromEntries([...fields.required, ...fields.optional].map((f) => [f, f]));
     this.checkMapping(input.target, mapping, Boolean(input.mapping || input.templateId));
 
-    const orgs = new Map((await q.query<{ id: string; code: string }>('SELECT id, code FROM org_unit')).map((o) => [o.code.toLowerCase(), o.id]));
-    const cats = new Map((await q.query<{ id: string; code: string }>("SELECT id, code FROM risk_category WHERE active")).map((c) => [c.code.toLowerCase(), c.id]));
+    // Legacy registers name departments and categories rather than coding them, so either matches.
+    const orgOf = lookup(await q.query<{ id: string; code: string; name: string }>('SELECT id, code, name FROM org_unit'));
+    const catOf = lookup(await q.query<{ id: string; code: string; name: string }>('SELECT id, code, name FROM risk_category WHERE active'));
     const users = new Map((await q.query<{ id: string; email: string }>("SELECT id, email FROM app_user WHERE status = 'active'")).map((u) => [u.email.toLowerCase(), u.id]));
     const defs = (await this.fields.list(q, input.target === 'risk' ? 'RISK' : 'CONTROL')).filter((d) => d.active) as unknown as FieldDef[];
     const perm = this.createPermission(input.target);
@@ -144,18 +166,23 @@ export class ImportService {
       const errors: string[] = [];
       for (const r of fields.required) if (!fieldsIn.get(r)) errors.push(`${r} is required`);
       if (v.title && (v.title.length < 3 || v.title.length > 300)) errors.push('title must be 3 to 300 characters');
-      const orgUnitId = v.orgUnitCode ? orgs.get(v.orgUnitCode.toLowerCase()) : undefined;
-      if (v.orgUnitCode && !orgUnitId) errors.push(`unknown org unit ${v.orgUnitCode}`);
-      const ownerId = v.ownerEmail ? users.get(v.ownerEmail.toLowerCase()) : undefined;
+      const org = v.orgUnitCode ? orgOf(v.orgUnitCode) : {};
+      const orgUnitId = org.id;
+      if (v.orgUnitCode && org.ambiguous) errors.push(`org unit name ${v.orgUnitCode} matches more than one unit; use its code`);
+      else if (v.orgUnitCode && !orgUnitId) errors.push(`unknown org unit ${v.orgUnitCode}`);
+      const ownerId = v.ownerEmail ? users.get(v.ownerEmail.toLowerCase().replace(/^mailto:/, '')) : undefined;
       if (v.ownerEmail && !ownerId) errors.push(`no active user with email ${v.ownerEmail}`);
       const data: Record<string, unknown> = { title: v.title, description: v.description || undefined, orgUnitId, ownerId, legacyId: v.legacyId || undefined };
       if (input.target === 'risk') {
-        const categoryId = v.categoryCode ? cats.get(v.categoryCode.toLowerCase()) : undefined;
-        if (v.categoryCode && !categoryId) errors.push(`unknown category ${v.categoryCode}`);
+        const cat = v.categoryCode ? catOf(v.categoryCode) : {};
+        const categoryId = cat.id;
+        if (v.categoryCode && cat.ambiguous) errors.push(`category name ${v.categoryCode} matches more than one category; use its code`);
+        else if (v.categoryCode && !categoryId) errors.push(`unknown category ${v.categoryCode}`);
         data.categoryId = categoryId;
       } else {
         for (const k of ['type', 'nature', 'frequency'] as const) {
-          const val = (v[k] ?? '').toLowerCase().replace(/[\s-]+/g, '_');
+          const raw = (v[k] ?? '').toLowerCase().trim().replace(/[\s/-]+/g, '_');
+          const val = SYNONYMS[k]![raw] ?? raw;
           if (v[k] && !ENUMS[k]!.includes(val)) errors.push(`${k} must be one of ${ENUMS[k]!.join(', ')}`);
           data[k] = val;
         }

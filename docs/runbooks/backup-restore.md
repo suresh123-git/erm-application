@@ -40,3 +40,6 @@ The report is in `ops/drills/`.
 **Still to do (SEC-03):**
 - Run the drill against the production backup provider, with point-in-time recovery.
 - Time the whole RTO end to end, including DNS and repointing.
+
+## Production drill on RDS (SEC-03)
+`ENV=staging ops/rds-restore-drill.sh` restores the live database to a point in time as a new instance, without touching the source. It checks the audit chain, forced RLS, the API role's rights and recent anchors against S3 Object Lock, records RTO and RPO evidence in `ops/drills/`, then deletes the copy. Run it at least half-yearly in production (RBI 2026 Ch V-Y).
