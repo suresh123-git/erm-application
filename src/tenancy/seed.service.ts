@@ -29,7 +29,18 @@ const IMPACTS: [string, string, string][] = [
   ['FINANCIAL', 'Financial loss', 'currency'], ['REPUTATION', 'Reputation', 'rating'], ['REGULATORY', 'Regulatory', 'rating'],
   ['CUSTOMER', 'Customer harm', 'count'], ['OPERATIONS', 'Operational disruption', 'days'], ['SAFETY', 'Health and safety', 'rating'],
 ];
-const RANGES: [string, string][] = [['RISK', 'R-'], ['ACTION', 'A-'], ['CONTROL', 'C-'], ['CONTROL_TEST', 'CT-'], ['ISSUE', 'I-']];
+const RANGES: [string, string][] = [['RISK', 'R-'], ['ACTION', 'A-'], ['CONTROL', 'C-'], ['CONTROL_TEST', 'CT-'], ['ISSUE', 'I-'], ['INCIDENT', 'INC-']];
+/**
+ * Starting regulator clocks. Hours and triggers come from the compliance research and are pending
+ * legal review; tenants adjust them. A rule fires when the incident matches its flags and the
+ * incident's org unit (or an ancestor) carries one of its entity types.
+ */
+const REGULATOR_RULES: { code: string; regulator: string; description: string; hours: number; cyber?: boolean; personal?: boolean; entityTypes: string[]; ref: string }[] = [
+  { code: 'CERTIN_6H', regulator: 'CERT-In', description: 'Report specified cyber incidents within 6 hours of noticing them (CERT-In directions, 28 Apr 2022)', hours: 6, cyber: true, entityTypes: ['india_body_corporate'], ref: 'IN_CERTIN_2022:CERTIN-1' },
+  { code: 'RBI_CYBER_6H', regulator: 'RBI', description: 'Report cyber incidents to RBI within 6 hours (31 Jul 2026 directions, from a secondary summary: verify)', hours: 6, cyber: true, entityTypes: ['rbi_regulated_entity'], ref: 'IN_RBI_IT_GOV_2023:ITG-2026-1' },
+  { code: 'DPDP_72H', regulator: 'Data Protection Board of India', description: 'Detailed personal data breach report within 72 hours (DPDP Rules 2025, Rule 7)', hours: 72, personal: true, entityTypes: ['data_fiduciary'], ref: 'IN_DPDP_2023:DPDP-R7' },
+  { code: 'GDPR_72H', regulator: 'EU supervisory authority', description: 'Notify a personal data breach within 72 hours where feasible (GDPR Art. 33)', hours: 72, personal: true, entityTypes: ['eu_personal_data'], ref: 'EU_GDPR:ART33' },
+];
 /** Starting retention for evidence; tenants set their own per regulator. */
 const RETENTION: [string, number, string][] = [
   ['DEFAULT', 8, 'Starting value: Companies Act 2013 s.128(5) keeps books of account 8 years. Adjust per regulator.'],
@@ -86,6 +97,13 @@ export class TenantSeedService {
     }
     for (const [type, prefix] of RANGES) {
       await q.query('INSERT INTO number_range (tenant_id, object_type, prefix) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [q.tenantId, type, prefix]);
+    }
+    for (const r of REGULATOR_RULES) {
+      await q.query(
+        `INSERT INTO regulator_rule (tenant_id, id, code, regulator, description, hours, when_cyber, when_personal, entity_types, requirement_ref)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT DO NOTHING`,
+        [q.tenantId, newId(), r.code, r.regulator, r.description, r.hours, !!r.cyber, !!r.personal, r.entityTypes, r.ref],
+      );
     }
     for (const [type, years, basis] of RETENTION) {
       await q.query('INSERT INTO retention_rule (tenant_id, object_type, years, basis) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING', [q.tenantId, type, years, basis]);

@@ -28,10 +28,12 @@
     "@nestjs/throttler": "^6.8.0",
     "helmet": "^9.0.0",
     "jose": "^6.3.1",
+    "pdfkit": "^0.21.0",
     "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
     "uuid": "^14.0.3",
+    "write-excel-file": "4.1.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -39,6 +41,7 @@
     "@swc/core": "^1.16.32",
     "@types/express": "^5.0.6",
     "@types/node": "^22.20.8",
+    "@types/pdfkit": "^0.17.7",
     "@types/pg": "^8.23.1",
     "@types/supertest": "^7.2.1",
     "supertest": "^7.3.2",

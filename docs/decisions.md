@@ -152,3 +152,40 @@ Short architecture decision records. Newest last.
 **Decision:** Security events about refused operations (malware blocked, integrity failure) are written in a separate transaction.
 
 **Why:** The refusal rolls back the request's transaction, which would otherwise erase the evidence of the attempt.
+
+## ADR-018 Regulator clocks are tenant data, timed from awareness
+**Decision:**
+- Reporting deadlines live in `regulator_rule` per tenant. They are seeded with CERT-In 6 h, RBI cyber 6 h, DPDP 72 h and GDPR 72 h, and tenants can change hours, scope and activation.
+- A rule fires on an incident when its flags match (cyber, personal data, minimum severity) and the incident's org unit or an ancestor carries one of its entity types (the same entity types as ADR-014).
+- The clock starts at `aware_at`, which defaults to the moment of intake. Triage can add clocks when new facts appear; clocks never disappear.
+- An incident cannot close while a clock is pending. A clock is resolved by a submission reference or a reasoned "not required".
+
+**Why:** Deadlines change and differ by entity, and regulators count from when the organisation knew. The seeded hours come from secondary summaries and need legal review (CMP-06).
+
+## ADR-019 Losses are a ledger
+**Decision:** Loss line items (gross loss, recovery, insurance recovery, provision, provision release) are append-only rows with currency and booking date, like the score ledger (ADR-009 pattern, SAP ACDOCA). Corrections are new lines. Totals come from the `v_comp_incident_loss` view per currency; amounts are never converted.
+
+## ADR-020 Issues close only after independent validation
+**Decision:**
+- Remediation is an action plan under the issue (`parent_type = 'issue'`), so actions behave the same for risks and issues.
+- Asking for validation needs every remediation action closed and at least one done.
+- The validator needs `ISSUE VALIDATE` and must be neither the owner nor whoever asked for validation. Due-date extensions follow the same rule.
+
+## ADR-021 Reporting views are layered; scheduled exports run per recipient
+**Decision:**
+- Basic views (`v_basic_*`) give one stable shape per entity; composite views (`v_comp_*`) add business meaning (current scores, ageing, net loss). All use `security_invoker`, so RLS applies. Dashboards and exports are the consumption layer.
+- Every query applies the user's org scope through `coversOrg`.
+- A scheduled export is built separately for each recipient with that recipient's own visibility, and only that recipient can download it. A recipient without the read permission gets nothing.
+- Text cells that start with `=`, `+`, `-`, `@`, tab or carriage return are prefixed with an apostrophe in XLSX output.
+- Every on-demand export writes a `report.exported` security event.
+
+## ADR-022 Board packs are frozen, hashed snapshots
+**Decision:**
+- A board pack stores its figures as jsonb at creation, with a SHA-256 of the canonical JSON. A database trigger refuses any change to the data or hash, and to commentary once the pack leaves draft. Deletes are revoked.
+- Figures are enterprise-wide because the pack is for the board; preparing needs `BOARD_PACK PREPARE`.
+- Submission needs commentary in every section and starts the `BOARD_PACK` workflow, approved by the CRO role. Only a holder of `BOARD_PACK APPROVE` can release, and only an approved pack.
+- Board members hold only `BOARD_PACK DISPLAY` and see released packs, nothing else.
+- The PDF is rendered on demand from the frozen data with a fixed creation date, so the same pack gives the same file.
+- Periods are calendar quarters, halves and years for now; a fiscal-year offset is a customizing item for B5.
+
+**Why:** What the board approved must be exactly what it later reads, and anyone can check that with the hash.

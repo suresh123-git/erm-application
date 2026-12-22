@@ -101,6 +101,22 @@ export class AuthzService {
     );
     return rows.map((r) => r.userId);
   }
+
+  /** Active users holding object + activity with a scope that covers the org unit. */
+  async holders(q: Tx, object: string, activity: string, orgUnitId: string): Promise<string[]> {
+    const rows = await q.query<{ userId: string }>(
+      `SELECT DISTINCT ur.user_id
+         FROM user_role ur
+         JOIN role_permission rp ON rp.tenant_id = ur.tenant_id AND rp.role_id = ur.role_id
+         JOIN permission p ON p.id = rp.permission_id AND p.object_code = $1 AND p.activity = $2
+         JOIN org_unit s ON s.tenant_id = ur.tenant_id AND s.id = ur.scope_org_id
+         JOIN org_unit t ON t.tenant_id = ur.tenant_id AND t.id = $3
+         JOIN app_user u ON u.tenant_id = ur.tenant_id AND u.id = ur.user_id AND u.status = 'active'
+        WHERE ${COVERS}`,
+      [object, activity, orgUnitId],
+    );
+    return rows.map((r) => r.userId);
+  }
 }
 
 /** Segregation of duties: the person who makes a change may not also check it. */
