@@ -134,7 +134,7 @@ jobs:
         run: |
           gen() { openssl rand -base64 36 | tr '+/' '-_' | tr -d '=\n'; }
           APP_DB_PASSWORD=$(gen)
-          for name in AUTH_DEV_SECRET PLATFORM_API_KEY INTEGRATION_SECRET_KEY; do
+          for name in AUTH_DEV_SECRET PLATFORM_API_KEY INTEGRATION_SECRET_KEY CONFIG_TRANSPORT_KEY SESSION_SIGNING_SECRET; do
             value=$(gen); echo "::add-mask::$value"; echo "$name=$value" >> "$GITHUB_ENV"
           done
           echo "::add-mask::$APP_DB_PASSWORD"

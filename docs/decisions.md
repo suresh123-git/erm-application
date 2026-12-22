@@ -408,3 +408,18 @@ Short architecture decision records. Newest last.
 - Turning MFA on requires proving MFA first.
 
 **Why:** the rest of the API keeps one bearer-token model. A well-maintained library handles XML signature checks, and tests cover forged signatures, replays, unknown requests, wrong audiences and open redirects.
+
+## ADR-050 Catalog refreshed from primary sources; licensed wording stays with the tenant
+**Decision:** the compliance catalog was checked against primary sources on 22 Dec 2026.
+- **Primary sources used:** CERT-In, MeitY's DPDP Rules, RBI's 2026 cyber directions and 2025 outsourcing directions, the SEBI CSCRF and its 24 Aug 2026 circular, the IRDAI 2026 circular, and SEBI LODR.
+- **How obligations are written:** in our own words, with the clause (`citation`), the source (`source_url`), and a `verify_note` wherever the primary text could not confirm a detail.
+- **Repealed texts:**
+  - RBI IT Governance 2023 is replaced by the 2026 cyber directions.
+  - RBI IT Outsourcing 2023 is replaced by the 2025 outsourcing directions.
+  - IRDAI 2023 is replaced by the IRDAI 2026 guidelines.
+  - Each repealed text is marked `superseded`, so existing mappings stay readable, but it no longer applies by entity type.
+- **Licensed standards:**
+  - ISO 27001 Annex A, NIST CSF 2.0 categories, COSO's 20 principles and the SOC 2 criteria groups are loaded as structure with our summaries.
+  - A tenant loads the licensed wording from its own copy (`PUT /v1/frameworks/:id/texts`). That text stays in the tenant's rows and is never shared.
+
+**Why:** the regulations are public, so the obligations can be complete now. ISO, COSO and AICPA texts are licensed per organisation. The legal review (CMP-06) becomes a tick-list against linked clauses (`docs/compliance/legal-review.md`) rather than research.

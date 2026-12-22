@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
 import { AuditService } from '../audit/audit.service.js';
-import { notFound } from '../common/errors.js';
+import { notFound, badRequest } from '../common/errors.js';
 import type { Tx } from '../database/db.service.js';
 import { OPERATING_SQL } from '../controls/controls.service.js';
 import { controlEffectiveness, Operating, Rating } from '../controls/effectiveness.js';
@@ -12,6 +12,11 @@ export const ENTITY_TYPES = [
   'company', 'listed_entity', 'sebi_regulated_entity', 'rbi_regulated_entity', 'insurer', 'data_fiduciary', 'india_body_corporate', 'eu_personal_data',
 ] as const;
 
+export const textInput = z.object({
+  // Where the wording comes from, e.g. "ISO/IEC 27001:2022, licence 12345, purchased 2026-03".
+  source: z.string().trim().min(3).max(300),
+  texts: z.array(z.object({ ref: z.string().min(1).max(40), text: z.string().trim().min(1).max(20_000) })).min(1).max(500),
+});
 export const mapInput = z.object({ coverage: z.enum(['full', 'partial']).default('full'), rationale: z.string().max(4000).optional() });
 export const applicabilityInput = z.object({ requirementId: z.string().uuid(), orgUnitId: z.string().uuid(), applicable: z.boolean(), rationale: z.string().trim().min(10).max(4000) });
 
@@ -40,7 +45,7 @@ export class ComplianceService {
 
   frameworks(q: Tx) {
     return q.query(
-      `SELECT f.id, f.code, f.name, f.version, f.jurisdiction, f.obligation_type, f.applies_to, f.effective_from, f.source_url, f.notes, f.review_status,
+      `SELECT f.id, f.code, f.name, f.version, f.jurisdiction, f.obligation_type, f.applies_to, f.effective_from, f.effective_to, f.status, f.superseded_by, f.checked_on, f.source_url, f.notes, f.review_status,
               (SELECT count(*)::int FROM requirement r WHERE r.framework_id = f.id) AS requirements
          FROM framework f ORDER BY f.jurisdiction DESC, f.code`,
     );
@@ -49,7 +54,36 @@ export class ComplianceService {
   async requirements(q: Tx, frameworkId: string) {
     const f = await q.one('SELECT id FROM framework WHERE id = $1', [frameworkId]);
     if (!f) throw notFound('Framework');
-    return q.query('SELECT id, ref, title, detail, parent_id, effective_from, effective_to FROM requirement WHERE framework_id = $1 ORDER BY sort_order, ref', [frameworkId]);
+    return q.query(
+      `SELECT r.id, r.ref, r.title, r.detail, r.parent_id, r.effective_from, r.effective_to, r.citation, r.source_url, r.verify_note,
+              t.text AS licensed_text, t.source AS licensed_text_source
+         FROM requirement r LEFT JOIN tenant_requirement_text t ON t.requirement_id = r.id
+        WHERE r.framework_id = $1 ORDER BY r.sort_order, r.ref`,
+      [frameworkId],
+    );
+  }
+
+  /**
+   * Loads this tenant's own licensed wording for a framework's requirements (ISO, COSO, AICPA). The
+   * text stays with the tenant; the shared catalog never holds licensed material.
+   */
+  async loadText(q: Tx, actor: string, frameworkId: string, input: z.infer<typeof textInput>) {
+    const f = await q.one<{ code: string }>('SELECT code FROM framework WHERE id = $1', [frameworkId]);
+    if (!f) throw notFound('Framework');
+    const refs = new Map((await q.query<{ id: string; ref: string }>('SELECT id, ref FROM requirement WHERE framework_id = $1', [frameworkId])).map((r) => [r.ref, r.id]));
+    const unknown = input.texts.filter((t) => !refs.has(t.ref)).map((t) => t.ref);
+    if (unknown.length) throw badRequest('unknown_requirement', `No such requirement in ${f.code}: ${unknown.slice(0, 10).join(', ')}`, { unknown });
+    for (const t of input.texts) {
+      const id = refs.get(t.ref)!;
+      const before = await q.one<{ text: string }>('SELECT text FROM tenant_requirement_text WHERE requirement_id = $1', [id]);
+      await q.query(
+        `INSERT INTO tenant_requirement_text (tenant_id, requirement_id, text, source, loaded_by) VALUES ($1, $2, $3, $4, $5)
+         ON CONFLICT (tenant_id, requirement_id) DO UPDATE SET text = EXCLUDED.text, source = EXCLUDED.source, loaded_by = EXCLUDED.loaded_by, loaded_at = now()`,
+        [q.tenantId, id, t.text, input.source, actor],
+      );
+      await this.audit.record(q, { objectType: 'REQUIREMENT_TEXT', objectId: id, action: before ? 'update' : 'create', before: before ? { length: before.text.length } : null, after: { framework: f.code, ref: t.ref, source: input.source, length: t.text.length } });
+    }
+    return { framework: f.code, loaded: input.texts.length };
   }
 
   /** One control can satisfy requirements in many frameworks (common-control mapping). */
@@ -95,7 +129,7 @@ export class ComplianceService {
    * Controls count when they sit in the unit, an ancestor or a descendant.
    */
   async coverage(q: Tx, frameworkId: string, orgUnitId: string) {
-    const f = await q.one<{ code: string; name: string; appliesTo: string[]; obligationType: string }>('SELECT code, name, applies_to, obligation_type FROM framework WHERE id = $1', [frameworkId]);
+    const f = await q.one<{ code: string; name: string; appliesTo: string[]; obligationType: string; status: string; supersededBy: string | null }>('SELECT code, name, applies_to, obligation_type, status, superseded_by FROM framework WHERE id = $1', [frameworkId]);
     if (!f) throw notFound('Framework');
     const ou = await q.one<{ path: string }>('SELECT path FROM org_unit WHERE id = $1', [orgUnitId]);
     if (!ou) throw notFound('Org unit');
@@ -106,7 +140,11 @@ export class ComplianceService {
               (SELECT a.rationale FROM applicability a JOIN org_unit x ON x.tenant_id = a.tenant_id AND x.id = a.org_unit_id
                 WHERE a.requirement_id = r.id AND $2 LIKE x.path || '%' ORDER BY length(x.path) DESC LIMIT 1) AS rationale,
               EXISTS (SELECT 1 FROM org_unit x WHERE $2 LIKE x.path || '%' AND x.entity_types && $3::text[]) AS derived
-         FROM requirement r WHERE r.framework_id = $1 ORDER BY r.sort_order, r.ref`,
+         FROM requirement r WHERE r.framework_id = $1
+          -- Grouping rows (a function, a chapter) are headings, unless a control was mapped to one directly.
+          AND (NOT EXISTS (SELECT 1 FROM requirement c WHERE c.parent_id = r.id)
+               OR EXISTS (SELECT 1 FROM control_requirement_map m WHERE m.requirement_id = r.id))
+        ORDER BY r.sort_order, r.ref`,
       [frameworkId, ou.path, f.appliesTo],
     );
     const controls = await q.query<{ requirementId: string; controlId: string; controlNo: string; title: string; coverage: string; operating: Operating; design: Rating }>(
@@ -122,7 +160,8 @@ export class ComplianceService {
       [reqs.map((r) => r.id), ou.path],
     );
     const items = reqs.map((r) => {
-      const applicable = r.explicit ?? (f.appliesTo.length > 0 && r.derived);
+      // A repealed framework no longer applies by entity type; an explicit decision still counts.
+      const applicable = r.explicit ?? (f.status !== 'superseded' && f.appliesTo.length > 0 && r.derived);
       const mapped = controls.filter((c) => c.requirementId === r.id).map((c) => ({ controlId: c.controlId, controlNo: c.controlNo, title: c.title, coverage: c.coverage, operating: c.operating, effectiveness: controlEffectiveness(c.design, c.operating) }));
       return {
         requirementId: r.id, ref: r.ref, title: r.title, applicable,

@@ -122,7 +122,7 @@ describe('deadline sweep', () => {
 describe('regulator rules', () => {
   it('are seeded per tenant and editable by configuration admins only', async () => {
     const rules = await t.http.get('/v1/regulator-rules').set(w.ten.auth(w.manager.token)).expect(200);
-    expect(rules.body.map((r: { code: string }) => r.code)).toEqual(['CERTIN_6H', 'DPDP_72H', 'GDPR_72H', 'RBI_CYBER_6H']);
+    expect(rules.body.map((r: { code: string }) => r.code)).toEqual(['CERTIN_6H', 'DPDP_72H', 'GDPR_72H', 'IRDAI_CYBER_6H', 'RBI_CYBER_6H', 'SEBI_CYBER_6H']);
     const gdpr = rules.body.find((r: { code: string }) => r.code === 'GDPR_72H');
     await t.http.patch(`/v1/regulator-rules/${gdpr.id}`).set(w.ten.auth(w.manager.token)).send({ active: false }).expect(403);
     const upd = await t.http.patch(`/v1/regulator-rules/${gdpr.id}`).set(w.ten.auth()).send({ active: false }).expect(200);

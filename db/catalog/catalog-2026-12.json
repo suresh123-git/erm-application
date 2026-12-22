@@ -1,0 +1,2449 @@
+{
+  "checkedOn": "2026-12-22",
+  "frameworks": [
+    {
+      "code": "IN_CERTIN_2022",
+      "update": true,
+      "effective_from": "2022-06-27",
+      "status": "in_force",
+      "source_url": "https://www.cert-in.org.in/PDF/CERT-In_Directions_70B_28.04.2022.pdf",
+      "notes": "Directions No. 20(3)/2022-CERT-In of 28 Apr 2022, in force 60 days after issue (27 Jun 2022). Applies to service providers, intermediaries, data centres, body corporates and government organisations. CERT-In FAQs (May 2022) clarify scope.",
+      "reqs": [
+        {
+          "ref": "CERTIN-1",
+          "title": "Report specified cyber incidents to CERT-In within 6 hours",
+          "detail": "Report any incident type listed in Annexure I within 6 hours of noticing it or being told of it, by email, phone or fax to CERT-In.",
+          "citation": "Direction (ii); Annexure I",
+          "source_url": "https://www.cert-in.org.in/PDF/CERT-In_Directions_70B_28.04.2022.pdf",
+          "verify": null,
+          "parent": null,
+          "effective_from": null
+        },
+        {
+          "ref": "CERTIN-2",
+          "title": "Keep ICT logs for a rolling 180 days, stored in India",
+          "detail": "Enable logging on all ICT systems, keep the logs secure and within Indian jurisdiction for a rolling 180 days, and hand them to CERT-In with an incident report or on its direction.",
+          "citation": "Direction (iv)",
+          "source_url": "https://www.cert-in.org.in/PDF/CERT-In_Directions_70B_28.04.2022.pdf",
+          "verify": null,
+          "parent": null,
+          "effective_from": null
+        },
+        {
+          "ref": "CERTIN-3",
+          "title": "Synchronise system clocks to NIC or NPL time",
+          "detail": "Connect every ICT system clock to the NTP servers of NIC or NPL, or to servers traceable to them. Entities spanning several countries may use another accurate source that does not drift from NIC or NPL.",
+          "citation": "Direction (i)",
+          "source_url": "https://www.cert-in.org.in/PDF/CERT-In_Directions_70B_28.04.2022.pdf",
+          "verify": null,
+          "parent": null,
+          "effective_from": null
+        },
+        {
+          "ref": "CERTIN-4",
+          "title": "Name a Point of Contact and act on CERT-In orders",
+          "detail": "Designate a Point of Contact, register it with CERT-In in the Annexure II format and keep it current; supply information or help CERT-In orders, within the time the order sets.",
+          "citation": "Direction (iii)",
+          "source_url": "https://www.cert-in.org.in/PDF/CERT-In_Directions_70B_28.04.2022.pdf",
+          "verify": null,
+          "parent": null,
+          "effective_from": null
+        },
+        {
+          "ref": "CERTIN-5",
+          "title": "Data centres, VPS, cloud and VPN providers keep validated subscriber records for 5 years",
+          "detail": "Record validated names, hire period, allotted IPs, registration email/IP/time, purpose, validated address and contacts, and ownership pattern; keep them 5 years after the registration ends, or longer if another law says so.",
+          "citation": "Direction (v)",
+          "source_url": "https://www.cert-in.org.in/PDF/CERT-In_Directions_70B_28.04.2022.pdf",
+          "verify": null,
+          "parent": null,
+          "effective_from": null
+        },
+        {
+          "ref": "CERTIN-6",
+          "title": "Virtual asset service providers keep KYC and transaction records for 5 years",
+          "detail": "Keep KYC information and enough transaction detail (parties, IPs with time and zone, transaction ID, keys or addresses, nature, date, amount) to reconstruct each transaction, for 5 years.",
+          "citation": "Direction (vi)",
+          "source_url": "https://www.cert-in.org.in/PDF/CERT-In_Directions_70B_28.04.2022.pdf",
+          "verify": null,
+          "parent": null,
+          "effective_from": null
+        },
+        {
+          "ref": "CERTIN-ANNEX-I",
+          "title": "Reportable incident types (20 categories)",
+          "detail": "Annexure I lists 20 types, from targeted scanning and compromise of critical systems through ransomware, phishing, DDoS, data breach and leak, payment-system and cloud attacks, to attacks on AI and ML systems. Use it to classify incidents for the 6-hour clock.",
+          "citation": "Annexure I",
+          "source_url": "https://www.cert-in.org.in/PDF/CERT-In_Directions_70B_28.04.2022.pdf",
+          "verify": null,
+          "parent": null,
+          "effective_from": null
+        }
+      ]
+    },
+    {
+      "code": "IN_DPDP_2023",
+      "update": true,
+      "effective_from": "2027-05-13",
+      "status": "upcoming",
+      "source_url": "https://www.meity.gov.in/static/uploads/2025/11/53450e6e5dc0bfa85ebd78686cadad39.pdf",
+      "notes": "Rules notified 13 Nov 2025 (Gazette). Rule 1: rules 1, 2 and 17-21 in force at once; rule 4 (consent managers) one year later (13 Nov 2026); rules 3, 5-16, 22 and 23 eighteen months later (13 May 2027). Penalties under the Act reach INR 250 crore for failed security safeguards.",
+      "reqs": [
+        {
+          "ref": "DPDP-R3",
+          "title": "Give a stand-alone, plain-language notice before consent",
+          "detail": "The notice must make sense on its own, itemise the personal data and each purpose, and explain how to withdraw consent (as easily as it was given), exercise rights and complain to the Board.",
+          "citation": "Rule 3; Act s.5",
+          "source_url": "https://www.meity.gov.in/static/uploads/2025/11/53450e6e5dc0bfa85ebd78686cadad39.pdf",
+          "verify": null,
+          "parent": null,
+          "effective_from": "2027-05-13"
+        },
+        {
+          "ref": "DPDP-R6",
+          "title": "Reasonable security safeguards, at least the Rule 6 list",
+          "detail": "At minimum: encryption, masking or tokenisation; access control; logging and monitoring to detect and investigate misuse; backups and continuity; one-year retention of logs and personal data unless another law says otherwise; security terms in processor contracts; and organisational measures to make these stick.",
+          "citation": "Rule 6; Act s.8(5)",
+          "source_url": "https://www.meity.gov.in/static/uploads/2025/11/53450e6e5dc0bfa85ebd78686cadad39.pdf",
+          "verify": null,
+          "parent": null,
+          "effective_from": "2027-05-13"
+        },
+        {
+          "ref": "DPDP-R7",
+          "title": "Notify personal data breaches: principals and the Board without delay, full report within 72 hours",
+          "detail": "Tell each affected person without delay, in plain words through their account or registered contact, what happened, likely effects, what you did and what they can do. Tell the Board without delay, then within 72 hours (or longer if the Board allows) give the facts, mitigation, who caused it if known, remedies and the notices sent.",
+          "citation": "Rule 7; Act s.8(6)",
+          "source_url": "https://www.meity.gov.in/static/uploads/2025/11/53450e6e5dc0bfa85ebd78686cadad39.pdf",
+          "verify": null,
+          "parent": null,
+          "effective_from": "2027-05-13"
+        },
+        {
+          "ref": "DPDP-LOG",
+          "title": "Keep personal data, traffic data and processing logs for at least one year",
+          "detail": "Rule 8(3) requires the fiduciary and its processors to keep the personal data, related traffic data and processing logs for at least one year after processing, for the Seventh Schedule purposes, then erase them unless a law requires longer.",
+          "citation": "Rule 8(3); Seventh Schedule",
+          "source_url": "https://www.meity.gov.in/static/uploads/2025/11/53450e6e5dc0bfa85ebd78686cadad39.pdf",
+          "verify": null,
+          "parent": null,
+          "effective_from": "2027-05-13"
+        },
+        {
+          "ref": "DPDP-R8",
+          "title": "Erase data once its purpose is served; warn 48 hours before erasure",
+          "detail": "Large e-commerce, social media and online gaming platforms in the Third Schedule must erase data three years after the person last engaged, and every fiduciary erases once the purpose is no longer served unless a law requires retention. Tell the person at least 48 hours before erasure.",
+          "citation": "Rule 8(1)-(2); Third Schedule; Act s.8(7)",
+          "source_url": "https://www.meity.gov.in/static/uploads/2025/11/53450e6e5dc0bfa85ebd78686cadad39.pdf",
+          "verify": "Online gaming row of the Third Schedule was cut off in the captured text; confirm its period.",
+          "parent": null,
+          "effective_from": "2027-05-13"
+        },
+        {
+          "ref": "DPDP-R9",
+          "title": "Publish a contact for data protection questions",
+          "detail": "Show the business contact of the Data Protection Officer (or another person who can answer) prominently on the website or app, and include it in every reply to a rights request.",
+          "citation": "Rule 9; Act s.8(9)",
+          "source_url": "https://www.meity.gov.in/static/uploads/2025/11/53450e6e5dc0bfa85ebd78686cadad39.pdf",
+          "verify": null,
+          "parent": null,
+          "effective_from": "2027-05-13"
+        },
+        {
+          "ref": "DPDP-R10",
+          "title": "Verifiable parental consent for children; guardian checks for persons with disability",
+          "detail": "Before processing a child's data, verify that the consenting parent is an identifiable adult using reliable details or a token from an authorised provider such as DigiLocker. For a person with a disability, verify the lawful guardian's appointment.",
+          "citation": "Rules 10-11; Act s.9",
+          "source_url": "https://www.meity.gov.in/static/uploads/2025/11/53450e6e5dc0bfa85ebd78686cadad39.pdf",
+          "verify": null,
+          "parent": null,
+          "effective_from": "2027-05-13"
+        },
+        {
+          "ref": "DPDP-SDF",
+          "title": "Significant data fiduciaries: yearly DPIA and audit, algorithm checks, data localisation",
+          "detail": "Every 12 months run a Data Protection Impact Assessment and an audit and send significant findings to the Board; check that algorithmic software does not put rights at risk; keep data that the government specifies inside India.",
+          "citation": "Rule 13; Act s.10",
+          "source_url": "https://www.meity.gov.in/static/uploads/2025/11/53450e6e5dc0bfa85ebd78686cadad39.pdf",
+          "verify": null,
+          "parent": null,
+          "effective_from": "2027-05-13"
+        },
+        {
+          "ref": "DPDP-R14",
+          "title": "Publish how to exercise rights; resolve grievances within 90 days",
+          "detail": "Explain how people make access, correction and erasure requests and what details they need; answer grievances within a reasonable time of no more than 90 days; let people nominate someone to act for them.",
+          "citation": "Rule 14; Act ss.11-14",
+          "source_url": "https://www.meity.gov.in/static/uploads/2025/11/53450e6e5dc0bfa85ebd78686cadad39.pdf",
+          "verify": null,
+          "parent": null,
+          "effective_from": "2027-05-13"
+        },
+        {
+          "ref": "DPDP-R15",
+          "title": "Cross-border transfers follow any government conditions",
+          "detail": "Transfers outside India are allowed, subject to requirements the central government sets by order about making data available to foreign states.",
+          "citation": "Rule 15; Act s.16",
+          "source_url": "https://www.meity.gov.in/static/uploads/2025/11/53450e6e5dc0bfa85ebd78686cadad39.pdf",
+          "verify": null,
+          "parent": null,
+          "effective_from": "2027-05-13"
+        }
+      ]
+    },
+    {
+      "code": "IN_RBI_CYBER_2026",
+      "update": false,
+      "name": "RBI (Commercial Banks – Cybersecurity, Technology: Risk, Resilience and Assurance Framework) Directions, 2026",
+      "version": "31 Jul 2026 (RBI/DoS/2026-27/410), updated 1 Oct 2026",
+      "jurisdiction": "IN",
+      "obligation_type": "DIRECTION",
+      "applies_to": [
+        "rbi_regulated_entity"
+      ],
+      "effective_from": "2026-07-31",
+      "status": "in_force",
+      "source_url": "https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=13643",
+      "notes": "In force on issue (31 Jul 2026), no transition. Repeals the 2023 IT Governance Master Direction and the 2016 Cyber Security Framework for commercial banks. Text follows the Commercial Banks version; RBI issued parallel directions for small finance banks, payments banks, UCBs, NBFCs, credit information companies and AIFIs with entity-specific differences.",
+      "reqs": [
+        {
+          "ref": "CTRRA-II-A",
+          "title": "Board approves IT, information security, cybersecurity and BCP policies and reviews them yearly",
+          "detail": "The Board approves the IT, information security, cybersecurity and business continuity policies and reviews them at least once a year.",
+          "citation": "Ch II-A, paras 7-8",
+          "source_url": "https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=13643",
+          "verify": null,
+          "parent": null,
+          "effective_from": null
+        },
+        {
+          "ref": "CTRRA-III-B",
+          "title": "Separate Board-approved cybersecurity policy",
+          "detail": "Keep a cybersecurity policy distinct from the broader IT and information security policy, approved by the Board.",
+          "citation": "Ch III-B, paras 14-15",
+          "source_url": "https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=13643",
+          "verify": null,
+          "parent": null,
+          "effective_from": null
+        },
+        {
+          "ref": "CTRRA-III-C",
+          "title": "IT Strategy Committee: 3+ directors, expert independent chair, quarterly",
+          "detail": "A Board-level IT Strategy Committee of at least three directors, chaired by an independent director with at least 7 years of IT expertise, meets at least quarterly and reviews BCP/DR at least yearly.",
+          "citation": "Ch III-C, paras 16-19",
+          "source_url": "https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=13643",
+          "verify": null,
+          "parent": null,
+          "effective_from": null
+        },
+        {
+          "ref": "CTRRA-III-D",
+          "title": "IT Steering Committee meets at least quarterly",
+          "detail": "Senior management runs the Board-approved IT strategy through an IT Steering Committee that meets at least every quarter.",
+          "citation": "Ch III-D, paras 21-22",
+          "source_url": "https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=13643",
+          "verify": null,
+          "parent": null,
+          "effective_from": null
+        },
+        {
+          "ref": "CTRRA-III-G",
+          "title": "CISO reports to the risk function; quarterly cyber risk review",
+          "detail": "Appoint a CISO (preferably General Manager rank) reporting to the risk executive, who reviews cyber risk with the Board, its risk committee or the ITSC at least quarterly.",
+          "citation": "Ch III-G, paras 27-28",
+          "source_url": "https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=13643",
+          "verify": null,
+          "parent": null,
+          "effective_from": null
+        },
+        {
+          "ref": "CTRRA-III-J",
+          "title": "No end-of-support technology; refresh plan",
+          "detail": "Avoid hardware and software past end of support and keep a refresh plan to replace them in time.",
+          "citation": "Ch III-J, paras 34-38",
+          "source_url": "https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=13643",
+          "verify": null,
+          "parent": null,
+          "effective_from": null
+        },
+        {
+          "ref": "CTRRA-IV",
+          "title": "Yearly IT and information security risk review and rating",
+          "detail": "The Board risk committee, with the ITSC, updates the IT risk policy at least yearly; security infrastructure and policies are reviewed yearly and risks rated low to very high.",
+          "citation": "Ch IV-A to IV-C, paras 39-46",
+          "source_url": "https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=13643",
+          "verify": null,
+          "parent": null,
+          "effective_from": null
+        },
+        {
+          "ref": "CTRRA-V-A",
+          "title": "Asset inventory, data classification and data dictionary",
+          "detail": "Keep an up-to-date inventory of IT assets, classify data, and maintain an enterprise data dictionary.",
+          "citation": "Ch V-A, paras 47-50",
+          "source_url": "https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=13643",
+          "verify": null,
+          "parent": null,
+          "effective_from": null
+        },
+        {
+          "ref": "CTRRA-V-B",
+          "title": "Data leak prevention, including remote wipe of mobile devices",
+          "detail": "Run a comprehensive data leak prevention programme, including the ability to wipe lost mobile devices.",
+          "citation": "Ch V-B, paras 51-54",
+          "source_url": "https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=13643",
+          "verify": null,
+          "parent": null,
+          "effective_from": null
+        },
+        {
+          "ref": "CTRRA-V-D",
+          "title": "Software inventory and emergency patching of actively exploited flaws",
+          "detail": "Keep a central software inventory, control installation, and patch critical vulnerabilities that are being actively exploited as an emergency.",
+          "citation": "Ch V-D, paras 56-59",
+          "source_url": "https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=13643",
+          "verify": null,
+          "parent": null,
+          "effective_from": null
+        },
+        {
+          "ref": "CTRRA-V-I",
+          "title": "Secure development: threat modelling, secure coding, testing; source code or escrow",
+          "detail": "Threat-model and test applications before and after go-live, code securely, and hold vendor source code or an escrow, with vendor security certificates renewed on material changes.",
+          "citation": "Ch V-I, paras 79-92",
+          "source_url": "https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=13643",
+          "verify": null,
+          "parent": null,
+          "effective_from": null
+        },
+        {
+          "ref": "CTRRA-V-J",
+          "title": "Audit logs on critical systems, monitored regularly",
+          "detail": "Log activity on critical systems and review the logs regularly. (No retention period is set here; CERT-In's 180 days applies.)",
+          "citation": "Ch V-J, paras 93-97",
+          "source_url": "https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=13643",
+          "verify": null,
+          "parent": null,
+          "effective_from": null
+        },
+        {
+          "ref": "CTRRA-V-L",
+          "title": "Least privilege and MFA for privileged access to critical systems",
+          "detail": "Grant access on need; MFA is mandatory for privileged users of critical systems; no local admin rights on workstations; deactivate dormant accounts.",
+          "citation": "Ch V-L, paras 104-113",
+          "source_url": "https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=13643",
+          "verify": null,
+          "parent": null,
+          "effective_from": null
+        },
+        {
+          "ref": "CTRRA-V-O",
+          "title": "Email anti-spoofing with DMARC",
+          "detail": "Protect the bank's email domains against spoofing, including DMARC.",
+          "citation": "Ch V-O, paras 117-120",
+          "source_url": "https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=13643",
+          "verify": null,
+          "parent": null,
+          "effective_from": null
+        },
+        {
+          "ref": "CTRRA-V-Q",
+          "title": "Third-party risk: assessment, audit rights, RBI access",
+          "detail": "Assess vendor risk, keep the right to audit and RBI access, and require vendors to report incidents to the bank promptly.",
+          "citation": "Ch V-Q, paras 126-139",
+          "source_url": "https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=13643",
+          "verify": null,
+          "parent": null,
+          "effective_from": null
+        },
+        {
+          "ref": "CTRRA-V-W",
+          "title": "Vulnerability assessment every 6 months, penetration test every 12 months",
+          "detail": "For critical and customer-facing DMZ systems, run VA at least half-yearly and PT at least yearly; report remediation status to the ITSC and Information Security Committee at least quarterly.",
+          "citation": "Ch V-W, paras 149-161",
+          "source_url": "https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=13643",
+          "verify": null,
+          "parent": null,
+          "effective_from": null
+        },
+        {
+          "ref": "CTRRA-V-Y",
+          "title": "DR drills every 6 months, a full working day on DR, near-zero RPO",
+          "detail": "Drill disaster recovery for critical systems at least half-yearly, run from DR for at least a full working day, keep DC and DR identical, and meet an ITSC-approved minimal RTO with near-zero RPO for critical systems.",
+          "citation": "Ch V-Y, paras 163-174",
+          "source_url": "https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=13643",
+          "verify": null,
+          "parent": null,
+          "effective_from": null
+        },
+        {
+          "ref": "CTRRA-V-Z",
+          "title": "Report cyber incidents on DAKSH within 6 hours; Cyber Crisis Management Plan",
+          "detail": "Report cyber incidents to RBI on the DAKSH platform within 6 hours of detection, inform CERT-In, and keep a documented Cyber Crisis Management Plan.",
+          "citation": "Ch V-Z, paras 175-193",
+          "source_url": "https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=13643",
+          "verify": null,
+          "parent": null,
+          "effective_from": null
+        },
+        {
+          "ref": "CTRRA-V-BB",
+          "title": "Security awareness for staff, managers and the Board",
+          "detail": "Train new joiners, and train lower and middle management and the Board and senior management every year; check that awareness works.",
+          "citation": "Ch V-BB, paras 198-204",
+          "source_url": "https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=13643",
+          "verify": null,
+          "parent": null,
+          "effective_from": null
+        },
+        {
+          "ref": "CTRRA-VI",
+          "title": "24x7 Cyber Security Operations Centre",
+          "detail": "Run a CSOC with SIEM, threat intelligence and round-the-clock monitoring, briefing the Board and ITSC on threats.",
+          "citation": "Ch VI, paras 212-223",
+          "source_url": "https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=13643",
+          "verify": null,
+          "parent": null,
+          "effective_from": null
+        },
+        {
+          "ref": "CTRRA-VII",
+          "title": "IS audit policy approved by the Audit Committee and reviewed yearly",
+          "detail": "The Audit Committee approves the information systems audit policy, reviews it at least yearly, and audits are planned on risk.",
+          "citation": "Ch VII, paras 224-229",
+          "source_url": "https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=13643",
+          "verify": null,
+          "parent": null,
+          "effective_from": null
+        }
+      ]
+    },
+    {
+      "code": "IN_RBI_IT_GOV_2023",
+      "update": true,
+      "status": "superseded",
+      "superseded_by": "IN_RBI_CYBER_2026",
+      "effective_to": "2026-07-31",
+      "notes": "Repealed for commercial banks on 31 Jul 2026 by the Cybersecurity, Technology: Risk, Resilience and Assurance Framework Directions, 2026. Kept so existing control mappings and history stay readable; map controls to IN_RBI_CYBER_2026."
+    },
+    {
+      "code": "IN_RBI_OUTSOURCING_2025",
+      "update": false,
+      "name": "RBI (Commercial Banks – Managing Risks in Outsourcing) Directions, 2025",
+      "version": "28 Nov 2025 (RBI/DOR/2025-26/171)",
+      "jurisdiction": "IN",
+      "obligation_type": "DIRECTION",
+      "applies_to": [
+        "rbi_regulated_entity"
+      ],
+      "effective_from": "2025-11-28",
+      "status": "in_force",
+      "source_url": "https://www.rbi.org.in/scripts/NotificationUser.aspx?Id=13139",
+      "notes": "In force on issue. Existing IT outsourcing agreements comply at renewal or by 10 Apr 2026, whichever is earlier; new ones from signature. Replaces the 2023 IT outsourcing Master Direction and earlier financial-services outsourcing guidance for commercial banks; parallel directions exist per entity type.",
+      "reqs": [
+        {
+          "ref": "OUT25-II",
+          "title": "Board-approved outsourcing policy; half-yearly Board review of material outsourcing",
+          "detail": "The Board approves the outsourcing policy, reviews material outsourcing records every six months, and the bank files an annual compliance certificate with the Department of Supervision.",
+          "citation": "Ch II, paras 9-13; para 36",
+          "source_url": "https://www.rbi.org.in/scripts/NotificationUser.aspx?Id=13139",
+          "verify": null,
+          "parent": null,
+          "effective_from": null
+        },
+        {
+          "ref": "OUT25-III-15",
+          "title": "Core functions are never outsourced",
+          "detail": "Internal audit, compliance, KYC decisions on deposit accounts, loan sanction and investment portfolio management stay in house.",
+          "citation": "Ch III, para 15",
+          "source_url": "https://www.rbi.org.in/scripts/NotificationUser.aspx?Id=13139",
+          "verify": null,
+          "parent": null,
+          "effective_from": null
+        },
+        {
+          "ref": "OUT25-DD",
+          "title": "Risk-based due diligence and at least yearly review of financial service providers",
+          "detail": "Assess providers before signing and renewing; review the condition of financial service providers at least yearly, and IT providers at a risk-based frequency.",
+          "citation": "paras 29-38, 66-75",
+          "source_url": "https://www.rbi.org.in/scripts/NotificationUser.aspx?Id=13139",
+          "verify": null,
+          "parent": null,
+          "effective_from": null
+        },
+        {
+          "ref": "OUT25-CONTRACT",
+          "title": "Contracts with audit and RBI inspection rights, sub-contracting only with approval",
+          "detail": "The written agreement gives the bank audit rights and RBI inspection rights, requires the bank's prior approval for sub-contracting, and keeps data in India where applicable.",
+          "citation": "paras 34, 47, 69",
+          "source_url": "https://www.rbi.org.in/scripts/NotificationUser.aspx?Id=13139",
+          "verify": null,
+          "parent": null,
+          "effective_from": null
+        },
+        {
+          "ref": "OUT25-INCIDENT",
+          "title": "Report provider cyber incidents to RBI within 6 hours; breaches immediately",
+          "detail": "Report a service provider's cyber incident to RBI within six hours of the provider detecting it, and notify security breaches to RBI immediately.",
+          "citation": "paras 28, 56, 64(3)",
+          "source_url": "https://www.rbi.org.in/scripts/NotificationUser.aspx?Id=13139",
+          "verify": null,
+          "parent": null,
+          "effective_from": null
+        },
+        {
+          "ref": "OUT25-EXIT",
+          "title": "Exit strategy with continuity and safe data removal",
+          "detail": "Plan for exit so service continues during and after it, and make the provider return or securely destroy data without altering it in transition.",
+          "citation": "paras 79-82",
+          "source_url": "https://www.rbi.org.in/scripts/NotificationUser.aspx?Id=13139",
+          "verify": null,
+          "parent": null,
+          "effective_from": null
+        },
+        {
+          "ref": "OUT25-CLOUD",
+          "title": "Cloud: exit strategy, data lifecycle, bank-controlled encryption keys",
+          "detail": "For cloud services, cover exit, the data lifecycle and keep control of encryption keys with the bank.",
+          "citation": "para 92",
+          "source_url": "https://www.rbi.org.in/scripts/NotificationUser.aspx?Id=13139",
+          "verify": null,
+          "parent": null,
+          "effective_from": null
+        },
+        {
+          "ref": "OUT25-GRIEV",
+          "title": "Customers can complain about outsourced services; answers within 30 days",
+          "detail": "The bank stays responsible for complaints about outsourced work and publishes a response time of at most 30 days.",
+          "citation": "paras 49-52, 93-94",
+          "source_url": "https://www.rbi.org.in/scripts/NotificationUser.aspx?Id=13139",
+          "verify": null,
+          "parent": null,
+          "effective_from": null
+        }
+      ]
+    },
+    {
+      "code": "IN_RBI_IT_OUTSOURCING_2023",
+      "update": true,
+      "status": "superseded",
+      "superseded_by": "IN_RBI_OUTSOURCING_2025",
+      "effective_to": "2025-11-28",
+      "notes": "Replaced for commercial banks on 28 Nov 2025 by the Managing Risks in Outsourcing Directions, 2025. Kept for existing mappings and history."
+    },
+    {
+      "code": "IN_SEBI_CSCRF_2024",
+      "update": true,
+      "status": "in_force",
+      "source_url": "https://www.sebi.gov.in/legal/circulars/aug-2024/cybersecurity-and-cyber-resilience-framework-cscrf-for-sebi-regulated-entities-res-_85964.html",
+      "notes": "Circular SEBI/HO/ITD-1/ITD_CSC_EXT/P/CIR/2024/113 of 20 Aug 2024, with clarifications of 31 Dec 2024, 28 Mar 2025 and 30 Apr 2025, and the 24 Aug 2026 circular aligning incident reporting with the FIRE format. Compliance from 1 Jan 2025 or 1 Apr 2025 depending on entity type. Obligations scale with the entity category.",
+      "reqs": [
+        {
+          "ref": "CSCRF-1",
+          "title": "Apply the standards for your CSCRF category",
+          "detail": "Classify the entity as a Market Infrastructure Institution, Qualified, Mid-size, Small-size or Self-certification RE; the applicable standards and frequencies follow the category.",
+          "citation": "Part I §2",
+          "source_url": "https://www.sebi.gov.in/sebi_data/attachdocs/aug-2024/1724326790365.pdf",
+          "verify": null,
+          "parent": null,
+          "effective_from": null
+        },
+        {
+          "ref": "CSCRF-GV",
+          "title": "Governance: context, roles, policy, oversight, risk and supply chain",
+          "detail": "Set cyber governance covering organisational context, roles, policy, oversight, risk management strategy and supply-chain risk (GV.OC, GV.RR, GV.PO, GV.OV, GV.RM, GV.SC).",
+          "citation": "Part I §1",
+          "source_url": "https://www.sebi.gov.in/sebi_data/attachdocs/aug-2024/1724326790365.pdf",
+          "verify": null,
+          "parent": null,
+          "effective_from": null
+        },
+        {
+          "ref": "CSCRF-ITC",
+          "title": "IT Committee meets quarterly (MIIs, Qualified and Mid-size REs)",
+          "detail": "MIIs, Qualified and Mid-size REs keep an IT Committee that meets every quarter; Small-size and Self-certification REs need not.",
+          "citation": "Table 15",
+          "source_url": "https://www.sebi.gov.in/sebi_data/attachdocs/aug-2024/1724326790365.pdf",
+          "verify": null,
+          "parent": null,
+          "effective_from": null
+        },
+        {
+          "ref": "CSCRF-ISO",
+          "title": "ISO 27001 certification for MIIs and Qualified REs",
+          "detail": "MIIs and Qualified REs obtain ISO/IEC 27001 certification within a year of the framework.",
+          "citation": "§4.2.1; PR.IP.S16",
+          "source_url": "https://www.sebi.gov.in/sebi_data/attachdocs/aug-2024/1724326790365.pdf",
+          "verify": null,
+          "parent": null,
+          "effective_from": null
+        },
+        {
+          "ref": "CSCRF-VAPT",
+          "title": "VAPT at least yearly (twice yearly for protected systems); close findings within 3 months",
+          "detail": "Test at least once a year (twice, once per half-year, for protected systems and CII), report within a month, close findings within 3 months and revalidate within 5 months.",
+          "citation": "§4.3.2; Tables 18-19",
+          "source_url": "https://www.sebi.gov.in/sebi_data/attachdocs/aug-2024/1724326790365.pdf",
+          "verify": null,
+          "parent": null,
+          "effective_from": null
+        },
+        {
+          "ref": "CSCRF-AUDIT",
+          "title": "Cyber audit twice yearly for MIIs and Qualified REs, otherwise yearly",
+          "detail": "MIIs and Qualified REs are audited at least twice a year, others at least yearly; audits cover all critical systems and a 25% sample of the rest; follow-on audit within 5 months.",
+          "citation": "§4.4.1; Tables 21-22",
+          "source_url": "https://www.sebi.gov.in/sebi_data/attachdocs/aug-2024/1724326790365.pdf",
+          "verify": "Frequency for Mid-size and Small-size REs offering IBT or algo trading was not visible in the captured text.",
+          "parent": null,
+          "effective_from": null
+        },
+        {
+          "ref": "CSCRF-CCI",
+          "title": "Cyber Capability Index: MIIs half-yearly (third party), Qualified REs yearly (self)",
+          "detail": "Score cyber capability on the 23-parameter index: MIIs by a third party every six months, Qualified REs by self-assessment yearly; submit evidence within 15 days.",
+          "citation": "Box Item 4; Table 15",
+          "source_url": "https://www.sebi.gov.in/sebi_data/attachdocs/aug-2024/1724326790365.pdf",
+          "verify": null,
+          "parent": null,
+          "effective_from": null
+        },
+        {
+          "ref": "CSCRF-SOC",
+          "title": "Continuous monitoring through a SOC (own, third-party or Market SOC)",
+          "detail": "Every RE is monitored by its own or group SOC, a third-party SOC or the Market SOC; Small-size and Self-certification REs join the Market SOC; SOC efficacy is assessed half-yearly for MIIs and Qualified REs.",
+          "citation": "§4.5",
+          "source_url": "https://www.sebi.gov.in/sebi_data/attachdocs/aug-2024/1724326790365.pdf",
+          "verify": null,
+          "parent": null,
+          "effective_from": null
+        },
+        {
+          "ref": "CSCRF-RS",
+          "title": "Report cyber incidents to SEBI within 6 hours, details on the portal within 24 hours",
+          "detail": "Email SEBI within 6 hours of detecting an incident and file details on SEBI's incident reporting portal within 24 hours (FIRE format since the 24 Aug 2026 circular); report to CERT-In under its directions; keep an incident response plan, a Cyber Crisis Management Plan and do root-cause analysis.",
+          "citation": "Part I §5 (RS); circular of 24 Aug 2026",
+          "source_url": "https://www.sebi.gov.in/sebiweb/home/HomeAction.do?doListing=yes&sid=1&smid=0",
+          "verify": null,
+          "parent": null,
+          "effective_from": null
+        },
+        {
+          "ref": "CSCRF-DATA",
+          "title": "Keep regulatory data in India",
+          "detail": "Store regulatory data within India; if a hosted service runs outside India, keep a readable copy in India.",
+          "citation": "Definitions §16(e), §8",
+          "source_url": "https://www.sebi.gov.in/sebi_data/attachdocs/aug-2024/1724326790365.pdf",
+          "verify": null,
+          "parent": null,
+          "effective_from": null
+        }
+      ]
+    },
+    {
+      "code": "IN_IRDAI_ICS_2026",
+      "update": false,
+      "name": "IRDAI Information and Cyber Security Guidelines, 2026",
+      "version": "Version 2.0, 6 Apr 2026 (IRDAI/GA&HR/CIR/MISC/51/4/2026)",
+      "jurisdiction": "IN",
+      "obligation_type": "DIRECTION",
+      "applies_to": [
+        "insurer"
+      ],
+      "effective_from": "2026-04-01",
+      "status": "in_force",
+      "source_url": "https://irdai.gov.in/",
+      "notes": "Issued 6 Apr 2026, to be complied with from the current financial year (FY 2026-27). Replaces the 2023 guidelines. Applies to insurers (including foreign reinsurance branches), intermediaries (brokers, corporate agents, web aggregators, TPAs, IMFs, repositories, ISNP, corporate surveyors, MISPs, CSCs) and the Insurance Information Bureau. The detailed annexure was not readable from here: items marked for verification carry forward from IRDAI circulars of 13 Jun 2023 and 24 Mar 2025.",
+      "reqs": [
+        {
+          "ref": "ICS26-GOV",
+          "title": "Board and ISRMC oversight of information and cyber security",
+          "detail": "Board-level oversight with an Information Security Risk Management Committee and a CISO; the guidelines set minimum standards and governance mechanisms for every regulated entity.",
+          "citation": "Circular of 6 Apr 2026, para 5; guidelines (Annexure B)",
+          "source_url": "https://irdai.gov.in/",
+          "verify": "Confirm ISRMC meeting frequency and CISO independence wording in Annexure B.",
+          "parent": null,
+          "effective_from": null
+        },
+        {
+          "ref": "ICS26-INC",
+          "title": "Report cyber incidents to IRDAI and CERT-In within 6 hours",
+          "detail": "Report cyber incidents to IRDAI in the prescribed format within 6 hours of noticing them, and to CERT-In under its directions; follow up with details and forensic findings.",
+          "citation": "IRDAI circulars of 13 Jun 2023 and 24 Mar 2025 (Cyber Incident or Crisis Preparedness)",
+          "source_url": "https://irdai.gov.in/",
+          "verify": "Confirm the 2026 guidelines keep the 6-hour window and the 24-hour detailed follow-up.",
+          "parent": null,
+          "effective_from": null
+        },
+        {
+          "ref": "ICS26-LOG",
+          "title": "Keep ICT and application logs for a rolling 180 days in India",
+          "detail": "Monitor and keep all ICT infrastructure and application logs for a rolling 180 days within Indian jurisdiction, and synchronise clocks to authorised NTP sources.",
+          "citation": "IRDAI circular of 24 Mar 2025; CERT-In directions (i), (iv)",
+          "source_url": "https://irdai.gov.in/",
+          "verify": "Confirm whether the 2026 guidelines lengthen retention.",
+          "parent": null,
+          "effective_from": null
+        },
+        {
+          "ref": "ICS26-AUDIT",
+          "title": "Yearly cyber security audit filed with IRDAI",
+          "detail": "Have a yearly information and cyber security audit and file the report, with the Board's comments, with IRDAI within the deadline set in the guidelines.",
+          "citation": "2023 guidelines (90 days after year end); 2026 guidelines",
+          "source_url": "https://irdai.gov.in/",
+          "verify": "The 2026 guidelines reportedly shorten the audit-to-filing window; confirm the new deadline.",
+          "parent": null,
+          "effective_from": null
+        },
+        {
+          "ref": "ICS26-DATA",
+          "title": "Keep specified data within India",
+          "detail": "Store the data the guidelines specify within India, including when using cloud services.",
+          "citation": "2023 and 2026 guidelines",
+          "source_url": "https://irdai.gov.in/",
+          "verify": "Confirm the 2026 scope of localisation.",
+          "parent": null,
+          "effective_from": null
+        }
+      ]
+    },
+    {
+      "code": "IN_IRDAI_ICS_2023",
+      "update": true,
+      "status": "superseded",
+      "superseded_by": "IN_IRDAI_ICS_2026",
+      "effective_to": "2026-04-06",
+      "notes": "Replaced on 6 Apr 2026 by the IRDAI Information and Cyber Security Guidelines, 2026. Kept for existing mappings and history."
+    },
+    {
+      "code": "IN_SEBI_LODR_REG21",
+      "update": true,
+      "status": "in_force",
+      "source_url": "https://www.sebi.gov.in/legal/regulations/",
+      "version": "2015, amended 2021 and 2024",
+      "notes": "Regulation 21 applies to the top 1000 listed entities by market capitalisation and, from the 2024 amendments, high-value debt listed entities. The May 2024 amendment widened the gap between RMC meetings from 180 to 210 days; the Dec 2024 amendment ties meeting counts to the financial year.",
+      "reqs": [
+        {
+          "ref": "REG21-3",
+          "title": "Committee meets at least twice each financial year, no more than 210 days apart",
+          "detail": "Hold at least two RMC meetings in each financial year with no more than 210 days between consecutive meetings (180 days before the May 2024 amendment).",
+          "citation": "Reg. 21(3A), (3B) as amended 2024",
+          "source_url": "https://www.sebi.gov.in/legal/regulations/",
+          "verify": "Confirm the in-force date of the 210-day change for your entity type.",
+          "parent": null,
+          "effective_from": null
+        }
+      ]
+    },
+    {
+      "code": "NIST_CSF_2_0",
+      "update": true,
+      "status": "in_force",
+      "notes": "NIST CSF 2.0 (26 Feb 2024): 6 functions, 22 categories, 106 subcategories. NIST publications are public-domain US government works; subcategories can be imported from NIST's CPRT export through the framework text import.",
+      "reqs": [
+        {
+          "ref": "GV.OC",
+          "title": "Organizational Context",
+          "detail": null,
+          "citation": "NIST CSWP 29, Appendix A",
+          "source_url": "https://www.nist.gov/cyberframework",
+          "verify": null,
+          "parent": "GV",
+          "effective_from": null
+        },
+        {
+          "ref": "GV.RM",
+          "title": "Risk Management Strategy",
+          "detail": null,
+          "citation": "NIST CSWP 29, Appendix A",
+          "source_url": "https://www.nist.gov/cyberframework",
+          "verify": null,
+          "parent": "GV",
+          "effective_from": null
+        },
+        {
+          "ref": "GV.RR",
+          "title": "Roles, Responsibilities, and Authorities",
+          "detail": null,
+          "citation": "NIST CSWP 29, Appendix A",
+          "source_url": "https://www.nist.gov/cyberframework",
+          "verify": null,
+          "parent": "GV",
+          "effective_from": null
+        },
+        {
+          "ref": "GV.PO",
+          "title": "Policy",
+          "detail": null,
+          "citation": "NIST CSWP 29, Appendix A",
+          "source_url": "https://www.nist.gov/cyberframework",
+          "verify": null,
+          "parent": "GV",
+          "effective_from": null
+        },
+        {
+          "ref": "GV.OV",
+          "title": "Oversight",
+          "detail": null,
+          "citation": "NIST CSWP 29, Appendix A",
+          "source_url": "https://www.nist.gov/cyberframework",
+          "verify": null,
+          "parent": "GV",
+          "effective_from": null
+        },
+        {
+          "ref": "GV.SC",
+          "title": "Cybersecurity Supply Chain Risk Management",
+          "detail": null,
+          "citation": "NIST CSWP 29, Appendix A",
+          "source_url": "https://www.nist.gov/cyberframework",
+          "verify": null,
+          "parent": "GV",
+          "effective_from": null
+        },
+        {
+          "ref": "ID.AM",
+          "title": "Asset Management",
+          "detail": null,
+          "citation": "NIST CSWP 29, Appendix A",
+          "source_url": "https://www.nist.gov/cyberframework",
+          "verify": null,
+          "parent": "ID",
+          "effective_from": null
+        },
+        {
+          "ref": "ID.RA",
+          "title": "Risk Assessment",
+          "detail": null,
+          "citation": "NIST CSWP 29, Appendix A",
+          "source_url": "https://www.nist.gov/cyberframework",
+          "verify": null,
+          "parent": "ID",
+          "effective_from": null
+        },
+        {
+          "ref": "ID.IM",
+          "title": "Improvement",
+          "detail": null,
+          "citation": "NIST CSWP 29, Appendix A",
+          "source_url": "https://www.nist.gov/cyberframework",
+          "verify": null,
+          "parent": "ID",
+          "effective_from": null
+        },
+        {
+          "ref": "PR.AA",
+          "title": "Identity Management, Authentication, and Access Control",
+          "detail": null,
+          "citation": "NIST CSWP 29, Appendix A",
+          "source_url": "https://www.nist.gov/cyberframework",
+          "verify": null,
+          "parent": "PR",
+          "effective_from": null
+        },
+        {
+          "ref": "PR.AT",
+          "title": "Awareness and Training",
+          "detail": null,
+          "citation": "NIST CSWP 29, Appendix A",
+          "source_url": "https://www.nist.gov/cyberframework",
+          "verify": null,
+          "parent": "PR",
+          "effective_from": null
+        },
+        {
+          "ref": "PR.DS",
+          "title": "Data Security",
+          "detail": null,
+          "citation": "NIST CSWP 29, Appendix A",
+          "source_url": "https://www.nist.gov/cyberframework",
+          "verify": null,
+          "parent": "PR",
+          "effective_from": null
+        },
+        {
+          "ref": "PR.PS",
+          "title": "Platform Security",
+          "detail": null,
+          "citation": "NIST CSWP 29, Appendix A",
+          "source_url": "https://www.nist.gov/cyberframework",
+          "verify": null,
+          "parent": "PR",
+          "effective_from": null
+        },
+        {
+          "ref": "PR.IR",
+          "title": "Technology Infrastructure Resilience",
+          "detail": null,
+          "citation": "NIST CSWP 29, Appendix A",
+          "source_url": "https://www.nist.gov/cyberframework",
+          "verify": null,
+          "parent": "PR",
+          "effective_from": null
+        },
+        {
+          "ref": "DE.CM",
+          "title": "Continuous Monitoring",
+          "detail": null,
+          "citation": "NIST CSWP 29, Appendix A",
+          "source_url": "https://www.nist.gov/cyberframework",
+          "verify": null,
+          "parent": "DE",
+          "effective_from": null
+        },
+        {
+          "ref": "DE.AE",
+          "title": "Adverse Event Analysis",
+          "detail": null,
+          "citation": "NIST CSWP 29, Appendix A",
+          "source_url": "https://www.nist.gov/cyberframework",
+          "verify": null,
+          "parent": "DE",
+          "effective_from": null
+        },
+        {
+          "ref": "RS.MA",
+          "title": "Incident Management",
+          "detail": null,
+          "citation": "NIST CSWP 29, Appendix A",
+          "source_url": "https://www.nist.gov/cyberframework",
+          "verify": null,
+          "parent": "RS",
+          "effective_from": null
+        },
+        {
+          "ref": "RS.AN",
+          "title": "Incident Analysis",
+          "detail": null,
+          "citation": "NIST CSWP 29, Appendix A",
+          "source_url": "https://www.nist.gov/cyberframework",
+          "verify": null,
+          "parent": "RS",
+          "effective_from": null
+        },
+        {
+          "ref": "RS.CO",
+          "title": "Incident Response Reporting and Communication",
+          "detail": null,
+          "citation": "NIST CSWP 29, Appendix A",
+          "source_url": "https://www.nist.gov/cyberframework",
+          "verify": null,
+          "parent": "RS",
+          "effective_from": null
+        },
+        {
+          "ref": "RS.MI",
+          "title": "Incident Mitigation",
+          "detail": null,
+          "citation": "NIST CSWP 29, Appendix A",
+          "source_url": "https://www.nist.gov/cyberframework",
+          "verify": null,
+          "parent": "RS",
+          "effective_from": null
+        },
+        {
+          "ref": "RC.RP",
+          "title": "Incident Recovery Plan Execution",
+          "detail": null,
+          "citation": "NIST CSWP 29, Appendix A",
+          "source_url": "https://www.nist.gov/cyberframework",
+          "verify": null,
+          "parent": "RC",
+          "effective_from": null
+        },
+        {
+          "ref": "RC.CO",
+          "title": "Incident Recovery Communication",
+          "detail": null,
+          "citation": "NIST CSWP 29, Appendix A",
+          "source_url": "https://www.nist.gov/cyberframework",
+          "verify": null,
+          "parent": "RC",
+          "effective_from": null
+        }
+      ]
+    },
+    {
+      "code": "ISO_27001_2022",
+      "update": true,
+      "status": "in_force",
+      "notes": "Structure only: every Annex A control has a numbered row so controls can be mapped and a tenant can load the wording from its own licensed copy (framework text import). Transition from the 2013 edition ended 31 Oct 2025.",
+      "reqs": [
+        {
+          "ref": "A.5.1",
+          "title": "Annex A control 5.1",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 5.1",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.5",
+          "effective_from": null
+        },
+        {
+          "ref": "A.5.2",
+          "title": "Annex A control 5.2",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 5.2",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.5",
+          "effective_from": null
+        },
+        {
+          "ref": "A.5.3",
+          "title": "Annex A control 5.3",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 5.3",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.5",
+          "effective_from": null
+        },
+        {
+          "ref": "A.5.4",
+          "title": "Annex A control 5.4",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 5.4",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.5",
+          "effective_from": null
+        },
+        {
+          "ref": "A.5.5",
+          "title": "Annex A control 5.5",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 5.5",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.5",
+          "effective_from": null
+        },
+        {
+          "ref": "A.5.6",
+          "title": "Annex A control 5.6",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 5.6",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.5",
+          "effective_from": null
+        },
+        {
+          "ref": "A.5.7",
+          "title": "Annex A control 5.7",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 5.7",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.5",
+          "effective_from": null
+        },
+        {
+          "ref": "A.5.8",
+          "title": "Annex A control 5.8",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 5.8",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.5",
+          "effective_from": null
+        },
+        {
+          "ref": "A.5.9",
+          "title": "Annex A control 5.9",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 5.9",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.5",
+          "effective_from": null
+        },
+        {
+          "ref": "A.5.10",
+          "title": "Annex A control 5.10",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 5.10",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.5",
+          "effective_from": null
+        },
+        {
+          "ref": "A.5.11",
+          "title": "Annex A control 5.11",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 5.11",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.5",
+          "effective_from": null
+        },
+        {
+          "ref": "A.5.12",
+          "title": "Annex A control 5.12",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 5.12",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.5",
+          "effective_from": null
+        },
+        {
+          "ref": "A.5.13",
+          "title": "Annex A control 5.13",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 5.13",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.5",
+          "effective_from": null
+        },
+        {
+          "ref": "A.5.14",
+          "title": "Annex A control 5.14",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 5.14",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.5",
+          "effective_from": null
+        },
+        {
+          "ref": "A.5.15",
+          "title": "Annex A control 5.15",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 5.15",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.5",
+          "effective_from": null
+        },
+        {
+          "ref": "A.5.16",
+          "title": "Annex A control 5.16",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 5.16",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.5",
+          "effective_from": null
+        },
+        {
+          "ref": "A.5.17",
+          "title": "Annex A control 5.17",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 5.17",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.5",
+          "effective_from": null
+        },
+        {
+          "ref": "A.5.18",
+          "title": "Annex A control 5.18",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 5.18",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.5",
+          "effective_from": null
+        },
+        {
+          "ref": "A.5.19",
+          "title": "Annex A control 5.19",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 5.19",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.5",
+          "effective_from": null
+        },
+        {
+          "ref": "A.5.20",
+          "title": "Annex A control 5.20",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 5.20",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.5",
+          "effective_from": null
+        },
+        {
+          "ref": "A.5.21",
+          "title": "Annex A control 5.21",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 5.21",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.5",
+          "effective_from": null
+        },
+        {
+          "ref": "A.5.22",
+          "title": "Annex A control 5.22",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 5.22",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.5",
+          "effective_from": null
+        },
+        {
+          "ref": "A.5.23",
+          "title": "Annex A control 5.23",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 5.23",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.5",
+          "effective_from": null
+        },
+        {
+          "ref": "A.5.24",
+          "title": "Annex A control 5.24",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 5.24",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.5",
+          "effective_from": null
+        },
+        {
+          "ref": "A.5.25",
+          "title": "Annex A control 5.25",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 5.25",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.5",
+          "effective_from": null
+        },
+        {
+          "ref": "A.5.26",
+          "title": "Annex A control 5.26",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 5.26",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.5",
+          "effective_from": null
+        },
+        {
+          "ref": "A.5.27",
+          "title": "Annex A control 5.27",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 5.27",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.5",
+          "effective_from": null
+        },
+        {
+          "ref": "A.5.28",
+          "title": "Annex A control 5.28",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 5.28",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.5",
+          "effective_from": null
+        },
+        {
+          "ref": "A.5.29",
+          "title": "Annex A control 5.29",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 5.29",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.5",
+          "effective_from": null
+        },
+        {
+          "ref": "A.5.30",
+          "title": "Annex A control 5.30",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 5.30",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.5",
+          "effective_from": null
+        },
+        {
+          "ref": "A.5.31",
+          "title": "Annex A control 5.31",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 5.31",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.5",
+          "effective_from": null
+        },
+        {
+          "ref": "A.5.32",
+          "title": "Annex A control 5.32",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 5.32",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.5",
+          "effective_from": null
+        },
+        {
+          "ref": "A.5.33",
+          "title": "Annex A control 5.33",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 5.33",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.5",
+          "effective_from": null
+        },
+        {
+          "ref": "A.5.34",
+          "title": "Annex A control 5.34",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 5.34",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.5",
+          "effective_from": null
+        },
+        {
+          "ref": "A.5.35",
+          "title": "Annex A control 5.35",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 5.35",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.5",
+          "effective_from": null
+        },
+        {
+          "ref": "A.5.36",
+          "title": "Annex A control 5.36",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 5.36",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.5",
+          "effective_from": null
+        },
+        {
+          "ref": "A.5.37",
+          "title": "Annex A control 5.37",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 5.37",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.5",
+          "effective_from": null
+        },
+        {
+          "ref": "A.6.1",
+          "title": "Annex A control 6.1",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 6.1",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.6",
+          "effective_from": null
+        },
+        {
+          "ref": "A.6.2",
+          "title": "Annex A control 6.2",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 6.2",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.6",
+          "effective_from": null
+        },
+        {
+          "ref": "A.6.3",
+          "title": "Annex A control 6.3",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 6.3",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.6",
+          "effective_from": null
+        },
+        {
+          "ref": "A.6.4",
+          "title": "Annex A control 6.4",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 6.4",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.6",
+          "effective_from": null
+        },
+        {
+          "ref": "A.6.5",
+          "title": "Annex A control 6.5",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 6.5",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.6",
+          "effective_from": null
+        },
+        {
+          "ref": "A.6.6",
+          "title": "Annex A control 6.6",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 6.6",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.6",
+          "effective_from": null
+        },
+        {
+          "ref": "A.6.7",
+          "title": "Annex A control 6.7",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 6.7",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.6",
+          "effective_from": null
+        },
+        {
+          "ref": "A.6.8",
+          "title": "Annex A control 6.8",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 6.8",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.6",
+          "effective_from": null
+        },
+        {
+          "ref": "A.7.1",
+          "title": "Annex A control 7.1",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 7.1",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.7",
+          "effective_from": null
+        },
+        {
+          "ref": "A.7.2",
+          "title": "Annex A control 7.2",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 7.2",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.7",
+          "effective_from": null
+        },
+        {
+          "ref": "A.7.3",
+          "title": "Annex A control 7.3",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 7.3",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.7",
+          "effective_from": null
+        },
+        {
+          "ref": "A.7.4",
+          "title": "Annex A control 7.4",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 7.4",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.7",
+          "effective_from": null
+        },
+        {
+          "ref": "A.7.5",
+          "title": "Annex A control 7.5",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 7.5",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.7",
+          "effective_from": null
+        },
+        {
+          "ref": "A.7.6",
+          "title": "Annex A control 7.6",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 7.6",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.7",
+          "effective_from": null
+        },
+        {
+          "ref": "A.7.7",
+          "title": "Annex A control 7.7",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 7.7",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.7",
+          "effective_from": null
+        },
+        {
+          "ref": "A.7.8",
+          "title": "Annex A control 7.8",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 7.8",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.7",
+          "effective_from": null
+        },
+        {
+          "ref": "A.7.9",
+          "title": "Annex A control 7.9",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 7.9",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.7",
+          "effective_from": null
+        },
+        {
+          "ref": "A.7.10",
+          "title": "Annex A control 7.10",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 7.10",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.7",
+          "effective_from": null
+        },
+        {
+          "ref": "A.7.11",
+          "title": "Annex A control 7.11",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 7.11",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.7",
+          "effective_from": null
+        },
+        {
+          "ref": "A.7.12",
+          "title": "Annex A control 7.12",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 7.12",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.7",
+          "effective_from": null
+        },
+        {
+          "ref": "A.7.13",
+          "title": "Annex A control 7.13",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 7.13",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.7",
+          "effective_from": null
+        },
+        {
+          "ref": "A.7.14",
+          "title": "Annex A control 7.14",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 7.14",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.7",
+          "effective_from": null
+        },
+        {
+          "ref": "A.8.1",
+          "title": "Annex A control 8.1",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 8.1",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.8",
+          "effective_from": null
+        },
+        {
+          "ref": "A.8.2",
+          "title": "Annex A control 8.2",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 8.2",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.8",
+          "effective_from": null
+        },
+        {
+          "ref": "A.8.3",
+          "title": "Annex A control 8.3",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 8.3",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.8",
+          "effective_from": null
+        },
+        {
+          "ref": "A.8.4",
+          "title": "Annex A control 8.4",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 8.4",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.8",
+          "effective_from": null
+        },
+        {
+          "ref": "A.8.5",
+          "title": "Annex A control 8.5",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 8.5",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.8",
+          "effective_from": null
+        },
+        {
+          "ref": "A.8.6",
+          "title": "Annex A control 8.6",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 8.6",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.8",
+          "effective_from": null
+        },
+        {
+          "ref": "A.8.7",
+          "title": "Annex A control 8.7",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 8.7",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.8",
+          "effective_from": null
+        },
+        {
+          "ref": "A.8.8",
+          "title": "Annex A control 8.8",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 8.8",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.8",
+          "effective_from": null
+        },
+        {
+          "ref": "A.8.9",
+          "title": "Annex A control 8.9",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 8.9",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.8",
+          "effective_from": null
+        },
+        {
+          "ref": "A.8.10",
+          "title": "Annex A control 8.10",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 8.10",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.8",
+          "effective_from": null
+        },
+        {
+          "ref": "A.8.11",
+          "title": "Annex A control 8.11",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 8.11",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.8",
+          "effective_from": null
+        },
+        {
+          "ref": "A.8.12",
+          "title": "Annex A control 8.12",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 8.12",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.8",
+          "effective_from": null
+        },
+        {
+          "ref": "A.8.13",
+          "title": "Annex A control 8.13",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 8.13",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.8",
+          "effective_from": null
+        },
+        {
+          "ref": "A.8.14",
+          "title": "Annex A control 8.14",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 8.14",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.8",
+          "effective_from": null
+        },
+        {
+          "ref": "A.8.15",
+          "title": "Annex A control 8.15",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 8.15",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.8",
+          "effective_from": null
+        },
+        {
+          "ref": "A.8.16",
+          "title": "Annex A control 8.16",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 8.16",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.8",
+          "effective_from": null
+        },
+        {
+          "ref": "A.8.17",
+          "title": "Annex A control 8.17",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 8.17",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.8",
+          "effective_from": null
+        },
+        {
+          "ref": "A.8.18",
+          "title": "Annex A control 8.18",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 8.18",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.8",
+          "effective_from": null
+        },
+        {
+          "ref": "A.8.19",
+          "title": "Annex A control 8.19",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 8.19",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.8",
+          "effective_from": null
+        },
+        {
+          "ref": "A.8.20",
+          "title": "Annex A control 8.20",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 8.20",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.8",
+          "effective_from": null
+        },
+        {
+          "ref": "A.8.21",
+          "title": "Annex A control 8.21",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 8.21",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.8",
+          "effective_from": null
+        },
+        {
+          "ref": "A.8.22",
+          "title": "Annex A control 8.22",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 8.22",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.8",
+          "effective_from": null
+        },
+        {
+          "ref": "A.8.23",
+          "title": "Annex A control 8.23",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 8.23",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.8",
+          "effective_from": null
+        },
+        {
+          "ref": "A.8.24",
+          "title": "Annex A control 8.24",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 8.24",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.8",
+          "effective_from": null
+        },
+        {
+          "ref": "A.8.25",
+          "title": "Annex A control 8.25",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 8.25",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.8",
+          "effective_from": null
+        },
+        {
+          "ref": "A.8.26",
+          "title": "Annex A control 8.26",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 8.26",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.8",
+          "effective_from": null
+        },
+        {
+          "ref": "A.8.27",
+          "title": "Annex A control 8.27",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 8.27",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.8",
+          "effective_from": null
+        },
+        {
+          "ref": "A.8.28",
+          "title": "Annex A control 8.28",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 8.28",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.8",
+          "effective_from": null
+        },
+        {
+          "ref": "A.8.29",
+          "title": "Annex A control 8.29",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 8.29",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.8",
+          "effective_from": null
+        },
+        {
+          "ref": "A.8.30",
+          "title": "Annex A control 8.30",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 8.30",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.8",
+          "effective_from": null
+        },
+        {
+          "ref": "A.8.31",
+          "title": "Annex A control 8.31",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 8.31",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.8",
+          "effective_from": null
+        },
+        {
+          "ref": "A.8.32",
+          "title": "Annex A control 8.32",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 8.32",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.8",
+          "effective_from": null
+        },
+        {
+          "ref": "A.8.33",
+          "title": "Annex A control 8.33",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 8.33",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.8",
+          "effective_from": null
+        },
+        {
+          "ref": "A.8.34",
+          "title": "Annex A control 8.34",
+          "detail": null,
+          "citation": "ISO/IEC 27001:2022 Annex A 8.34",
+          "source_url": "https://www.iso.org/standard/27001",
+          "verify": null,
+          "parent": "A.8",
+          "effective_from": null
+        }
+      ]
+    },
+    {
+      "code": "ISO_31000_2018",
+      "update": true,
+      "status": "in_force",
+      "notes": "Clause structure with summaries in our own words. Load the standard's wording from your licensed copy through the framework text import.",
+      "reqs": [
+        {
+          "ref": "5.2",
+          "title": "Leaders commit to and own risk management",
+          "detail": null,
+          "citation": "ISO 31000:2018 cl. 5.2",
+          "source_url": "https://www.iso.org/standard/65694.html",
+          "verify": null,
+          "parent": "5",
+          "effective_from": null
+        },
+        {
+          "ref": "5.3",
+          "title": "Risk management is built into how the organisation works",
+          "detail": null,
+          "citation": "cl. 5.3",
+          "source_url": "https://www.iso.org/standard/65694.html",
+          "verify": null,
+          "parent": "5",
+          "effective_from": null
+        },
+        {
+          "ref": "5.4",
+          "title": "The framework is designed for the organisation's context",
+          "detail": null,
+          "citation": "cl. 5.4",
+          "source_url": "https://www.iso.org/standard/65694.html",
+          "verify": null,
+          "parent": "5",
+          "effective_from": null
+        },
+        {
+          "ref": "5.5",
+          "title": "The framework is put into practice",
+          "detail": null,
+          "citation": "cl. 5.5",
+          "source_url": "https://www.iso.org/standard/65694.html",
+          "verify": null,
+          "parent": "5",
+          "effective_from": null
+        },
+        {
+          "ref": "5.6",
+          "title": "The framework's effectiveness is measured",
+          "detail": null,
+          "citation": "cl. 5.6",
+          "source_url": "https://www.iso.org/standard/65694.html",
+          "verify": null,
+          "parent": "5",
+          "effective_from": null
+        },
+        {
+          "ref": "5.7",
+          "title": "The framework is adapted and improved",
+          "detail": null,
+          "citation": "cl. 5.7",
+          "source_url": "https://www.iso.org/standard/65694.html",
+          "verify": null,
+          "parent": "5",
+          "effective_from": null
+        },
+        {
+          "ref": "6.2",
+          "title": "Stakeholders are consulted and kept informed",
+          "detail": null,
+          "citation": "cl. 6.2",
+          "source_url": "https://www.iso.org/standard/65694.html",
+          "verify": null,
+          "parent": "6",
+          "effective_from": null
+        },
+        {
+          "ref": "6.3",
+          "title": "Scope, context and risk criteria are set",
+          "detail": null,
+          "citation": "cl. 6.3",
+          "source_url": "https://www.iso.org/standard/65694.html",
+          "verify": null,
+          "parent": "6",
+          "effective_from": null
+        },
+        {
+          "ref": "6.4",
+          "title": "Risks are identified, analysed and evaluated",
+          "detail": null,
+          "citation": "cl. 6.4",
+          "source_url": "https://www.iso.org/standard/65694.html",
+          "verify": null,
+          "parent": "6",
+          "effective_from": null
+        },
+        {
+          "ref": "6.5",
+          "title": "Treatments are selected and carried out",
+          "detail": null,
+          "citation": "cl. 6.5",
+          "source_url": "https://www.iso.org/standard/65694.html",
+          "verify": null,
+          "parent": "6",
+          "effective_from": null
+        },
+        {
+          "ref": "6.6",
+          "title": "The process and its results are monitored and reviewed",
+          "detail": null,
+          "citation": "cl. 6.6",
+          "source_url": "https://www.iso.org/standard/65694.html",
+          "verify": null,
+          "parent": "6",
+          "effective_from": null
+        },
+        {
+          "ref": "6.7",
+          "title": "Risk activities and outcomes are recorded and reported",
+          "detail": null,
+          "citation": "cl. 6.7",
+          "source_url": "https://www.iso.org/standard/65694.html",
+          "verify": null,
+          "parent": "6",
+          "effective_from": null
+        }
+      ]
+    },
+    {
+      "code": "COSO_ERM_2017",
+      "update": true,
+      "status": "in_force",
+      "notes": "Five components and 20 principles, summarised in our own words. COSO's wording is COSO material; load it from your copy through the framework text import.",
+      "reqs": [
+        {
+          "ref": "P1",
+          "title": "The board oversees risk",
+          "detail": null,
+          "citation": "COSO ERM 2017, principle 1",
+          "source_url": "https://www.coso.org/",
+          "verify": null,
+          "parent": "C1",
+          "effective_from": null
+        },
+        {
+          "ref": "P2",
+          "title": "Operating structures support strategy and risk",
+          "detail": null,
+          "citation": "COSO ERM 2017, principle 2",
+          "source_url": "https://www.coso.org/",
+          "verify": null,
+          "parent": "C1",
+          "effective_from": null
+        },
+        {
+          "ref": "P3",
+          "title": "The culture the organisation wants is defined",
+          "detail": null,
+          "citation": "COSO ERM 2017, principle 3",
+          "source_url": "https://www.coso.org/",
+          "verify": null,
+          "parent": "C1",
+          "effective_from": null
+        },
+        {
+          "ref": "P4",
+          "title": "Leaders show commitment to core values",
+          "detail": null,
+          "citation": "COSO ERM 2017, principle 4",
+          "source_url": "https://www.coso.org/",
+          "verify": null,
+          "parent": "C1",
+          "effective_from": null
+        },
+        {
+          "ref": "P5",
+          "title": "Capable people are attracted, developed and kept",
+          "detail": null,
+          "citation": "COSO ERM 2017, principle 5",
+          "source_url": "https://www.coso.org/",
+          "verify": null,
+          "parent": "C1",
+          "effective_from": null
+        },
+        {
+          "ref": "P6",
+          "title": "The business context is analysed",
+          "detail": null,
+          "citation": "COSO ERM 2017, principle 6",
+          "source_url": "https://www.coso.org/",
+          "verify": null,
+          "parent": "C2",
+          "effective_from": null
+        },
+        {
+          "ref": "P7",
+          "title": "Risk appetite is defined",
+          "detail": null,
+          "citation": "COSO ERM 2017, principle 7",
+          "source_url": "https://www.coso.org/",
+          "verify": null,
+          "parent": "C2",
+          "effective_from": null
+        },
+        {
+          "ref": "P8",
+          "title": "Alternative strategies are weighed",
+          "detail": null,
+          "citation": "COSO ERM 2017, principle 8",
+          "source_url": "https://www.coso.org/",
+          "verify": null,
+          "parent": "C2",
+          "effective_from": null
+        },
+        {
+          "ref": "P9",
+          "title": "Business objectives are set",
+          "detail": null,
+          "citation": "COSO ERM 2017, principle 9",
+          "source_url": "https://www.coso.org/",
+          "verify": null,
+          "parent": "C2",
+          "effective_from": null
+        },
+        {
+          "ref": "P10",
+          "title": "Risks to objectives are identified",
+          "detail": null,
+          "citation": "COSO ERM 2017, principle 10",
+          "source_url": "https://www.coso.org/",
+          "verify": null,
+          "parent": "C3",
+          "effective_from": null
+        },
+        {
+          "ref": "P11",
+          "title": "How severe each risk is gets assessed",
+          "detail": null,
+          "citation": "COSO ERM 2017, principle 11",
+          "source_url": "https://www.coso.org/",
+          "verify": null,
+          "parent": "C3",
+          "effective_from": null
+        },
+        {
+          "ref": "P12",
+          "title": "Risks are prioritised",
+          "detail": null,
+          "citation": "COSO ERM 2017, principle 12",
+          "source_url": "https://www.coso.org/",
+          "verify": null,
+          "parent": "C3",
+          "effective_from": null
+        },
+        {
+          "ref": "P13",
+          "title": "Responses are chosen and put in place",
+          "detail": null,
+          "citation": "COSO ERM 2017, principle 13",
+          "source_url": "https://www.coso.org/",
+          "verify": null,
+          "parent": "C3",
+          "effective_from": null
+        },
+        {
+          "ref": "P14",
+          "title": "A portfolio view of risk is built",
+          "detail": null,
+          "citation": "COSO ERM 2017, principle 14",
+          "source_url": "https://www.coso.org/",
+          "verify": null,
+          "parent": "C3",
+          "effective_from": null
+        },
+        {
+          "ref": "P15",
+          "title": "Substantial changes are assessed",
+          "detail": null,
+          "citation": "COSO ERM 2017, principle 15",
+          "source_url": "https://www.coso.org/",
+          "verify": null,
+          "parent": "C4",
+          "effective_from": null
+        },
+        {
+          "ref": "P16",
+          "title": "Risk and performance are reviewed together",
+          "detail": null,
+          "citation": "COSO ERM 2017, principle 16",
+          "source_url": "https://www.coso.org/",
+          "verify": null,
+          "parent": "C4",
+          "effective_from": null
+        },
+        {
+          "ref": "P17",
+          "title": "Enterprise risk management is improved",
+          "detail": null,
+          "citation": "COSO ERM 2017, principle 17",
+          "source_url": "https://www.coso.org/",
+          "verify": null,
+          "parent": "C4",
+          "effective_from": null
+        },
+        {
+          "ref": "P18",
+          "title": "Information and technology support risk management",
+          "detail": null,
+          "citation": "COSO ERM 2017, principle 18",
+          "source_url": "https://www.coso.org/",
+          "verify": null,
+          "parent": "C5",
+          "effective_from": null
+        },
+        {
+          "ref": "P19",
+          "title": "Risk information is communicated",
+          "detail": null,
+          "citation": "COSO ERM 2017, principle 19",
+          "source_url": "https://www.coso.org/",
+          "verify": null,
+          "parent": "C5",
+          "effective_from": null
+        },
+        {
+          "ref": "P20",
+          "title": "Risk, culture and performance are reported",
+          "detail": null,
+          "citation": "COSO ERM 2017, principle 20",
+          "source_url": "https://www.coso.org/",
+          "verify": null,
+          "parent": "C5",
+          "effective_from": null
+        }
+      ]
+    },
+    {
+      "code": "SOC2_TSC",
+      "update": true,
+      "status": "in_force",
+      "notes": "Criteria groups with summaries in our own words. Criteria text and points of focus are AICPA material; load them from your copy through the framework text import.",
+      "reqs": [
+        {
+          "ref": "CC1",
+          "title": "Control environment",
+          "detail": null,
+          "citation": "AICPA TSC 2017 CC1",
+          "source_url": "https://www.aicpa-cima.com/",
+          "verify": null,
+          "parent": "SEC",
+          "effective_from": null
+        },
+        {
+          "ref": "CC2",
+          "title": "Information and communication",
+          "detail": null,
+          "citation": "AICPA TSC 2017 CC2",
+          "source_url": "https://www.aicpa-cima.com/",
+          "verify": null,
+          "parent": "SEC",
+          "effective_from": null
+        },
+        {
+          "ref": "CC3",
+          "title": "Risk assessment",
+          "detail": null,
+          "citation": "AICPA TSC 2017 CC3",
+          "source_url": "https://www.aicpa-cima.com/",
+          "verify": null,
+          "parent": "SEC",
+          "effective_from": null
+        },
+        {
+          "ref": "CC4",
+          "title": "Monitoring of controls",
+          "detail": null,
+          "citation": "AICPA TSC 2017 CC4",
+          "source_url": "https://www.aicpa-cima.com/",
+          "verify": null,
+          "parent": "SEC",
+          "effective_from": null
+        },
+        {
+          "ref": "CC5",
+          "title": "Control activities",
+          "detail": null,
+          "citation": "AICPA TSC 2017 CC5",
+          "source_url": "https://www.aicpa-cima.com/",
+          "verify": null,
+          "parent": "SEC",
+          "effective_from": null
+        },
+        {
+          "ref": "CC6",
+          "title": "Logical and physical access",
+          "detail": null,
+          "citation": "AICPA TSC 2017 CC6",
+          "source_url": "https://www.aicpa-cima.com/",
+          "verify": null,
+          "parent": "SEC",
+          "effective_from": null
+        },
+        {
+          "ref": "CC7",
+          "title": "System operations and incident handling",
+          "detail": null,
+          "citation": "AICPA TSC 2017 CC7",
+          "source_url": "https://www.aicpa-cima.com/",
+          "verify": null,
+          "parent": "SEC",
+          "effective_from": null
+        },
+        {
+          "ref": "CC8",
+          "title": "Change management",
+          "detail": null,
+          "citation": "AICPA TSC 2017 CC8",
+          "source_url": "https://www.aicpa-cima.com/",
+          "verify": null,
+          "parent": "SEC",
+          "effective_from": null
+        },
+        {
+          "ref": "CC9",
+          "title": "Risk mitigation, including vendors",
+          "detail": null,
+          "citation": "AICPA TSC 2017 CC9",
+          "source_url": "https://www.aicpa-cima.com/",
+          "verify": null,
+          "parent": "SEC",
+          "effective_from": null
+        },
+        {
+          "ref": "A1",
+          "title": "Availability: capacity, backup and recovery",
+          "detail": null,
+          "citation": "AICPA TSC 2017 A1",
+          "source_url": "https://www.aicpa-cima.com/",
+          "verify": null,
+          "parent": "AVL",
+          "effective_from": null
+        },
+        {
+          "ref": "C1",
+          "title": "Confidential information is identified, protected and disposed of",
+          "detail": null,
+          "citation": "AICPA TSC 2017 C1",
+          "source_url": "https://www.aicpa-cima.com/",
+          "verify": null,
+          "parent": "CONF",
+          "effective_from": null
+        },
+        {
+          "ref": "PI1",
+          "title": "Processing is complete, valid, accurate and timely",
+          "detail": null,
+          "citation": "AICPA TSC 2017 PI1",
+          "source_url": "https://www.aicpa-cima.com/",
+          "verify": null,
+          "parent": "PI",
+          "effective_from": null
+        },
+        {
+          "ref": "P1",
+          "title": "Privacy notice",
+          "detail": null,
+          "citation": "AICPA TSC 2017 P1",
+          "source_url": "https://www.aicpa-cima.com/",
+          "verify": null,
+          "parent": "PRIV",
+          "effective_from": null
+        },
+        {
+          "ref": "P2",
+          "title": "Choice and consent",
+          "detail": null,
+          "citation": "AICPA TSC 2017 P2",
+          "source_url": "https://www.aicpa-cima.com/",
+          "verify": null,
+          "parent": "PRIV",
+          "effective_from": null
+        },
+        {
+          "ref": "P3",
+          "title": "Collection",
+          "detail": null,
+          "citation": "AICPA TSC 2017 P3",
+          "source_url": "https://www.aicpa-cima.com/",
+          "verify": null,
+          "parent": "PRIV",
+          "effective_from": null
+        },
+        {
+          "ref": "P4",
+          "title": "Use, retention and disposal",
+          "detail": null,
+          "citation": "AICPA TSC 2017 P4",
+          "source_url": "https://www.aicpa-cima.com/",
+          "verify": null,
+          "parent": "PRIV",
+          "effective_from": null
+        },
+        {
+          "ref": "P5",
+          "title": "Access by data subjects",
+          "detail": null,
+          "citation": "AICPA TSC 2017 P5",
+          "source_url": "https://www.aicpa-cima.com/",
+          "verify": null,
+          "parent": "PRIV",
+          "effective_from": null
+        },
+        {
+          "ref": "P6",
+          "title": "Disclosure and breach notification",
+          "detail": null,
+          "citation": "AICPA TSC 2017 P6",
+          "source_url": "https://www.aicpa-cima.com/",
+          "verify": null,
+          "parent": "PRIV",
+          "effective_from": null
+        },
+        {
+          "ref": "P7",
+          "title": "Data quality",
+          "detail": null,
+          "citation": "AICPA TSC 2017 P7",
+          "source_url": "https://www.aicpa-cima.com/",
+          "verify": null,
+          "parent": "PRIV",
+          "effective_from": null
+        },
+        {
+          "ref": "P8",
+          "title": "Monitoring and enforcement",
+          "detail": null,
+          "citation": "AICPA TSC 2017 P8",
+          "source_url": "https://www.aicpa-cima.com/",
+          "verify": null,
+          "parent": "PRIV",
+          "effective_from": null
+        }
+      ]
+    }
+  ]
+}

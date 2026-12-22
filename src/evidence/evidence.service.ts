@@ -229,7 +229,7 @@ export class EvidenceService {
     const f = await this.read(q, id, v);
     if (AS_IS.has(f.mime)) return { mime: f.mime, data: f.data, converted: false };
     if (!CONVERTIBLE.has(f.mime)) throw new ApiError(HttpStatus.UNSUPPORTED_MEDIA_TYPE, 'preview_not_supported', 'This file type has no preview; download it instead');
-    if (!this.converter) throw new ApiError(HttpStatus.NOT_IMPLEMENTED, 'preview_unavailable', 'Previews are not enabled on this server (PREVIEW_DRIVER)');
+    if (!this.converter) throw new ApiError(HttpStatus.CONFLICT, 'preview_unavailable', 'Previews are not enabled on this server (PREVIEW_DRIVER); download the file instead');
     const row = await q.one<{ previewKey: string | null }>('SELECT preview_key FROM document_version WHERE document_id = $1 AND version = $2', [id, v]);
     if (row?.previewKey) return { mime: 'application/pdf', data: await this.store.get(row.previewKey), converted: true };
     let pdf: Buffer;

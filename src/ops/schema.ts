@@ -1,2 +1,2 @@
 /** The newest migration this build needs. A unit test keeps it equal to the newest file in db/migrations. */
-export const EXPECTED_MIGRATION = '0017_adapters_saml.sql';
+export const EXPECTED_MIGRATION = '0018_catalog_2026.sql';

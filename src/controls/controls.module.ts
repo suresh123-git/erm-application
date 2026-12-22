@@ -4,7 +4,7 @@ import type { Response } from 'express';
 import { z } from 'zod';
 import { requireIfMatch, setEtag } from '../common/etag.js';
 import { ApiZodBody, uuidParam, ZodPipe } from '../common/zod.js';
-import { applicabilityInput, ComplianceService, mapInput } from '../compliance/compliance.service.js';
+import { applicabilityInput, ComplianceService, mapInput, textInput } from '../compliance/compliance.service.js';
 import { CustomizingModule } from '../customizing/customizing.js';
 import { Db } from '../database/db.service.js';
 import { CurrentUser, RequirePermission } from '../iam/decorators.js';
@@ -157,6 +157,14 @@ export class ControlsController {
   @RequirePermission('COMPLIANCE', 'DISPLAY', 'any')
   requirements(@Param('id', new ZodPipe(uuidParam)) id: string) {
     return this.db.tx((q) => this.compliance.requirements(q, id));
+  }
+
+  /** This organisation's licensed wording for a framework (ISO, COSO, AICPA), from its own copy. */
+  @Put('frameworks/:id/texts')
+  @ApiZodBody(textInput)
+  @RequirePermission('COMPLIANCE', 'TEXT', 'tenant')
+  loadText(@CurrentUser() u: string, @Param('id', new ZodPipe(uuidParam)) id: string, @Body(new ZodPipe(textInput)) body: z.infer<typeof textInput>) {
+    return this.db.tx((q) => this.compliance.loadText(q, u, id, body));
   }
 
   @Put('applicability')
