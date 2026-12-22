@@ -29,9 +29,24 @@ const IMPACTS: [string, string, string][] = [
   ['FINANCIAL', 'Financial loss', 'currency'], ['REPUTATION', 'Reputation', 'rating'], ['REGULATORY', 'Regulatory', 'rating'],
   ['CUSTOMER', 'Customer harm', 'count'], ['OPERATIONS', 'Operational disruption', 'days'], ['SAFETY', 'Health and safety', 'rating'],
 ];
+/**
+ * Regulator feeds every tenant starts with (RCM-01). RBI and SEBI publish RSS; IRDAI, CERT-In and
+ * MeitY publish listing pages or email alerts, so those start disabled or manual until the tenant
+ * checks the page and link pattern (pages change without notice).
+ */
+export const REG_FEEDS: { regulator: string; name: string; kind: 'rss' | 'html_links' | 'manual'; url?: string; linkPattern?: string; enabled: boolean; note?: string }[] = [
+  { regulator: 'RBI', name: 'Notifications', kind: 'rss', url: 'https://rbi.org.in/notifications_rss.xml', enabled: true },
+  { regulator: 'RBI', name: 'Press releases', kind: 'rss', url: 'https://rbi.org.in/pressreleases_rss.xml', enabled: true },
+  { regulator: 'SEBI', name: 'Circulars, press releases and orders', kind: 'rss', url: 'https://www.sebi.gov.in/sebirss.xml', enabled: true },
+  { regulator: 'IRDAI', name: 'Circulars', kind: 'html_links', url: 'https://policyholder.gov.in/web/guest/circulars', linkPattern: '/documents/', enabled: false, note: 'No RSS. Check the listing page and link pattern before enabling, or post items from IRDAI email alerts.' },
+  { regulator: 'CERT-In', name: 'Advisories', kind: 'manual', enabled: true, note: 'No RSS found. Post advisories through the intake API (for example from the CERT-In mailing list).' },
+  { regulator: 'MeitY', name: 'Notifications', kind: 'manual', enabled: true, note: 'No RSS found. Post notifications through the intake API.' },
+];
+
 const RANGES: [string, string][] = [['RISK', 'R-'], ['ACTION', 'A-'], ['CONTROL', 'C-'], ['CONTROL_TEST', 'CT-'], ['ISSUE', 'I-'], ['INCIDENT', 'INC-'],
   ['VENDOR', 'V-'], ['VENDOR_ASSESSMENT', 'VA-'], ['CONTRACT', 'CTR-'], ['PROCESS', 'BP-'], ['CONTINUITY_PLAN', 'PLN-'], ['EXERCISE', 'EX-'], ['ASSET', 'AS-'], ['SECURITY_FINDING', 'SF-'],
-  ['AUDIT_ENTITY', 'AU-'], ['ENGAGEMENT', 'AE-'], ['AUDIT_FINDING', 'AF-'], ['POLICY', 'POL-'], ['ATTESTATION_CAMPAIGN', 'AC-'], ['QUANT_SCENARIO', 'QS-']];
+  ['AUDIT_ENTITY', 'AU-'], ['ENGAGEMENT', 'AE-'], ['AUDIT_FINDING', 'AF-'], ['POLICY', 'POL-'], ['ATTESTATION_CAMPAIGN', 'AC-'], ['QUANT_SCENARIO', 'QS-'],
+  ['REG_CHANGE', 'RC-'], ['EMERGING_RISK', 'ER-'], ['AI_SYSTEM', 'AIS-']];
 /**
  * Starting regulator clocks. Hours and triggers come from the compliance research and are pending
  * legal review; tenants adjust them. A rule fires when the incident matches its flags and the
@@ -103,6 +118,12 @@ export class TenantSeedService {
       await q.query('INSERT INTO number_range (tenant_id, object_type, prefix) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [q.tenantId, type, prefix]);
     }
     await q.query('INSERT INTO an_cursor (tenant_id) VALUES ($1) ON CONFLICT DO NOTHING', [q.tenantId]);
+    for (const f of REG_FEEDS) {
+      await q.query(
+        'INSERT INTO reg_feed (tenant_id, id, regulator, name, kind, url, link_pattern, enabled, note) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) ON CONFLICT (tenant_id, regulator, name) DO NOTHING',
+        [q.tenantId, newId(), f.regulator, f.name, f.kind, f.url ?? null, f.linkPattern ?? null, f.enabled, f.note ?? null],
+      );
+    }
     for (const r of REGULATOR_RULES) {
       await q.query(
         `INSERT INTO regulator_rule (tenant_id, id, code, regulator, description, hours, when_cyber, when_personal, entity_types, requirement_ref)

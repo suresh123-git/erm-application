@@ -64,6 +64,32 @@ data "aws_iam_policy_document" "api_task" {
     actions   = ["kms:Encrypt", "kms:Decrypt", "kms:GenerateDataKey*", "kms:DescribeKey"]
     resources = length(var.tenant_keys) > 0 ? [for k in aws_kms_key.tenant : k.arn] : [aws_kms_key.platform.arn]
   }
+  dynamic "statement" {
+    # Bedrock calls only in the India regions. India inference profiles route between Mumbai and
+    # Hyderabad, so both regions' models are allowed; any other region is denied below.
+    for_each = var.ai_enabled ? [1] : []
+    content {
+      sid     = "BedrockInIndia"
+      actions = ["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream", "bedrock:Converse", "bedrock:ConverseStream"]
+      resources = [
+        "arn:aws:bedrock:ap-south-1::foundation-model/*",
+        "arn:aws:bedrock:ap-south-2::foundation-model/*",
+        "arn:aws:bedrock:ap-south-1:${data.aws_caller_identity.current.account_id}:inference-profile/in.*",
+        "arn:aws:bedrock:ap-south-2:${data.aws_caller_identity.current.account_id}:inference-profile/in.*",
+      ]
+    }
+  }
+  statement {
+    sid       = "BedrockNowhereElse"
+    effect    = "Deny"
+    actions   = ["bedrock:*"]
+    resources = ["*"]
+    condition {
+      test     = "StringNotEquals"
+      variable = "aws:RequestedRegion"
+      values   = ["ap-south-1", "ap-south-2"]
+    }
+  }
   statement {
     sid       = "ExplicitNoAnchorDelete"
     effect    = "Deny"
