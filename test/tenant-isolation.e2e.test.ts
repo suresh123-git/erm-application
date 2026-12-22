@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { asApp, newTenant, startApp, token, type TestApp, type TestTenant } from './helpers.js';
 
@@ -70,7 +71,7 @@ describe('tenant isolation (API)', () => {
 
   it('rejects unsigned, wrongly signed and wrong-audience tokens', async () => {
     await t.http.get('/v1/me').expect(401);
-    const forged = await token(a.tenantId, 'x', { secret: 'another-secret-another-secret-12345678' });
+    const forged = await token(a.tenantId, 'x', { secret: randomBytes(32).toString('base64url') });
     await t.http.get('/v1/me').set({ authorization: `Bearer ${forged}` }).expect(401);
     const aud = await token(a.tenantId, 'x', { audience: 'someone-else' });
     await t.http.get('/v1/me').set({ authorization: `Bearer ${aud}` }).expect(401);

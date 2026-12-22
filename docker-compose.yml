@@ -1,9 +1,10 @@
 # Local development stack: PostgreSQL, a one-off migration job, and the API.
+# Every password and key comes from .env (run `npm run env:init` first); none is written here.
 services:
   db:
     image: postgres:16
     environment:
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run npm run env:init to create .env}
       POSTGRES_DB: erm
     ports: ["5432:5432"]
     volumes: [pgdata:/var/lib/postgresql/data]
@@ -16,20 +17,18 @@ services:
     build: .
     command: ["node", "--experimental-strip-types", "--no-warnings", "scripts/migrate.ts"]
     environment:
-      DATABASE_OWNER_URL: postgres://postgres:postgres@db:5432/erm
-      APP_DB_PASSWORD: change-me-app
+      DATABASE_OWNER_URL: postgres://postgres:${POSTGRES_PASSWORD:?run npm run env:init}@db:5432/erm
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?run npm run env:init}
     depends_on:
       db: { condition: service_healthy }
 
   api:
     build: .
+    env_file: .env
     environment:
-      NODE_ENV: development
-      PORT: 3000
-      DATABASE_URL: postgres://erm_app:change-me-app@db:5432/erm
-      AUTH_MODE: dev
-      AUTH_DEV_SECRET: dev-only-secret-change-me-at-least-32-chars
-      PLATFORM_API_KEY: dev-platform-key-change-me-at-least-32-chars
+      # Inside compose the database is the "db" service, not localhost.
+      DATABASE_URL: postgres://erm_app:${APP_DB_PASSWORD:?run npm run env:init}@db:5432/erm
+      DATABASE_OWNER_URL: ""
       ANCHOR_DIR: /tmp/anchors
     ports: ["3000:3000"]
     depends_on:

@@ -11,7 +11,7 @@ import { activeRisk, riskWorld, startApp, type RiskWorld, type TestApp } from '.
 let a: TestApp;
 let b: TestApp;
 let w: RiskWorld;
-const METRICS_TOKEN = 'metrics-token-for-tests-0001';
+const METRICS_TOKEN = env.metricsToken;
 
 beforeAll(async () => {
   const cfg = { RATE_LIMIT_USER_PER_MIN: '40', DB_LOCK_TIMEOUT_MS: '300', METRICS_TOKEN, INSTANCE_ID: 'server-a' };

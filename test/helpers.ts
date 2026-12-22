@@ -47,7 +47,7 @@ export async function startApp(overrides: Record<string, string> = {}): Promise<
     ANCHOR_DIR: mkdtempSync(join(tmpdir(), 'erm-anchors-')),
     EVIDENCE_DIR: mkdtempSync(join(tmpdir(), 'erm-evidence-')),
     LOG_LEVEL: 'error',
-    INTEGRATION_SECRET_KEY: 'test-integration-key-0123456789abcdef',
+    INTEGRATION_SECRET_KEY: env.integrationKey,
     // Tests call receivers on localhost.
     OUTBOUND_ALLOW_HTTP: 'true',
     OUTBOUND_ALLOW_PRIVATE: 'true',

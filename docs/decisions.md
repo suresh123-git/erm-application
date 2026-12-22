@@ -334,3 +334,13 @@ Short architecture decision records. Newest last.
 
 ## ADR-040 A permission matrix over every route
 **Decision:** `test/permission-matrix.e2e.test.ts` calls every route in the OpenAPI document as three people who must not see tenant A's Finance records: another tenant's administrator, an employee, and an HR-scoped risk owner. Path ids are filled with real records. It fails on any 5xx, on any protected id in a 2xx body, and on any 2xx change to a protected record. On its first run it found that appetite statements were listed tenant-wide. They are now scoped: a user sees statements for their units and for the group units above them.
+
+## ADR-041 No secrets in the repository
+**Decision:** no key or password is committed, not even for tests or CI.
+- Local development reads a git-ignored `.env` that `npm run env:init` generates with random values; `.env.example` lists the settings with blank secrets.
+- Tests generate fresh secrets per run; CI generates one-off secrets and uses a password-less throwaway database.
+- The API and the migration runner refuse template values such as `change-me`.
+- gitleaks runs with no allowlist.
+
+**Why:** fixed test keys taught people that keys in code are normal and needed a scanner allowlist; a copied placeholder could reach a real environment.
+**Note:** earlier commits held placeholder test values only. None was ever a live key, so the history is left as is.
