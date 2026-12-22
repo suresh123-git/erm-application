@@ -71,8 +71,40 @@ const schema = z
 export type AppConfig = z.infer<typeof schema>;
 export const APP_CONFIG = Symbol('APP_CONFIG');
 
+/** Settings that hold keys or passwords. They must come from the environment (.env locally, the
+ * secrets manager elsewhere); the code base has no value for any of them. */
+export const SECRET_SETTINGS = [
+  'DATABASE_URL',
+  'AUTH_DEV_SECRET',
+  'PLATFORM_API_KEY',
+  'DOWNLOAD_SIGNING_SECRET',
+  'INTEGRATION_SECRET_KEY',
+  'METRICS_TOKEN',
+  'SMTP_URL',
+] as const;
+
+// Values copied from old templates or docs. A real deployment never carries one of these.
+const PLACEHOLDER = /change-?me|changeme|^(password|secret|postgres)$/i;
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
-  const parsed = schema.safeParse(env);
+  // A line such as `METRICS_TOKEN=` in .env means "not set", not "set to an empty string".
+  const cleaned = Object.fromEntries(Object.entries(env).filter(([, v]) => v !== undefined && v !== ''));
+  const placeholders = SECRET_SETTINGS.filter((k) => {
+    const v = cleaned[k];
+    if (!v) return false;
+    if (k === 'DATABASE_URL' || k === 'SMTP_URL') {
+      try {
+        return PLACEHOLDER.test(decodeURIComponent(new URL(v).password));
+      } catch {
+        return false;
+      }
+    }
+    return PLACEHOLDER.test(v);
+  });
+  if (placeholders.length && cleaned.NODE_ENV !== 'test') {
+    throw new Error(`Invalid configuration: ${placeholders.join(', ')}: placeholder value, not a real secret. Run \`npm run env:init\` or set real secrets.`);
+  }
+  const parsed = schema.safeParse(cleaned);
   if (!parsed.success) {
     const issues = parsed.error.issues.map((i) => `${i.path.join('.') || 'config'}: ${i.message}`).join('; ');
     throw new Error(`Invalid configuration: ${issues}`);

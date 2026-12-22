@@ -12,6 +12,25 @@
   3. Readiness stays 503 on a server whose schema doesn't match.
 - **Shutdown:** on SIGTERM, readiness turns 503 at once. The server keeps serving for `SHUTDOWN_GRACE_MS` (default 10 s), then finishes in-flight requests and closes the database pool. Set the orchestrator's termination grace above this, for example 30 s.
 
+## Secrets
+
+Every key and password reaches the API only as an environment variable. The repository holds none.
+
+| Setting | Holds | Rotate by |
+|---|---|---|
+| `DATABASE_URL` / `APP_DB_PASSWORD` | runtime database login (`erm_app`) | set a new `APP_DB_PASSWORD`, run `npm run db:migrate`, then redeploy with the new `DATABASE_URL` |
+| `DATABASE_OWNER_URL` | schema owner, migrations only; never given to the API | the database provider |
+| `PLATFORM_API_KEY` | platform operations (tenant creation, purge) | redeploy with a new value; callers update at the same time |
+| `INTEGRATION_SECRET_KEY` | encrypts webhook and connector secrets stored in the database | not a simple swap: stored secrets must be re-entered after a change |
+| `DOWNLOAD_SIGNING_SECRET` | signs download links | redeploy; links already issued stop working |
+| `METRICS_TOKEN` | Prometheus scrape | update the scraper and redeploy |
+| `SMTP_URL` | mail relay login | the mail provider |
+| `AUTH_DEV_SECRET` | development tokens only; refused in production | `npm run env:init -- --force` |
+
+- **Local:** `npm run env:init` creates `.env` with random values. Never copy a developer `.env` to a server.
+- **Shared and production:** store them in the secrets manager (for example AWS Secrets Manager or Azure Key Vault) and inject them as environment variables. FND-05 adds this to the infrastructure code.
+- **Leaked key:** rotate it as above, then follow `breach-response.md`.
+
 ## Capacity settings
 
 | Setting | Default | Guidance |

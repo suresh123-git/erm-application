@@ -41,6 +41,9 @@ try {
     }
   }
   const password = process.env.APP_DB_PASSWORD;
+  if (password && /change-?me|^(password|postgres)$/i.test(password)) {
+    throw new Error('APP_DB_PASSWORD still holds a placeholder value; run `npm run env:init` or set a real password');
+  }
   if (password) {
     const { rows } = await client.query("SELECT format('ALTER ROLE erm_app LOGIN PASSWORD %L', $1::text) AS sql", [password]);
     await client.query(rows[0].sql);

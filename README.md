@@ -45,14 +45,14 @@ You need Node 22+ and PostgreSQL 16+ (or Docker).
 
 ```bash
 npm install
-cp .env.example .env          # then edit the secrets
+npm run env:init              # creates .env with fresh random secrets (git-ignored)
 
 # with Docker: database, migrations and API
 docker compose up --build
 
 # or with your own PostgreSQL
 createdb erm
-npm run db:migrate            # uses DATABASE_OWNER_URL and sets the erm_app password
+npm run db:migrate            # reads .env: DATABASE_OWNER_URL, and sets the erm_app password
 npm run build && npm start    # http://localhost:3000/docs
 ```
 
@@ -68,6 +68,16 @@ curl localhost:3000/v1/me -H "authorization: Bearer <token>"
 ```
 
 On Windows PowerShell, set environment variables with `$env:NAME="value"` before running the scripts.
+
+### Secrets
+
+No key or password is written anywhere in the repository, including tests and CI:
+
+- **Your machine:** `npm run env:init` writes `.env` (file mode 600, git-ignored) with a new random value for every secret. The npm scripts and `docker compose` read it. `npm run env:init -- --force` rotates them all.
+- **Tests:** each run generates its own keys (`vitest.config.ts`).
+- **CI:** the scan job generates one-off keys and masks them in the log; its database needs no password.
+- **Shared and production environments:** no `.env` file. The platform injects every secret as an environment variable from the secrets manager (`docs/runbooks/operations.md`).
+- The API refuses to start if a secret still holds a template value such as `change-me`, and gitleaks runs on every pull request with no allowlist.
 
 ## Tests
 

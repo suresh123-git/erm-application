@@ -1,5 +1,12 @@
+import { randomBytes } from 'node:crypto';
 import swc from 'unplugin-swc';
 import { defineConfig } from 'vitest/config';
+
+// Fresh secrets for every test run. Set here, in the main process, so the global setup and every
+// test worker see the same values. A caller may pass its own TEST_* values instead.
+for (const name of ['TEST_APP_DB_PASSWORD', 'TEST_AUTH_DEV_SECRET', 'TEST_PLATFORM_API_KEY', 'TEST_INTEGRATION_SECRET_KEY', 'TEST_METRICS_TOKEN']) {
+  process.env[name] ||= randomBytes(32).toString('base64url');
+}
 
 // SWC compiles decorators with metadata, which Nest's dependency injection needs.
 const plugins = [swc.vite({ module: { type: 'es6' } })];

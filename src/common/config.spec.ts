@@ -20,4 +20,17 @@ describe('loadConfig', () => {
     expect(c.PORT).toBe(3000);
     expect(c.TENANT_CLAIM).toBe('tid');
   });
+
+  it('treats blank lines from .env as unset', () => {
+    const c = loadConfig({ ...base, AUTH_MODE: 'oidc', OIDC_ISSUER: 'https://idp.example.com', METRICS_TOKEN: '', APP_BASE_URL: '' });
+    expect(c.METRICS_TOKEN).toBeUndefined();
+    expect(c.APP_BASE_URL).toBeUndefined();
+  });
+
+  it('refuses placeholder secrets outside tests', () => {
+    const oidc = { AUTH_MODE: 'oidc', OIDC_ISSUER: 'https://idp.example.com' };
+    expect(() => loadConfig({ ...base, ...oidc, PLATFORM_API_KEY: 'dev-platform-key-change-me-at-least-32-chars' })).toThrow(/PLATFORM_API_KEY/);
+    expect(() => loadConfig({ ...base, ...oidc, DATABASE_URL: 'postgres://erm_app:change-me-app@localhost/erm' })).toThrow(/DATABASE_URL/);
+    expect(() => loadConfig({ ...base, ...oidc, NODE_ENV: 'test', PLATFORM_API_KEY: 'x-change-me-'.repeat(4) })).not.toThrow();
+  });
 });

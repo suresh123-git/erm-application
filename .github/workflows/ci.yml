@@ -14,12 +14,12 @@ jobs:
       postgres:
         image: postgres:16
         env:
-          POSTGRES_PASSWORD: postgres
+          # Throwaway database that lives only for this job, so it needs no password at all.
+          POSTGRES_HOST_AUTH_METHOD: trust
         ports: ["5432:5432"]
         options: >-
           --health-cmd "pg_isready -U postgres" --health-interval 3s --health-retries 20
-    env:
-      TEST_DB_OWNER_PASSWORD: postgres
+    # The tests generate their own keys for each run (vitest.config.ts).
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -75,19 +75,26 @@ jobs:
       postgres:
         image: postgres:16
         env:
-          POSTGRES_PASSWORD: postgres
+          # Throwaway database that lives only for this job, so it needs no password at all.
+          POSTGRES_HOST_AUTH_METHOD: trust
         ports: ["5432:5432"]
         options: >-
           --health-cmd "pg_isready -U postgres" --health-interval 3s --health-retries 20
     env:
-      DATABASE_OWNER_URL: postgres://postgres:postgres@localhost:5432/postgres
-      APP_DB_PASSWORD: dast-app-password
-      DATABASE_URL: postgres://erm_app:dast-app-password@localhost:5432/postgres
+      DATABASE_OWNER_URL: postgres://postgres@localhost:5432/postgres
       AUTH_MODE: dev
-      AUTH_DEV_SECRET: dast-dev-secret-dast-dev-secret-0001
-      PLATFORM_API_KEY: dast-platform-key-dast-platform-key-01
-      INTEGRATION_SECRET_KEY: dast-integration-key-0123456789abcd
     steps:
+      - name: Generate one-off secrets for this scan
+        # Fresh random values each run, masked in the log. Nothing is stored in the repository.
+        run: |
+          gen() { openssl rand -base64 36 | tr '+/' '-_' | tr -d '=\n'; }
+          APP_DB_PASSWORD=$(gen)
+          for name in AUTH_DEV_SECRET PLATFORM_API_KEY INTEGRATION_SECRET_KEY; do
+            value=$(gen); echo "::add-mask::$value"; echo "$name=$value" >> "$GITHUB_ENV"
+          done
+          echo "::add-mask::$APP_DB_PASSWORD"
+          echo "APP_DB_PASSWORD=$APP_DB_PASSWORD" >> "$GITHUB_ENV"
+          echo "DATABASE_URL=postgres://erm_app:$APP_DB_PASSWORD@localhost:5432/postgres" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
