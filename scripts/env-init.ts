@@ -9,13 +9,9 @@
  * manager as environment variables (docs/runbooks/operations.md).
  */
 import { randomBytes } from 'node:crypto';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 
 const force = process.argv.includes('--force');
-if (existsSync('.env') && !force) {
-  console.error('.env already exists. Use `npm run env:init -- --force` to replace it with new secrets.');
-  process.exit(1);
-}
 
 // URL-safe so the database passwords can sit inside connection strings unescaped.
 const random = (bytes = 32) => randomBytes(bytes).toString('base64url');
@@ -45,5 +41,12 @@ const out = readFileSync('.env.example', 'utf8')
 const missing = Object.keys(values).filter((k) => !filled.has(k));
 if (missing.length) throw new Error(`.env.example has no line for: ${missing.join(', ')}`);
 
-writeFileSync('.env', `${out.join('\n')}`, { mode: 0o600 });
+// 'wx' creates the file only if it does not exist, in one step, so an existing .env is never overwritten.
+try {
+  writeFileSync('.env', out.join('\n'), { mode: 0o600, flag: force ? 'w' : 'wx' });
+} catch (err) {
+  if ((err as NodeJS.ErrnoException).code !== 'EEXIST') throw err;
+  console.error('.env already exists. Use `npm run env:init -- --force` to replace it with new secrets.');
+  process.exit(1);
+}
 console.log(`Wrote .env with new secrets for ${filled.size} settings (file mode 600). Never commit it.`);
