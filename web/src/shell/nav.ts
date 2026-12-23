@@ -26,7 +26,13 @@ export const MORE: NavItem[] = [
   { key: 'policies', to: '/policies', anyOf: [['POLICY', 'DISPLAY']], milestone: 'F7' },
   { key: 'projects', to: '/projects', anyOf: [['PROJECT', 'DISPLAY']], milestone: 'F10' },
   { key: 'esg', to: '/esg', anyOf: [['ESG', 'DISPLAY']], milestone: 'F10' },
-  { key: 'admin', to: '/admin', icon: 'admin', anyOf: [['IAM_USER', 'DISPLAY'], ['CONFIG', 'DISPLAY']], milestone: 'F2' },
+  {
+    key: 'admin',
+    to: '/admin',
+    icon: 'admin',
+    anyOf: [['IAM_USER', 'DISPLAY'], ['IAM_ROLE', 'DISPLAY'], ['CONFIG', 'DISPLAY'], ['ORG_UNIT', 'DISPLAY'], ['TENANT', 'SECURITY'], ['INTEGRATION', 'DISPLAY'], ['SECURITY_EVENT', 'DISPLAY'], ['WORKFLOW', 'DISPLAY']],
+    milestone: 'F2',
+  },
 ];
 
 export const ALL_NAV = [...PRIMARY, ...MORE];

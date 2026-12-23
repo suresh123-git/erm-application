@@ -107,3 +107,27 @@ describe('users and optimistic locking', () => {
     expect(res.body.errors.map((e: { path: string }) => e.path)).toEqual(expect.arrayContaining(['email', 'name', 'orgUnitId', 'idpSubject']));
   });
 });
+
+describe('people directory', () => {
+  it('lets any signed-in user find active colleagues by name or email, at most 20, and look up names by id', async () => {
+    const pia = await newUser(t, ten, financeId, 'Piadirectory');
+    const found = await t.http.get('/v1/people').query({ q: 'piadir' }).set(ten.auth(pia.token)).expect(200);
+    expect(found.body.some((p: { id: string }) => p.id === pia.id)).toBe(true);
+    expect(Object.keys(found.body[0]).sort()).toEqual(['email', 'id', 'name', 'status']);
+    const byId = await t.http.get('/v1/people').query({ ids: `${pia.id},${bob.id}` }).set(ten.auth(pia.token)).expect(200);
+    expect(byId.body).toHaveLength(2); // ids also resolve inactive people, so old records still show names
+    await t.http.get('/v1/people').query({ q: 'p' }).set(ten.auth(pia.token)).expect(400);
+    await t.http.get('/v1/people').set(ten.auth(pia.token)).expect(400);
+    const wild = await t.http.get('/v1/people').query({ q: '%%' }).set(ten.auth(pia.token)).expect(200);
+    expect(wild.body).toHaveLength(0);
+  });
+
+  it('never shows people from another tenant', async () => {
+    const pia = await newUser(t, ten, financeId, 'Piaother');
+    const other = await newTenant(t, 'ppl2');
+    const theirs = await t.http.get('/v1/people').query({ q: 'pia' }).set(other.auth()).expect(200);
+    expect(theirs.body.some((p: { id: string }) => p.id === pia.id)).toBe(false);
+    const leak = await t.http.get('/v1/people').query({ ids: pia.id }).set(other.auth()).expect(200);
+    expect(leak.body).toHaveLength(0);
+  });
+});

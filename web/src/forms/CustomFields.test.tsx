@@ -26,7 +26,8 @@ function Harness() {
 
 describe('metadata-driven custom fields', () => {
   it('renders the active fields for the object type from their definitions', async () => {
-    mockApi({ '/v1/config/custom-fields': DEFS, '/v1/me/permissions': [] });
+    // The metadata endpoint (readable by every signed-in user) returns this record type's fields.
+    mockApi({ '/v1/metadata/RISK': { objectType: 'RISK', fields: [], customFields: DEFS.filter((d) => d.objectType === 'RISK') }, '/v1/me/permissions': [] });
     renderWithApp(<Harness />);
     expect(await screen.findByRole('combobox', { name: /Regulator/ })).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: /Loss cap/ })).toBeInTheDocument();
@@ -38,9 +39,9 @@ describe('metadata-driven custom fields', () => {
     expect(screen.getByText('{"regulator":"RBI","board_item":true}')).toBeInTheDocument();
   });
 
-  it('shows nothing when the user may not read field definitions', async () => {
+  it('shows nothing for record types without form metadata', async () => {
     mockApi({
-      '/v1/config/custom-fields': () => new Response('{"code":"forbidden","detail":"no"}', { status: 403, headers: { 'content-type': 'application/problem+json' } }),
+      '/v1/metadata/RISK': () => new Response('{"code":"not_found","detail":"no"}', { status: 404, headers: { 'content-type': 'application/problem+json' } }),
       '/v1/me/permissions': [],
     });
     const { container } = renderWithApp(<Harness />);

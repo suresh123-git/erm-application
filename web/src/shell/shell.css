@@ -228,3 +228,34 @@
     padding: var(--space-5) var(--space-4) var(--space-6);
   }
 }
+.bell {
+  position: relative;
+  margin-left: auto;
+  display: grid;
+  place-items: center;
+  width: var(--target);
+  height: var(--target);
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text-2);
+}
+.bell:hover {
+  color: var(--text);
+  text-decoration: none;
+}
+.bell__dot {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 11px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}

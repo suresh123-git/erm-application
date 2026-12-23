@@ -180,6 +180,7 @@ describe('evidence', () => {
     await t.http.post(`/v1/documents/${docId}/legal-hold`).set(w.ten.auth(w.officer.token)).send({ hold: false, reason: 'Litigation closed in our favour' }).expect(200);
     expect((await t.http.delete(`/v1/documents/${docId}`).set(w.ten.auth(w.officer.token)).expect(409)).body.code).toBe('retention_active');
     await t.owner.query("UPDATE document SET retention_until = current_date - 1 WHERE id = $1", [docId]);
+    await t.http.get('/v1/documents/retention-due').set(w.ten.auth(w.owner.token)).expect(403); // titles of every document were readable by anyone before
     const due = await t.http.get('/v1/documents/retention-due').set(w.ten.auth(w.officer.token)).expect(200);
     expect(due.body.map((d: { id: string }) => d.id)).toContain(docId);
     await t.http.delete(`/v1/documents/${docId}`).set(w.ten.auth(w.officer.token)).expect(204);

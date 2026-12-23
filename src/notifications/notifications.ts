@@ -64,12 +64,13 @@ export class NotificationService {
   }
 
   async list(q: Tx, userId: string, page: PageQuery) {
-    const rows = await q.query<{ id: string }>(
+    const rows = await q.query<{ id: string; templateCode: string; payload: Record<string, unknown> }>(
       `SELECT id, template_code, payload, read_at, created_at FROM notification
         WHERE user_id = $1 AND ($2::uuid IS NULL OR id < $2) ORDER BY id DESC LIMIT $3`,
       [userId, decodeCursor(page.cursor), page.limit + 1],
     );
-    return toPage(rows, page.limit);
+    // The same wording as the email, so the notification centre and the inbox say the same thing.
+    return toPage(rows.map((r) => ({ ...r, ...render(r.templateCode, r.payload ?? {}) })), page.limit);
   }
 
   async markRead(q: Tx, userId: string, id: string) {

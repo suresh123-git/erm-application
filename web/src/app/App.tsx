@@ -1,10 +1,31 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createBrowserRouter, Navigate, Outlet, RouterProvider, useLocation } from 'react-router';
-import { useState } from 'react';
 import { ApiProblem } from '../api/problem';
 import { AuthProvider, useAuth } from '../auth/AuthProvider';
 import type { AppConfig } from '../auth/config';
 import { HomePage } from '../pages/Home';
+import { lazy, Suspense, useState, type ComponentType } from 'react';
+
+/** Screens load on first visit, so signing in and Home stay quick as the app grows. */
+function page<M extends Record<string, unknown>>(load: () => Promise<M>, name: keyof M) {
+  const C = lazy(async () => ({ default: (await load())[name] as ComponentType }));
+  return (
+    <Suspense fallback={<Loading />}>
+      <C />
+    </Suspense>
+  );
+}
+const work = () => import('../features/work/WorkPage');
+const notifications = () => import('../features/work/NotificationsPage');
+const layout = () => import('../features/admin/AdminLayout');
+const people = () => import('../features/admin/People');
+const person = () => import('../features/admin/PersonDetail');
+const roles = () => import('../features/admin/Roles');
+const org = () => import('../features/admin/Organisation');
+const configuration = () => import('../features/admin/Configuration');
+const signin = () => import('../features/admin/SignInSettings');
+const integrations = () => import('../features/admin/Integrations');
+const secdata = () => import('../features/admin/SecurityData');
 import { ComingSoon, NotFound } from '../pages/Placeholders';
 import { AuthCallbackPage, SignedOutPage, SignInPage } from '../pages/SignIn';
 import { PermissionProvider } from '../perm/permissions';
@@ -52,7 +73,32 @@ export function routes(config: AppConfig) {
           element: <AppShell />,
           children: [
             { index: true, element: <HomePage /> },
-            ...ALL_NAV.filter((n) => n.to !== '/').flatMap((n) => [
+            { path: '/work', element: page(work, 'WorkPage') },
+            { path: '/notifications', element: page(notifications, 'NotificationsPage') },
+            {
+              path: '/admin',
+              element: page(layout, 'AdminLayout'),
+              children: [
+                { index: true, element: page(layout, 'AdminHome') },
+                { path: 'people', element: page(people, 'PeoplePage') },
+                { path: 'people/:id', element: page(person, 'PersonDetailPage') },
+                { path: 'roles', element: page(roles, 'RolesPage') },
+                { path: 'roles/:id', element: page(roles, 'RoleDetailPage') },
+                { path: 'organisation', element: page(org, 'OrganisationPage') },
+                { path: 'objectives', element: page(org, 'ObjectivesPage') },
+                { path: 'categories', element: page(org, 'CategoriesPage') },
+                { path: 'scoring', element: page(configuration, 'ScoringPage') },
+                { path: 'fields', element: page(configuration, 'FieldsPage') },
+                { path: 'settings', element: page(configuration, 'SettingsPage') },
+                { path: 'workflows', element: page(configuration, 'WorkflowsPage') },
+                { path: 'sign-in', element: page(signin, 'SignInSettingsPage') },
+                { path: 'integrations', element: page(integrations, 'IntegrationsPage') },
+                { path: 'security', element: page(secdata, 'SecurityPage') },
+                { path: 'data', element: page(secdata, 'DataPage') },
+                { path: '*', element: <NotFound /> },
+              ],
+            },
+            ...ALL_NAV.filter((n) => !['/', '/work', '/admin'].includes(n.to)).flatMap((n) => [
               { path: n.to, element: <ComingSoon /> },
               { path: `${n.to}/*`, element: <ComingSoon /> },
             ]),

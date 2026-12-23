@@ -33,6 +33,12 @@ const paths = {
       <path d="M13 13 L17 17" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
     </>
   ),
+  bell: (
+    <>
+      <path d="M5 13 V9 C5 6 7.2 4 10 4 C12.8 4 15 6 15 9 V13 L16.5 15 H3.5 Z" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+      <path d="M8.3 17 C8.7 17.8 9.3 18.2 10 18.2 C10.7 18.2 11.3 17.8 11.7 17" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    </>
+  ),
   menu: <path d="M3 6 H17 M3 10 H17 M3 14 H17" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />,
 } as const;
 

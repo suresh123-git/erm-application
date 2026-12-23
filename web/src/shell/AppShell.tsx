@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router';
+import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../auth/AuthProvider';
 import { useInbox, useMe, useRiskOwnerDashboard } from '../api/queries';
+import { useNotifications } from '../api/admin-queries';
 import { usePermissions } from '../perm/permissions';
 import { useTheme, type ThemePreference } from '../theme/theme';
 import { Button } from '../ui/Button';
@@ -33,6 +34,8 @@ export function AppShell() {
   const [navOpen, setNavOpen] = useState(false);
   const work = useRiskOwnerDashboard();
   const inbox = useInbox();
+  const notes = useNotifications();
+  const unread = notes.data?.items.filter((n) => !n.readAt).length ?? 0;
   const userId = me.data?.user.id ?? null;
 
   useEffect(() => theme.bindUser(userId), [userId, theme.bindUser]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -117,6 +120,14 @@ export function AppShell() {
             <span className="visually-hidden">{navOpen ? t('nav.closeMenu') : t('nav.openMenu')}</span>
           </Button>
           <SearchBox />
+          <Link to="/notifications" className="bell" aria-label={unread ? t('notif.bellUnread', { count: unread }) : t('notif.bell')}>
+            <Icon name="bell" size={20} />
+            {unread > 0 && (
+              <span className="bell__dot" aria-hidden="true">
+                {unread > 9 ? '9+' : unread}
+              </span>
+            )}
+          </Link>
         </header>
         <main id="content" className="content" tabIndex={-1}>
           <Outlet />

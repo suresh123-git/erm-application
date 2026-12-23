@@ -393,6 +393,40 @@
         ]
       }
     },
+    "/v1/people": {
+      "get": {
+        "operationId": "PeopleController_find",
+        "parameters": [
+          {
+            "name": "ids",
+            "required": false,
+            "in": "query",
+            "description": "Comma-separated user ids (up to 100), to show names",
+            "schema": {}
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Part of a name or email, at least 2 characters",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Users"
+        ]
+      }
+    },
     "/v1/roles": {
       "get": {
         "operationId": "RoleController_list",
@@ -2101,6 +2135,25 @@
         ],
         "tags": [
           "Notifications"
+        ]
+      }
+    },
+    "/v1/workflow-definitions": {
+      "get": {
+        "operationId": "WorkflowController_definitions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Workflow"
         ]
       }
     },

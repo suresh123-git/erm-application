@@ -43,20 +43,20 @@ export const useHeatmap = (scoreType: 'residual' | 'inherent' = 'residual') =>
   });
 
 /**
- * Custom field definitions for one object type. Reading them needs CONFIG display today; without it the form
- * simply shows no custom fields (the server still validates `ext`).
+ * Custom field definitions for one object type, from the form metadata endpoint that any signed-in user may read.
+ * Object types without form metadata simply show no custom fields (the server still validates `ext`).
  */
 export const useCustomFields = (objectType: string) =>
   useQuery({
-    queryKey: ['config', 'custom-fields'],
+    queryKey: ['metadata', objectType],
     staleTime: minutes(10),
     queryFn: async () => {
       try {
-        return data<CustomFieldDef[]>(await api.GET('/v1/config/custom-fields'));
+        return data<{ customFields: CustomFieldDef[] }>(await api.GET('/v1/metadata/{objectType}', { params: { path: { objectType } } })).customFields;
       } catch (e) {
-        if (e instanceof ApiProblem && e.status === 403) return [];
+        if (e instanceof ApiProblem && (e.status === 403 || e.status === 404)) return [];
         throw e;
       }
     },
-    select: (all) => all.filter((f) => f.objectType === objectType && f.active),
+    select: (all) => all.filter((f) => f.active !== false),
   });
