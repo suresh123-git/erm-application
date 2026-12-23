@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { useHistory } from '../../api/admin-queries';
+import type { HistoryEntry } from '../../api/models';
 import { usePeopleNames } from '../../forms/PersonPicker';
 import { useFormat } from '../../lib/format';
 import { Empty, ErrorState, Loading } from '../../ui/States';
@@ -9,19 +10,21 @@ const show = (v: string | null) => (v === null || v === '' ? '—' : v.length > 
 
 /**
  * Record history viewer (UAD-03): who changed what and when, from the tamper-evident audit trail.
- * Any screen can show it for its record; values are rendered as text only.
+ * Any screen can show it for its record; values are rendered as text only. A screen that already has the
+ * entries (a risk's aggregate carries its last 20) passes them in, so people without audit access still see them.
  */
-export function RecordHistory({ objectType, id }: { objectType: string; id: string }) {
+export function RecordHistory({ objectType, id, entries }: { objectType: string; id: string; entries?: HistoryEntry[] }) {
   const { t } = useTranslation();
   const f = useFormat();
-  const h = useHistory(objectType, id);
-  const name = usePeopleNames((h.data ?? []).map((e) => e.actorId));
-  if (h.isPending) return <Loading />;
-  if (h.isError) return <ErrorState error={h.error} onRetry={() => void h.refetch()} />;
-  if (!h.data.length) return <Empty title={t('history.none')} body={t('history.noneBody')} />;
+  const h = useHistory(objectType, id, !entries);
+  const rows = entries ?? h.data ?? [];
+  const name = usePeopleNames(rows.map((e) => e.actorId));
+  if (!entries && h.isPending) return <Loading />;
+  if (!entries && h.isError) return <ErrorState error={h.error} onRetry={() => void h.refetch()} />;
+  if (!rows.length) return <Empty title={t('history.none')} body={t('history.noneBody')} />;
   return (
     <ol className="history">
-      {[...h.data].reverse().map((e) => {
+      {[...rows].reverse().map((e) => {
         const items = e.items.filter((i) => !HIDDEN.has(i.fieldName));
         return (
           <li key={e.id} className="history__entry">

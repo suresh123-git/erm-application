@@ -31,10 +31,10 @@ export function mockApi(routes: Record<string, Route | unknown>) {
   return { fn, calls };
 }
 
-export function renderWithApp(ui: ReactNode, { path = '/', withPermissions = true } = {}) {
+export function renderWithApp(ui: ReactNode, { path = '/', withPermissions = true, route = '*' } = {}) {
   const client = makeQueryClient();
   client.setDefaultOptions({ queries: { retry: false, staleTime: Infinity } });
-  const router = createMemoryRouter([{ path: '*', element: withPermissions ? <PermissionProvider>{ui}</PermissionProvider> : ui }], { initialEntries: [path] });
+  const router = createMemoryRouter([{ path: route, element: withPermissions ? <PermissionProvider>{ui}</PermissionProvider> : ui }], { initialEntries: [path] });
   return render(
     <ThemeProvider>
       <QueryClientProvider client={client}>
