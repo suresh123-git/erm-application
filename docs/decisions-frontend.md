@@ -1,0 +1,44 @@
+# Frontend decisions
+
+Numbered after the backend's (ADR-071..077 are B10's). Backend decisions are in `decisions.md`.
+
+## ADR-078 The web app lives in this repository, under web/
+**Decision:** the frontend is a separate npm project in `web/` of the API repository, not a separate repository.
+- Its API types are generated from `contracts/openapi.v1.json` in the same commit that changes the contract, and CI fails if they are stale (`npm run api:check`).
+- It has its own `package.json` and lock file, so backend and frontend dependencies never mix. The backend image ignores `web/`.
+- **Stack:** React 19, TypeScript 6 (same major as the backend), Vite, React Router, TanStack Query, openapi-fetch, i18next, Vitest with Testing Library and axe-core, Storybook.
+
+## ADR-079 One client applies the API conventions
+**Decision:** every call goes through `web/src/api/client.ts`, which applies the handover rules once:
+- bearer token from the sign-in provider;
+- `If-Match` from the last `ETag` seen for that path, on PATCH, PUT and DELETE;
+- a fresh `Idempotency-Key` on every POST, so a retried POST is replayed by the server instead of repeated;
+- two retries on `overloaded`, `timeout`, `rate_limited` and `tenant_moving`, honouring `Retry-After` (never on other 503s such as `tenant_key_unavailable`);
+- problem details become `ApiProblem` (status, code, detail, field errors, request id);
+- service states raise one app-wide banner (busy, workspace moving, key unavailable, maintenance, offline).
+
+**Gap recorded:** most operations in the contract describe neither their responses nor their query parameters (the server validates them with zod). Screens declare the response shapes they use in `api/models.ts` and pass queries through `query()`. Adding response schemas and query parameters to the contract is a backend follow-up; when it lands, those casts go.
+
+## ADR-080 Sign-in: OIDC code flow with PKCE, tokens in session storage
+**Decision:**
+- The browser is a public OIDC client (no secret). It uses the authorization code flow with PKCE through `oidc-client-ts`, renews silently, and signs out at the identity provider too.
+- Tokens are kept in `sessionStorage`, so they end with the tab. The return path after sign-in is accepted only as a same-site path.
+- Runtime settings come from `/config.json` (identity provider, client id, scope, audience), so one build runs in every environment. The file holds no secret.
+- `authMode: "dev"` lets a developer paste a token from `npm run token:dev` against a local API. The API refuses dev tokens in production, so this mode can't be used there.
+- A 401 opens a "session has ended" dialog over the page instead of navigating away, so unsaved input isn't thrown away.
+
+## ADR-081 Ink and brass, from tokens, in two themes
+**Decision:**
+- The look approved on 23 Dec 2026 (UFN-10) is built from CSS variables in `web/src/theme/tokens.css`; components never use raw colours.
+- **Light is the default.** Dark is a switch in the account menu; "System" follows the device. The choice is stored per user on the device and applied before first paint by `/theme-boot.js` (a file, not inline, so the content security policy needs no `unsafe-inline`).
+- Fonts (Instrument Serif, Hanken Grotesk) are bundled from `@fontsource`, not loaded from Google, so no third party sees who opens the app.
+- **Contrast is tested:** every text and background pair, and every severity chip on its tint, is checked for 4.5:1 in both themes (`contrast.test.ts`), because axe can't measure contrast in jsdom.
+- **Severity:** the tenant's band codes map to four visual steps (low, medium, high, critical). Unknown codes show as neutral rather than guessing a colour. Severity is always shown with its word and score.
+- **The risk terrain** replaces the coloured heat-map grid. Its contours are the tenant's band edges (lines of equal score). It carries a hidden table with the same data for screen readers; with linked points it is a group of links.
+
+## ADR-082 Permission-aware rendering mirrors, never replaces, the server
+**Decision:**
+- `/v1/me/permissions` drives what the UI shows. `can(object, activity)` decides navigation and entry points; `canAt(object, activity, orgUnit)` decides a record's actions using the org tree's paths.
+- Without the org tree (users who can't list org units), only exact scope matches pass, so the UI never shows an action the server will refuse.
+- Records outside scope come back from the API as 404; the UI shows "this page doesn't exist", never "no access".
+- Custom field definitions need CONFIG display to read today. Without it, forms show no custom fields and the server still validates `ext`. Letting every signed-in user read field definitions is a backend follow-up.

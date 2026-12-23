@@ -1,0 +1,145 @@
+import { useEffect, useState } from 'react';
+import { NavLink, Outlet, useLocation } from 'react-router';
+import { useTranslation } from 'react-i18next';
+import { useAuth } from '../auth/AuthProvider';
+import { useInbox, useMe, useRiskOwnerDashboard } from '../api/queries';
+import { usePermissions } from '../perm/permissions';
+import { useTheme, type ThemePreference } from '../theme/theme';
+import { Button } from '../ui/Button';
+import { Dialog } from '../ui/Dialog';
+import { Menu } from '../ui/Misc';
+import { Icon, Mark } from './icons';
+import { MORE, PRIMARY, type NavItem } from './nav';
+import { SearchBox } from './SearchBox';
+import { ServiceBanner } from './ServiceBanner';
+import './shell.css';
+
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]!.toUpperCase())
+    .join('');
+
+/** App shell (UFN-03): navigation rail, search, account menu, service banner and the page outlet. */
+export function AppShell() {
+  const { t } = useTranslation();
+  const auth = useAuth();
+  const me = useMe();
+  const perms = usePermissions();
+  const theme = useTheme();
+  const location = useLocation();
+  const [navOpen, setNavOpen] = useState(false);
+  const work = useRiskOwnerDashboard();
+  const inbox = useInbox();
+  const userId = me.data?.user.id ?? null;
+
+  useEffect(() => theme.bindUser(userId), [userId, theme.bindUser]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => setNavOpen(false), [location.pathname]);
+
+  const visible = (items: NavItem[]) => items.filter((i) => i.anyOf.length === 0 || i.anyOf.some(([o, a]) => perms.can(o, a)));
+  // Same sources as Home's "Needs you": open approval steps plus overdue actions.
+  const waiting = (inbox.data?.approvals.length ?? 0) + (work.data?.actions.filter((a) => a.overdue).length ?? 0);
+  const name = me.data?.user.name ?? '';
+
+  const link = (i: NavItem, sub = false) => (
+    <NavLink key={i.key} to={i.to} end={i.to === '/'} className={`rail__link${sub && !i.icon ? ' rail__link--sub' : ''}`}>
+      {i.icon && <Icon name={i.icon} />}
+      {t(`nav.${i.key}`)}
+      {i.key === 'myWork' && waiting > 0 && <span className="rail__badge">{waiting}</span>}
+    </NavLink>
+  );
+
+  const themes: ThemePreference[] = ['light', 'dark', 'system'];
+
+  return (
+    <div className="shell" data-nav={navOpen ? 'open' : 'closed'}>
+      <a className="skip-link" href="#content">
+        {t('app.skip')}
+      </a>
+      <nav className="rail" aria-label={t('app.mainNav')} id="main-nav">
+        <div className="rail__brand">
+          <Mark />
+          Meridian
+        </div>
+        {visible(PRIMARY).map((i) => link(i))}
+        {visible(MORE).length > 0 && <div className="rail__group">{t('app.moreAreas')}</div>}
+        {visible(MORE).map((i) => link(i, true))}
+        <div className="rail__foot">
+          <Menu
+            label={t('user.menu', { name })}
+            placement="up"
+            button={
+              <span className="who">
+                <span className="who__avatar" aria-hidden="true">
+                  {initials(name) || '·'}
+                </span>
+                <span className="who__text">
+                  <b>{name}</b>
+                  {me.data?.tenant.name}
+                </span>
+              </span>
+            }
+          >
+            {(close) => (
+              <>
+                <div className="menu__group" id="theme-label">
+                  {t('user.theme')}
+                </div>
+                <div className="seg" role="group" aria-labelledby="theme-label">
+                  {themes.map((p) => (
+                    <button key={p} type="button" aria-pressed={theme.preference === p} onClick={() => theme.setPreference(p)}>
+                      {t(`user.theme${p[0]!.toUpperCase()}${p.slice(1)}`)}
+                    </button>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  className="menu__item"
+                  onClick={() => {
+                    close();
+                    void auth.signOut();
+                  }}
+                >
+                  {t('user.signOut')}
+                </button>
+              </>
+            )}
+          </Menu>
+        </div>
+      </nav>
+      <div className="main">
+        <ServiceBanner />
+        <header className="topbar">
+          <Button className="topbar__menu" size="small" aria-expanded={navOpen} aria-controls="main-nav" onClick={() => setNavOpen((o) => !o)}>
+            <Icon name="menu" />
+            <span className="visually-hidden">{navOpen ? t('nav.closeMenu') : t('nav.openMenu')}</span>
+          </Button>
+          <SearchBox />
+        </header>
+        <main id="content" className="content" tabIndex={-1}>
+          <Outlet />
+        </main>
+      </div>
+      <Dialog
+        open={auth.expired}
+        title={t('signin.expiredTitle')}
+        onClose={() => {}}
+        footer={
+          auth.mode === 'dev' ? (
+            <Button variant="primary" onClick={() => void auth.signOut()}>
+              {t('signin.again')}
+            </Button>
+          ) : (
+            <Button variant="primary" onClick={() => void auth.signIn()}>
+              {t('signin.again')}
+            </Button>
+          )
+        }
+      >
+        <p>{t('signin.expiredBody')}</p>
+      </Dialog>
+    </div>
+  );
+}

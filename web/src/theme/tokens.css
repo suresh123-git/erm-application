@@ -1,0 +1,111 @@
+/*
+ * Ink and brass design tokens (UFN-02, UFN-12).
+ * Components use only these variables, never raw colours, so light and dark are one switch of values.
+ * Every text/background pair below was checked for WCAG 2.2 AA (4.5:1 for text, 3:1 for large text and UI parts).
+ */
+@import '@fontsource/instrument-serif/400.css';
+@import '@fontsource/hanken-grotesk/400.css';
+@import '@fontsource/hanken-grotesk/500.css';
+@import '@fontsource/hanken-grotesk/600.css';
+@import '@fontsource/hanken-grotesk/700.css';
+
+:root {
+  --font-serif: 'Instrument Serif', Georgia, serif;
+  --font-sans: 'Hanken Grotesk', system-ui, sans-serif;
+
+  /* Type scale: serif for titles and headline numbers only, never below 24px. */
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-md: 14px;
+  --text-body: 16px;
+  --title-sm: 26px;
+  --title-md: 32px;
+  --title-lg: 44px;
+  --title-xl: 60px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+
+  /* Radius follows hierarchy: pills for actions and chips, softer corners for surfaces. */
+  --radius-pill: 999px;
+  --radius-panel: 16px;
+  --radius-field: 12px;
+  --radius-nav: 10px;
+
+  --target: 44px; /* minimum touch target */
+  --rail-width: 240px;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* Light is the default. */
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f3f5f7;
+  --rail: #e8ecf0;
+  --panel: #ffffff;
+  --raised: #e6ebf0;
+  --line: #d5dde5;
+  --text: #14212d;
+  --text-2: #4e5f70;
+  --text-3: #5b6c7d;
+  --accent: #8a6418;
+  --accent-strong: #6e4f12;
+  --on-accent: #f3f5f7;
+  --primary-bg: #14212d;
+  --primary-text: #f3f5f7;
+  --hover-row: rgba(20, 33, 45, 0.035);
+  --plane: #ffffff;
+  --halo: #f3f5f7;
+  --danger: #bf2d2b;
+  --danger-text: #ffffff;
+  --sev-low: #1c6e5f;
+  --sev-low-bg: rgba(127, 194, 180, 0.16);
+  --sev-medium: #8f530a;
+  --sev-medium-bg: rgba(230, 174, 111, 0.16);
+  --sev-high: #ae4210;
+  --sev-high-bg: rgba(244, 132, 79, 0.15);
+  --sev-critical: #bf2d2b;
+  --sev-critical-bg: rgba(255, 107, 107, 0.15);
+  --glow-strength: 4px;
+  --shadow-pop: 0 12px 32px rgba(20, 33, 45, 0.14);
+  --scrim: rgba(20, 33, 45, 0.4);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #101c27;
+  --rail: #0b151e;
+  --panel: #15232f;
+  --raised: #1b2b39;
+  --line: #263646;
+  --text: #e8edf2;
+  --text-2: #9aaab9;
+  --text-3: #8496a8;
+  --accent: #d6b36a;
+  --accent-strong: #ebcf8f;
+  --on-accent: #101c27;
+  --primary-bg: #e8edf2;
+  --primary-text: #101c27;
+  --hover-row: rgba(255, 255, 255, 0.03);
+  --plane: #13212c;
+  --halo: #101c27;
+  --danger: #ff6b6b;
+  --danger-text: #101c27;
+  --sev-low: #7fc2b4;
+  --sev-low-bg: rgba(127, 194, 180, 0.13);
+  --sev-medium: #e6ae6f;
+  --sev-medium-bg: rgba(230, 174, 111, 0.13);
+  --sev-high: #f4844f;
+  --sev-high-bg: rgba(244, 132, 79, 0.14);
+  --sev-critical: #ff6b6b;
+  --sev-critical-bg: rgba(255, 107, 107, 0.15);
+  --glow-strength: 8px;
+  --shadow-pop: 0 16px 40px rgba(0, 0, 0, 0.45);
+  --scrim: rgba(5, 10, 15, 0.6);
+}

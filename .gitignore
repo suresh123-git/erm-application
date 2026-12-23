@@ -7,3 +7,4 @@ coverage/
 var/
 *.log
 openapi.json
+storybook-static/

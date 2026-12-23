@@ -61,7 +61,7 @@ The sandbox includes:
 | Admin | `/v1/users`, `/v1/roles`, `/v1/role-assignments`, `/v1/org-units`, `/v1/config/*`, `/v1/webhooks`, `/v1/connectors`, `/v1/imports` |
 
 ## 5. Sign-off checklist (QAP-05)
-- [ ] Frontend leads have generated a client from the contract and built one screen against the sandbox
+- [x] Frontend leads have generated a client from the contract and built one screen against the sandbox (F1, 23 Dec 2026: web/ Home screen; docs/f1-status.md)
 - [ ] Design partner has loaded their register through the import API (QAP-04)
 - [ ] Legal has reviewed the regulator rules and framework labels (CMP-06)
 - [ ] The external penetration test is booked (SEC-01)
