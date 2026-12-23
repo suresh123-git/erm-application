@@ -127,11 +127,18 @@ export function LibraryPage() {
         title={t('ctl.library')}
         intro={list.data ? t('ctl.libraryIntro', { count: rows.length, failing, untested }) : t('ctl.libraryLead')}
         actions={
+          <>
+          <Can object="IMPORT" activity="RUN">
+            <Link to="/import" className="btn">
+              {t('imp.fromSpreadsheet')}
+            </Link>
+          </Can>
           <Can object="CONTROL" activity="CREATE">
             <Button variant="primary" onClick={() => setCreating(true)}>
               {t('ctl.new')}
             </Button>
           </Can>
+          </>
         }
       />
       <div className="pills" role="group" aria-label={t('risk.views')}>

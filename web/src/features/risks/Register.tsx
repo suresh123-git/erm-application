@@ -140,11 +140,18 @@ export function RegisterPage() {
             : t('risk.registerIntro')
         }
         actions={
+          <>
+          <Can object="IMPORT" activity="RUN">
+            <Link to="/import" className="btn">
+              {t('imp.fromSpreadsheet')}
+            </Link>
+          </Can>
           <Can object="RISK" activity="CREATE">
             <Link to="/risks/new" className="btn btn--primary">
               {t('risk.newRisk')}
             </Link>
           </Can>
+          </>
         }
       />
 

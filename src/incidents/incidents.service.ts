@@ -107,6 +107,20 @@ export class IncidentService {
   }
 
   /** A reporter's own incidents, with only the fields a reporter needs. */
+  /** Loss event register: each incident with booked losses, per currency, for incidents the user can see. */
+  losses(q: Tx, user: string, f: { from?: string; to?: string }) {
+    return q.query(
+      `SELECT v.id, v.incident_no, i.title, v.org_unit_id, v.category_id, v.severity, v.status, v.detected_at, v.currency,
+              coalesce(v.gross, 0) AS gross, coalesce(v.recovered, 0) AS recovered, v.net, v.open_provision,
+              (SELECT max(l.booked_on) FROM loss_entry l WHERE l.tenant_id = v.tenant_id AND l.incident_id = v.id) AS last_booked_on
+         FROM v_comp_incident_loss v JOIN incident i ON i.tenant_id = v.tenant_id AND i.id = v.id
+        WHERE ${coversOrg('INCIDENT', 'DISPLAY', 'v.org_unit_id', '$1')}
+          AND ($2::date IS NULL OR v.detected_at >= $2::date) AND ($3::date IS NULL OR v.detected_at < $3::date + 1)
+        ORDER BY v.detected_at DESC, v.incident_no, v.currency LIMIT 2000`,
+      [user, f.from ?? null, f.to ?? null],
+    );
+  }
+
   mine(q: Tx, actor: string) {
     return q.query('SELECT id, incident_no, title, status, severity, detected_at, aware_at FROM incident WHERE reported_by = $1 ORDER BY aware_at DESC', [actor]);
   }

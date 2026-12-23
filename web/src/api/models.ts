@@ -780,3 +780,200 @@ export interface EvidenceRequest {
   decidedAt: string | null;
   overdue: boolean;
 }
+
+/* ---------- F5 incidents, issues, reporting, imports ---------- */
+export type Severity4 = 'low' | 'medium' | 'high' | 'critical';
+export interface Incident {
+  id: string;
+  incidentNo: string;
+  title: string;
+  description: string | null;
+  occurredAt: string | null;
+  detectedAt: string | null;
+  awareAt: string;
+  reportedBy: string;
+  orgUnitId: string;
+  categoryId: string | null;
+  severity: Severity4;
+  cyber: boolean;
+  personalDataInvolved: boolean;
+  status: 'reported' | 'triaged' | 'investigating' | 'closed';
+  handlerId: string | null;
+  rootCause: string | null;
+  rootCauseCategory: 'people' | 'process' | 'systems' | 'external' | null;
+  closedAt: string | null;
+  version: number;
+  nextDueAt?: string | null;
+}
+export interface RegClock {
+  id: string;
+  regulator: string;
+  ruleCode: string;
+  description: string;
+  dueAt: string;
+  submittedAt: string | null;
+  submissionRef: string | null;
+  reason: string | null;
+  status: 'pending' | 'overdue' | 'submitted' | 'not_required';
+  hoursLeft: number;
+}
+export interface LossEntry {
+  id: string;
+  entryType: 'gross_loss' | 'recovery' | 'insurance_recovery' | 'provision' | 'provision_release';
+  amount: string;
+  currency: string;
+  bookedOn: string;
+  glRef: string | null;
+  note: string | null;
+  createdBy: string;
+  createdAt: string;
+}
+export interface IncidentDetail {
+  incident: Incident;
+  links: { linkedType: 'risk' | 'control'; linkedId: string; linkRole: string }[];
+  clocks: RegClock[];
+  losses: LossEntry[];
+  totals: { currency: string; gross: string; recovered: string; net: string; openProvision: string }[];
+}
+export interface RegulatorRule {
+  id: string;
+  code: string;
+  regulator: string;
+  description: string;
+  hours: number;
+  whenCyber: boolean;
+  whenPersonal: boolean;
+  minSeverity: string | null;
+  entityTypes: string[];
+  requirementRef: string | null;
+  active: boolean;
+}
+export interface Issue {
+  id: string;
+  issueNo: string;
+  sourceType: string;
+  sourceId: string | null;
+  title: string;
+  description: string | null;
+  severity: Severity4;
+  orgUnitId: string;
+  ownerId: string;
+  dueDate: string | null;
+  status: 'open' | 'in_progress' | 'pending_validation' | 'closed';
+  validationRequestedBy: string | null;
+  validatedBy: string | null;
+  validatedAt: string | null;
+  closureNote: string | null;
+  closedAt: string | null;
+  version: number;
+  createdAt: string;
+}
+export interface IssueDetail {
+  issue: Issue;
+  actions: { id: string; actionNo: string; title: string; ownerId: string; dueDate: string; status: string; pctDone: number; evidenceRequired: boolean; completedAt: string | null }[];
+  extensions: { id: string; oldDue: string | null; newDue: string; reason: string; status: 'pending' | 'approved' | 'rejected'; requestedBy: string; decidedBy: string | null; decidedAt: string | null; createdAt: string }[];
+}
+export interface Ageing {
+  buckets: { bucket: string; total: number; overdue: number; bySeverity: Partial<Record<Severity4, number>> }[];
+  total: number;
+  overdue: number;
+}
+export interface CellRisk {
+  id: string;
+  riskNo: string;
+  title: string;
+  ownerId: string;
+  orgUnitId: string;
+  score: string;
+  bandCode: string;
+  likelihood: number;
+  impact: number;
+}
+export interface CroDashboard {
+  generatedAt: string;
+  risksByResidualBand: Record<string, number>;
+  topRisks: { id: string; riskNo: string; title: string; residualScore: string; residualBand: string; inherentScore: string; appetiteBreached: boolean }[];
+  openAppetiteBreaches: number;
+  openKriAppetiteBreaches: number;
+  kriStatus: Record<string, number>;
+  openIssues: { bySeverity: Partial<Record<Severity4, number>>; overdue: number };
+  actions: { open: number; overdue: number };
+  incidents: { open: number; ytd: number; netLossYtd: { currency: string; net: string }[] };
+  pendingRegulatoryClocks: { id: string; incidentNo: string; ruleCode: string; regulator: string; dueAt: string; overdue: boolean }[];
+  controlTestsLast12Months: { effective?: number; ineffective?: number };
+}
+export interface ControlOwnerDashboard {
+  period: string;
+  controls: { id: string; controlNo: string; title: string; keyControl: boolean; lastTestResult: string | null; lastTestedAt: string | null; attestation: string | null; attestationDue: boolean }[];
+  attestationsDue: number;
+  issues: { id: string; issueNo: string; title: string; severity: string; status: string; dueDate: string | null }[];
+}
+export interface AuditorDashboard {
+  lastAnchor: { anchorDate: string; headSeq: string; chainHeadHash: string; createdAt: string } | null;
+  changesLast30Days: { objectType: string; n: number }[];
+  securityEvents: { eventType: string; n: number; lastAt: string }[];
+  testsSignedOffLast90Days: number;
+  issuesAwaitingValidation: { id: string; issueNo: string; title: string; severity: string; validationRequestedAt: string }[];
+  lateRegulatorySubmissions: { incidentNo: string; ruleCode: string; dueAt: string; submittedAt: string | null }[];
+}
+
+export interface BoardPackRow {
+  id: string;
+  period: string;
+  status: 'draft' | 'in_review' | 'approved' | 'released' | 'rejected';
+  contentSha256: string;
+  frozenAt: string;
+  preparedBy: string;
+  approvedBy: string | null;
+  approvedAt: string | null;
+  releasedAt: string | null;
+}
+export interface BoardPackData {
+  from: string;
+  to: string;
+  period: string;
+  risks: { top: { riskNo: string; title: string; residualBand: string; residualScore: number; inherentScore: number; appetiteBreached: boolean }[]; newInPeriod: number; byResidualBand: { band: string; n: number }[] };
+  appetite: { openBreaches: { riskNo?: string; title?: string; score?: number }[]; openKriBreaches: { code?: string; name?: string; value?: number }[] };
+  kri: { status: string; n: number }[];
+  controls: { effective: number; ineffective: number };
+  issues: { closedInPeriod: number; openBySeverity: { severity: string; n: number; overdue: number }[] };
+  incidents: { inPeriod: { severity: string; n: number }[]; losses: { currency: string; net: number | string }[]; regulatoryLate: unknown[] };
+}
+export interface BoardPack extends BoardPackRow {
+  reportType: string;
+  data: BoardPackData;
+  commentary: Partial<Record<'summary' | 'risks' | 'appetite' | 'controls' | 'incidents' | 'issues' | 'outlook', string>>;
+  version: number;
+  integrity?: 'verified' | 'mismatch';
+}
+export interface ExportSchedule {
+  id: string;
+  exportType: 'risk_register' | 'issues' | 'incidents';
+  frequency: 'weekly' | 'monthly';
+  format: 'xlsx' | 'pdf';
+  recipients: string[];
+  ownerId: string;
+  lastRunOn: string | null;
+  active: boolean;
+}
+export interface ImportJob {
+  id: string;
+  target: 'risk' | 'control';
+  templateId?: string | null;
+  fileName: string;
+  fileSha256?: string;
+  status: string;
+  sourceRows: number;
+  validRows: number;
+  duplicateRows: number;
+  errorRows: number;
+  loadedRows: number;
+  createdBy: string;
+  createdAt: string;
+  loadedBy?: string | null;
+  loadedAt?: string | null;
+}
+export interface ImportReport {
+  job: ImportJob;
+  problems: { rowNo: number; status: 'error' | 'duplicate'; errors: string[] | null; duplicateOf: string | null }[];
+}

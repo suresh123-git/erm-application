@@ -65,6 +65,11 @@ describe('investigation', () => {
     expect(l.body.totals).toEqual([expect.objectContaining({ currency: 'INR', gross: '100000.00', recovered: '25000.50', net: '74999.50' })]);
     await t.http.post(`/v1/incidents/${inc.id}/losses`).set(w.ten.auth(w.manager.token)).send({ entryType: 'gross_loss', amount: -5, currency: 'INR', bookedOn: '2026-12-10' }).expect(400);
     await expect(asApp(w.ten.tenantId, (c) => c.query('UPDATE loss_entry SET amount = 1'))).rejects.toThrow();
+    const reg = await t.http.get('/v1/loss-register').set(w.ten.auth(w.manager.token)).expect(200);
+    expect(reg.body).toContainEqual(expect.objectContaining({ id: inc.id, currency: 'INR', gross: '100000.00', recovered: '25000.50', net: '74999.50', lastBookedOn: '2026-12-15' }));
+    const empty = await t.http.get('/v1/loss-register?to=2000-01-01').set(w.ten.auth(w.manager.token)).expect(200);
+    expect(empty.body).toEqual([]);
+    await t.http.get('/v1/loss-register').set(w.ten.auth(emp.token)).expect(403);
   });
 
   it('starts new clocks when triage reveals new facts', async () => {
