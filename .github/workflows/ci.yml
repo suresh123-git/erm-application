@@ -45,6 +45,29 @@ jobs:
           path: openapi.json
       - run: npm audit --omit=dev --audit-level=high
 
+  web:
+    # The frontend (web/): generated API types match the contract, types, tests (including accessibility
+    # and both themes' contrast), production build and the Storybook build.
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - name: API types are generated from the current contract
+        run: npm run api:check
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: npm run build-storybook -- --quiet
+      - run: npm audit --omit=dev --audit-level=high
+
   secrets-and-dependencies:
     runs-on: ubuntu-latest
     permissions:

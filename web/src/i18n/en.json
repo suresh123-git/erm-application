@@ -1,0 +1,169 @@
+{
+  "app": {
+    "skip": "Skip to content",
+    "mainNav": "Main",
+    "moreAreas": "More areas"
+  },
+  "nav": {
+    "home": "Home",
+    "myWork": "My work",
+    "risks": "Risks",
+    "controls": "Controls",
+    "compliance": "Compliance",
+    "events": "Incidents and issues",
+    "reports": "Reports",
+    "vendors": "Vendors",
+    "audit": "Audit",
+    "policies": "Policies",
+    "projects": "Projects",
+    "esg": "ESG",
+    "admin": "Administration",
+    "openMenu": "Open navigation",
+    "closeMenu": "Close navigation"
+  },
+  "search": {
+    "label": "Search risks and controls",
+    "placeholder": "Search risks and controls",
+    "risks": "Risks",
+    "controls": "Controls",
+    "none": "Nothing matches “{{q}}”.",
+    "searching": "Searching…",
+    "count_one": "{{count}} result",
+    "count_other": "{{count}} results"
+  },
+  "user": {
+    "menu": "Account and settings for {{name}}",
+    "theme": "Appearance",
+    "themeSystem": "System",
+    "themeLight": "Light",
+    "themeDark": "Dark",
+    "signOut": "Sign out"
+  },
+  "signin": {
+    "title": "Sign in to {{product}}",
+    "intro": "Use your organisation’s account. You’ll come back here afterwards.",
+    "button": "Sign in with your organisation",
+    "notConfigured": "Sign-in isn’t set up for this site yet. An administrator needs to add the identity provider to config.json (oidc.authority).",
+    "devTitle": "Development sign-in",
+    "devIntro": "This site runs against a local API in development mode. Paste a token from npm run token:dev.",
+    "devToken": "Development token",
+    "devTokenHint": "It starts with eyJ and lasts eight hours.",
+    "devButton": "Sign in",
+    "devInvalid": "That doesn’t look like a token. Copy the whole line printed by npm run token:dev.",
+    "devExpired": "That token has expired. Make a new one with npm run token:dev.",
+    "completing": "Finishing sign-in…",
+    "failed": "Sign-in didn’t finish",
+    "failedBody": "The identity provider sent us back without a usable sign-in. Try again; if it keeps happening, tell your administrator.",
+    "signedOut": "You’ve signed out",
+    "signedOutBody": "You can close this tab, or sign in again.",
+    "again": "Sign in again",
+    "expiredTitle": "Your session has ended",
+    "expiredBody": "For your security, sign in again to carry on. Anything you haven’t saved on this page is kept until you leave it."
+  },
+  "service": {
+    "busy": "<b>The service is busy.</b> Your request will be retried automatically.",
+    "moving": "<b>This workspace is moving to its own database.</b> Changes are paused for about a minute; nothing is lost.",
+    "key_unavailable": "<b>Files can’t be opened right now.</b> This workspace’s encryption key is disabled. Your administrator can turn it back on in the key settings.",
+    "maintenance": "<b>We can’t reach the service.</b> It may be under maintenance. We’ll keep trying.",
+    "offline": "<b>You’re offline.</b> Changes can’t be saved until your connection returns.",
+    "retry": "Try now",
+    "dismiss": "Dismiss"
+  },
+  "field": {
+    "optional": "(optional)",
+    "required": "Enter {{label}}.",
+    "number": "{{label}} must be a number.",
+    "choose": "Choose…",
+    "yes": "Yes"
+  },
+  "table": {
+    "sortable": "sortable"
+  },
+  "severity": {
+    "low": "Low",
+    "medium": "Medium",
+    "high": "High",
+    "critical": "Critical",
+    "none": "Not rated"
+  },
+  "terrain": {
+    "score": "score {{n}}",
+    "impact": "Impact",
+    "likelihood": "Likelihood",
+    "risk": "Risk",
+    "before": "Before controls",
+    "risks_one": "{{count}} risk",
+    "risks_other": "{{count}} risks"
+  },
+  "state": {
+    "loading": "Loading"
+  },
+  "error": {
+    "title": "This didn’t load",
+    "network": "We couldn’t reach the service. Check your connection and try again.",
+    "unknown": "Something went wrong on our side. Try again in a moment.",
+    "reference": "Reference for support:",
+    "notFoundTitle": "This page doesn’t exist",
+    "notFoundBody": "It may have moved, or the link is incomplete. Records you can’t see also show this page.",
+    "goHome": "Go to Home"
+  },
+  "action": {
+    "tryAgain": "Try again",
+    "cancel": "Cancel",
+    "save": "Save",
+    "saved": "Saved"
+  },
+  "home": {
+    "morning": "Good morning, {{name}}",
+    "afternoon": "Good afternoon, {{name}}",
+    "evening": "Good evening, {{name}}",
+    "summary_zero": "Nothing is waiting for you.",
+    "summary_one": "One thing is waiting for you.",
+    "summary_other": "{{count}} things are waiting for you.",
+    "aboveAppetite_one": " One of your risks sits above the appetite.",
+    "aboveAppetite_other": " {{count}} of your risks sit above the appetite.",
+    "statRisks": "Risks you own",
+    "statRisksNote": "{{high}} high or critical",
+    "statActions": "Open actions",
+    "statActionsNote_zero": "none overdue",
+    "statActionsNote_one": "1 is overdue",
+    "statActionsNote_other": "{{count}} are overdue",
+    "statIndicators": "Indicators outside limits",
+    "statIndicatorsNote": "of {{total}} you own",
+    "statApprovals": "Approvals waiting",
+    "statApprovalsNote": "including any you cover",
+    "needsYou": "Needs you",
+    "task": "Task",
+    "due": "Due",
+    "action": "Action",
+    "today": "Today",
+    "late_one": "1 day late",
+    "late_other": "{{count}} days late",
+    "noDate": "No date",
+    "approve": "Review",
+    "approvalTitle": "Approve: {{step}}",
+    "approvalSub": "{{object}}",
+    "onBehalf": "covering for a colleague",
+    "actionSub": "Action {{no}}, {{pct}}% done",
+    "issueSub": "Issue {{no}}",
+    "indicatorTitle": "Enter a value: {{name}}",
+    "indicatorSub": "Indicator {{code}}",
+    "open": "Open",
+    "update": "Update",
+    "enter": "Enter value",
+    "allClear": "All clear",
+    "allClearBody": "Approvals, overdue actions and indicators needing a value will appear here.",
+    "yourArea": "Risks in your area",
+    "openRegister": "Open register",
+    "terrainTitle": "Risks you can see, placed by residual likelihood and impact",
+    "terrainNote": "Each dot shows how many risks share that likelihood and impact; its colour is the worst rating among them.",
+    "terrainEmpty": "No assessed risks yet",
+    "terrainEmptyBody": "Risks appear here once their residual assessment is approved.",
+    "unplotted_one": "1 risk has a score but no likelihood and impact, so it isn’t placed.",
+    "unplotted_other": "{{count}} risks have a score but no likelihood and impact, so they aren’t placed."
+  },
+  "soon": {
+    "title": "{{area}} comes next",
+    "body": "This screen is planned in milestone {{milestone}} of the frontend plan. The API behind it is ready."
+  }
+}
