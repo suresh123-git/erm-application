@@ -58,7 +58,9 @@ const conventions: Middleware = {
       if (tag) request.headers.set('If-Match', tag);
     }
     if (request.method === 'POST' && !request.headers.has('Idempotency-Key')) request.headers.set('Idempotency-Key', crypto.randomUUID());
-    return request;
+    // Never answer from the browser's HTTP cache: an ETag tracks a record's version, but derived fields
+    // (a control's operating status, a risk's scores) change without it, and a 304 would show stale data.
+    return new Request(request, { cache: 'no-store' });
   },
   async onResponse({ request, response }) {
     const path = new URL(request.url).pathname;
@@ -93,3 +95,23 @@ export function data<T>(r: { data?: unknown; error?: unknown }): T {
 
 /** If-Match for a record whose version came from a list (lists don't send ETags; detail GETs do and are tracked automatically). */
 export const ifMatch = (version: number) => ({ 'If-Match': `"${version}"` });
+
+/**
+ * For the few calls the typed client can't express well: multipart uploads and binary previews.
+ * Same conventions: bearer token, Idempotency-Key on POST, problem details thrown as ApiProblem.
+ */
+export async function rawFetch(path: string, init: RequestInit = {}): Promise<Response> {
+  const headers = new Headers(init.headers);
+  const token = await getToken();
+  if (token) headers.set('Authorization', `Bearer ${token}`);
+  if ((init.method ?? 'GET') === 'POST' && !headers.has('Idempotency-Key')) headers.set('Idempotency-Key', crypto.randomUUID());
+  const res = await retryingFetch(new Request(new URL(path, window.location.origin), { cache: 'no-store', ...init, headers }));
+  if (res.ok) {
+    serviceState.clearTransient();
+    return res;
+  }
+  const problem = await toProblem(res);
+  serviceState.fromResponse(res.status, problem.body.code, problem.retryAfter);
+  if (res.status === 401) onUnauthorized();
+  throw problem;
+}

@@ -24,7 +24,7 @@ function backend(perms = [perm('RISK', 'DISPLAY'), perm('VENDOR', 'DISPLAY')]) {
 describe('app shell and sign-in', () => {
   it('sends signed-out visitors to sign-in and back after a development token', async () => {
     backend();
-    window.history.pushState({}, '', '/controls');
+    window.history.pushState({}, '', '/vendors');
     render(<App config={DEV} />);
     expect(await screen.findByRole('heading', { name: 'Development sign-in' })).toBeInTheDocument();
 
@@ -35,8 +35,8 @@ describe('app shell and sign-in', () => {
     await userEvent.clear(screen.getByRole('textbox', { name: /Development token/ }));
     await userEvent.type(screen.getByRole('textbox', { name: /Development token/ }), token(Math.floor(Date.now() / 1000) + 3600));
     await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Controls' })).toBeInTheDocument();
-    expect(screen.getByText('Controls comes next')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Vendors' })).toBeInTheDocument();
+    expect(screen.getByText('Vendors comes next')).toBeInTheDocument();
   });
 
   it('rejects an expired development token', async () => {

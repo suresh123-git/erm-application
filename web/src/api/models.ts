@@ -630,3 +630,153 @@ export interface IndicatorValue {
   status: 'green' | 'amber' | 'red';
   [k: string]: unknown;
 }
+
+/* ---------- F4 controls, testing, compliance, evidence ---------- */
+export type Effectiveness = 'effective' | 'partially_effective' | 'ineffective' | 'not_tested' | 'not_rated';
+export interface Control {
+  id: string;
+  controlNo: string;
+  title: string;
+  description: string | null;
+  type: 'preventive' | 'detective' | 'corrective';
+  nature: 'manual' | 'automated' | 'it_dependent_manual';
+  frequency: 'event' | 'daily' | 'weekly' | 'monthly' | 'quarterly' | 'annual' | 'multiple_daily';
+  keyControl: boolean;
+  ownerId: string;
+  orgUnitId: string;
+  status: 'draft' | 'active' | 'retired';
+  ext: Record<string, unknown>;
+  version: number;
+  /** Latest signed-off test result, else the latest attestation. */
+  operating: 'effective' | 'ineffective' | 'not_tested';
+}
+export interface ControlLinks {
+  controlId: string;
+  risks: { riskId: string; riskNo: string; title: string; status: string; designRating: string; rationale: string | null }[];
+  requirements: { requirementId: string; ref: string; title: string; frameworkId: string; frameworkCode: string; frameworkName: string; coverage: 'full' | 'partial'; rationale: string | null }[];
+  attestations: { id: string; period: string; result: 'operating' | 'not_operating'; comment: string | null; attestedBy: string; attestedAt: string }[];
+}
+export interface MatrixRow {
+  riskId: string;
+  riskNo: string;
+  riskTitle: string;
+  controlId: string;
+  controlNo: string;
+  controlTitle: string;
+  keyControl: boolean;
+  designRating: string;
+  operating: string;
+}
+export interface ControlTest {
+  id: string;
+  testNo: string;
+  controlId: string;
+  controlNo: string;
+  controlTitle: string;
+  period: string;
+  method: 'inquiry' | 'observation' | 'inspection' | 'reperformance';
+  testerId: string;
+  reviewerId: string | null;
+  populationSize: number | null;
+  sampleSize: number;
+  exceptions: number;
+  result: 'effective' | 'ineffective' | null;
+  conclusion: string | null;
+  status: 'planned' | 'in_progress' | 'in_review' | 'signed_off';
+  dueDate: string | null;
+  submittedAt: string | null;
+  signedOffAt: string | null;
+  version: number;
+  orgUnitId?: string;
+  keyControl?: boolean;
+  controlOwnerId?: string;
+  steps?: { seq: number; description: string; result: 'pass' | 'fail' | 'not_applicable' | null; notes: string | null }[];
+  samples?: { seq: number; reference: string; result: 'pass' | 'exception'; notes: string | null }[];
+}
+export interface Framework {
+  id: string;
+  code: string;
+  name: string;
+  version: string | null;
+  jurisdiction: string | null;
+  obligationType: string;
+  appliesTo: string[];
+  effectiveFrom: string | null;
+  effectiveTo: string | null;
+  status: string;
+  supersededBy: string | null;
+  checkedOn: string | null;
+  sourceUrl: string | null;
+  notes: string | null;
+  reviewStatus: string | null;
+  requirements: number;
+}
+export interface Requirement {
+  id: string;
+  ref: string;
+  title: string;
+  detail: string | null;
+  parentId: string | null;
+  effectiveFrom: string | null;
+  effectiveTo: string | null;
+  citation: string | null;
+  sourceUrl: string | null;
+  verifyNote: string | null;
+  licensedText: string | null;
+  licensedTextSource: string | null;
+}
+export type CoverageStatus = 'covered' | 'covered_untested' | 'partial' | 'gap' | 'not_applicable';
+export interface Coverage {
+  framework: { id: string; code: string; name: string; status: string };
+  orgUnitId: string;
+  summary: Record<CoverageStatus, number>;
+  items: {
+    requirementId: string;
+    ref: string;
+    title: string;
+    applicable: boolean;
+    applicabilitySource: 'decision' | 'entity_type' | 'not_matched';
+    rationale: string | null;
+    status: CoverageStatus;
+    controls: { controlId: string; controlNo: string; title: string; coverage: string; operating: string; effectiveness: string }[];
+  }[];
+}
+export interface DocumentVersion {
+  version: number;
+  filename: string;
+  mime: string;
+  sizeBytes: number;
+  sha256: string;
+  scanStatus: string;
+  uploadedBy: string;
+  uploadedAt: string;
+}
+export interface EvidenceDocument {
+  id: string;
+  title: string;
+  objectType: string;
+  objectId: string;
+  orgUnitId: string;
+  currentVersion: number;
+  retentionUntil: string | null;
+  legalHold: boolean;
+  status: string;
+  createdBy: string;
+  createdAt: string;
+  versions?: DocumentVersion[];
+}
+export interface EvidenceRequest {
+  id: string;
+  objectType: string;
+  objectId: string;
+  title: string;
+  description: string | null;
+  requestedBy: string;
+  assigneeId: string;
+  dueDate: string;
+  status: 'open' | 'submitted' | 'accepted' | 'rejected';
+  documentId: string | null;
+  response: string | null;
+  decidedAt: string | null;
+  overdue: boolean;
+}

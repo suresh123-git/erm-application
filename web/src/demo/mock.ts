@@ -5,11 +5,13 @@ import fixtures from './fixtures.json';
  * Reads come from the captured answers; changes are kept in memory for this tab only.
  * Built only with `vite build --mode demo`; the production build never includes this file.
  */
-export type Persona = 'admin' | 'riskManager' | 'riskOwner' | 'cro';
+export type Persona = 'admin' | 'riskManager' | 'riskOwner' | 'cro' | 'compliance' | 'tester';
 export const PERSONAS: { id: Persona; label: string }[] = [
   { id: 'riskManager', label: 'Arjun Menon, risk manager' },
   { id: 'riskOwner', label: 'Sanjay Pillai, risk owner (IT)' },
   { id: 'cro', label: 'Meera Iyer, CRO' },
+  { id: 'compliance', label: 'Fatima Khan, compliance officer' },
+  { id: 'tester', label: 'Divya Nair, control tester' },
   { id: 'admin', label: 'Sandbox admin, tenant administrator' },
 ];
 
@@ -122,9 +124,20 @@ export function installPreviewApi(who: Persona = persona) {
       return json({ ok: true });
     }
     if (path === '/v1/controls' && method === 'GET') {
-      const q = url.searchParams.get('q')?.toLowerCase() ?? '';
-      return json((admin['/v1/controls'] as { title: string }[]).filter((c) => c.title.toLowerCase().includes(q)));
+      const sp = url.searchParams;
+      const q = sp.get('q')?.toLowerCase() ?? '';
+      type C = { title: string; controlNo: string; status: string; keyControl: boolean; ownerId: string };
+      const all = (data['/v1/controls'] ?? admin['/v1/controls']) as C[];
+      return json(all.filter((c) => (c.title.toLowerCase().includes(q) || c.controlNo.toLowerCase() === q) && (!sp.get('status') || c.status === sp.get('status')) && (!sp.get('key') || String(c.keyControl) === sp.get('key')) && (!sp.get('ownerId') || c.ownerId === sp.get('ownerId'))));
     }
+    if (method === 'GET' && `${path}${url.search}` in data) return json(data[`${path}${url.search}`]);
+    if (method === 'GET' && path === '/v1/control-tests') {
+      const sp = url.searchParams;
+      return json(((data['/v1/control-tests'] ?? []) as { status: string; period: string; controlId: string }[]).filter((x) => (!sp.get('status') || x.status === sp.get('status')) && (!sp.get('period') || x.period === sp.get('period')) && (!sp.get('controlId') || x.controlId === sp.get('controlId'))));
+    }
+    if (method === 'GET' && path === '/v1/documents') return json([]);
+    if (method === 'GET' && path === '/v1/compliance/coverage') return problem(404, 'preview', 'Coverage for this unit is not in the preview data. Choose your own unit or the organisation.');
+    if (path === '/v1/documents' || path.endsWith('/versions')) return problem(409, 'preview', 'Uploads are switched off in the preview.');
     if (path === '/v1/scoring-profiles/preview') {
       const r = (body as { ratings: Record<string, number>; definition: { bands: { code: string; label: string; min: number; max: number }[]; scoredDimensions: string[] } });
       const score = r.definition.scoredDimensions.reduce((a, k) => a * (r.ratings[k] ?? 1), 1);
@@ -156,6 +169,8 @@ export function installPreviewApi(who: Persona = persona) {
 
     // ---- generic reads
     if (method === 'GET') {
+      const shared = (fixtures as { shared?: Record<string, Json> }).shared ?? {};
+      if (!(path in data) && path in shared) return json(shared[path]);
       if (path in data) {
         const v = data[path] as { __status?: number } | null;
         if (v && typeof v === 'object' && '__status' in v) return problem(v.__status!, 'forbidden', 'This preview person may not open this.');

@@ -46,6 +46,8 @@ describe('compliance catalog', () => {
     const req = lodr.requirements.find((r) => r.ref === 'REG21-3')!;
     await t.http.put(`/v1/controls/${ctl.id}/requirements/${req.id}`).set(w.ten.auth(w.owner.token)).send({ coverage: 'full' }).expect(403);
     await t.http.put(`/v1/controls/${ctl.id}/requirements/${req.id}`).set(w.ten.auth(w.officer.token)).send({ coverage: 'full', rationale: 'Calendar enforces two meetings within 180 days' }).expect(200);
+    const links = await t.http.get(`/v1/controls/${ctl.id}/links`).set(w.ten.auth(w.officer.token)).expect(200);
+    expect(links.body.requirements).toEqual([expect.objectContaining({ requirementId: req.id, coverage: 'full' })]);
     let item = (await coverage(lodr.id, w.fin)).items.find((i: { ref: string }) => i.ref === 'REG21-3');
     expect(item.status).toBe('covered_untested');
     const risk = await activeRisk(t, w, 'Risk committee does not meet as required');
@@ -199,5 +201,7 @@ describe('evidence', () => {
     await t.http.post(`/v1/evidence-requests/${req.body.id}/decision`).set(w.ten.auth(w.owner.token)).send({ decision: 'accept' }).expect(403);
     const done = await t.http.post(`/v1/evidence-requests/${req.body.id}/decision`).set(w.ten.auth(w.officer.token)).send({ decision: 'accept' }).expect(200);
     expect(done.body).toMatchObject({ status: 'accepted', documentId: doc.body.id });
+    const mine = await t.http.get('/v1/evidence-requests').set(w.ten.auth(w.owner.token)).expect(200);
+    expect(mine.body).toContainEqual(expect.objectContaining({ id: req.body.id, documentId: doc.body.id, response: 'Signed by the CISO', status: 'accepted' }));
   });
 });

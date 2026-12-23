@@ -310,7 +310,8 @@ export class EvidenceService {
 
   requests(q: Tx, user: string) {
     return q.query(
-      `SELECT id, object_type, object_id, title, requested_by, assignee_id, due_date, status, (due_date < current_date AND status IN ('open', 'rejected')) AS overdue
+      `SELECT id, object_type, object_id, title, description, requested_by, assignee_id, due_date, status, document_id, response, decided_at,
+              (due_date < current_date AND status IN ('open', 'rejected')) AS overdue
          FROM evidence_request WHERE assignee_id = $1 OR requested_by = $1 ORDER BY due_date`,
       [user],
     );

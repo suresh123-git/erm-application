@@ -127,6 +127,31 @@ export class ControlService {
     );
   }
 
+  /**
+   * What a control is linked to: the risks it mitigates (only those the user can see), the
+   * requirements it meets, and its attestations, newest first.
+   */
+  async links(q: Tx, user: string, id: string) {
+    await this.get(q, user, id);
+    const risks = await q.query(
+      `SELECT r.id AS risk_id, r.risk_no, r.title, r.status, rc.design_rating, rc.rationale
+         FROM risk_control rc JOIN risk r ON r.tenant_id = rc.tenant_id AND r.id = rc.risk_id
+        WHERE rc.control_id = $1 AND ${RiskService.visible('$2')} ORDER BY r.risk_no`,
+      [id, user],
+    );
+    const requirements = await q.query(
+      `SELECT m.requirement_id, rq.ref, rq.title, f.id AS framework_id, f.code AS framework_code, f.name AS framework_name, m.coverage, m.rationale
+         FROM control_requirement_map m JOIN requirement rq ON rq.id = m.requirement_id JOIN framework f ON f.id = rq.framework_id
+        WHERE m.control_id = $1 ORDER BY f.code, rq.sort_order, rq.ref`,
+      [id],
+    );
+    const attestations = await q.query(
+      'SELECT id, period, result, comment, attested_by, attested_at FROM control_attestation WHERE control_id = $1 ORDER BY attested_at DESC LIMIT 24',
+      [id],
+    );
+    return { controlId: id, risks, requirements, attestations };
+  }
+
   /** Links a control to a risk with a design rating. Needs change rights on both sides. */
   async map(q: Tx, actor: string, riskId: string, controlId: string, input: z.infer<typeof mappingInput>) {
     const risk = await this.risks.get(q, actor, riskId);

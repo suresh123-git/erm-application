@@ -6486,6 +6486,34 @@
         ]
       }
     },
+    "/v1/controls/{id}/links": {
+      "get": {
+        "operationId": "ControlsController_links",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Controls and compliance"
+        ]
+      }
+    },
     "/v1/controls/{id}/attestations": {
       "post": {
         "operationId": "ControlsController_attest",

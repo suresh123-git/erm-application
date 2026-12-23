@@ -37,6 +37,10 @@ describe('controls library', () => {
     expect(agg.body.controls[0]).toMatchObject({ controlNo: 'C-000001', designRating: 'effective' });
     const matrix = await t.http.get(`/v1/control-matrix?orgUnitId=${w.fin}`).set(w.ten.auth(w.manager.token)).expect(200);
     expect(matrix.body).toContainEqual(expect.objectContaining({ riskId: risk.id, controlId: ctl.id, operating: 'effective' }));
+    const links = await t.http.get(`/v1/controls/${ctl.id}/links`).set(w.ten.auth(w.owner.token)).expect(200);
+    expect(links.body.risks).toEqual([expect.objectContaining({ riskId: risk.id, designRating: 'effective', rationale: 'Second approver required in ERP' })]);
+    expect(links.body.attestations).toEqual([expect.objectContaining({ period: '2026-Q4', result: 'operating' })]);
+    expect(links.body.requirements).toEqual([]);
   });
 
   it('raises an issue when an owner attests a control did not operate', async () => {
