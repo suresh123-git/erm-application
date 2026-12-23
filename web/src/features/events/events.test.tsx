@@ -146,6 +146,9 @@ describe('reports', () => {
     expect(screen.getByText(/Write commentary for: Summary, Risks/)).toBeInTheDocument();
     expect(screen.getByText('Checked: unchanged since frozen')).toBeInTheDocument();
     expect(await axeViolations(container)).toEqual([]);
+    // A PDF that can't be made says so on the page instead of failing silently.
+    await userEvent.click(screen.getByRole('button', { name: 'Download PDF' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Not found');
   });
 });
 
@@ -166,7 +169,7 @@ describe('import wizard', () => {
     const csv = new File(['Risk,Department,Category,Owner\nCash van robbed,FIN,OPS,a@b.in\n'], 'legacy.csv', { type: 'text/csv' });
     await screen.findByRole('button', { name: 'Choose a CSV file' });
     await userEvent.upload(screen.getByTestId('import-file'), csv);
-    expect(await screen.findByText('legacy.csv: 1 rows, 4 columns.')).toBeInTheDocument();
+    expect(await screen.findByText('legacy.csv: 1 row, 4 columns.')).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'What column Risk becomes' })).toHaveValue('title');
     expect(screen.getByRole('combobox', { name: 'What column Category becomes' })).toHaveValue('categoryCode');
     expect(await axeViolations(container)).toEqual([]);

@@ -324,7 +324,7 @@ describe('appetite, actions and indicators', () => {
     const { container } = renderWithApp(<IndicatorsPage />, { path: '/risks/indicators' });
     expect(await screen.findByText('1 indicator, 1 outside limits.')).toBeInTheDocument();
     expect(await axeViolations(container)).toEqual([]);
-    await userEvent.click(screen.getByRole('button', { name: 'Capture a value for Failed UPI payments' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Capture value for Failed UPI payments' }));
     await userEvent.type(screen.getByRole('textbox', { name: /Value/ }), '0.3');
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Capture value' }));
     expect(await screen.findByText('Value saved: Within limits')).toBeInTheDocument();

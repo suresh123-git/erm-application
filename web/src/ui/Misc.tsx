@@ -49,7 +49,8 @@ export function Meter({ value, limit, max, label }: { value: number; limit: numb
 }
 
 /** Disclosure menu: Escape and outside clicks close it, focus returns to the button. */
-export function Menu({ label, button, children, placement = 'down' }: { label: string; button: ReactNode; children: (close: () => void) => ReactNode; placement?: 'up' | 'down' }) {
+/** `label` names an icon-only button; leave it out when the button's own text names it. */
+export function Menu({ label, button, children, placement = 'down' }: { label?: string; button: ReactNode; children: (close: () => void) => ReactNode; placement?: 'up' | 'down' }) {
   const [open, setOpen] = useState(false);
   const id = useId();
   const root = useRef<HTMLDivElement>(null);

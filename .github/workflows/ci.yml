@@ -197,3 +197,85 @@ jobs:
             report_html.html
             report_json.json
             api.log
+
+  web-e2e:
+    # The 15 core workflows driven through the real screens, then an accessibility audit of every
+    # main screen in both themes (axe-core, WCAG 2.2 AA, colour contrast included).
+    runs-on: ubuntu-latest
+    needs: [test, web]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          # Throwaway database that lives only for this job, so it needs no password at all.
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 3s --health-retries 20
+    env:
+      DATABASE_OWNER_URL: postgres://postgres@localhost:5432/postgres
+      AUTH_MODE: dev
+    steps:
+      - name: Generate one-off secrets for this run
+        run: |
+          gen() { openssl rand -base64 36 | tr '+/' '-_' | tr -d '=\n'; }
+          APP_DB_PASSWORD=$(gen)
+          for name in AUTH_DEV_SECRET PLATFORM_API_KEY INTEGRATION_SECRET_KEY CONFIG_TRANSPORT_KEY SESSION_SIGNING_SECRET; do
+            value=$(gen); echo "::add-mask::$value"; echo "$name=$value" >> "$GITHUB_ENV"
+          done
+          echo "::add-mask::$APP_DB_PASSWORD"
+          echo "APP_DB_PASSWORD=$APP_DB_PASSWORD" >> "$GITHUB_ENV"
+          echo "DATABASE_URL=postgres://erm_app:$APP_DB_PASSWORD@localhost:5432/postgres" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            web/package-lock.json
+      - run: npm ci && npm run build
+      - run: npm run db:migrate
+      - name: Start the API
+        run: |
+          nohup node dist/main.js > api.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf localhost:3000/health && break; sleep 1; done
+      - run: npm ci && npx playwright install --with-deps chromium
+        working-directory: web
+      - name: Start the web app
+        working-directory: web
+        run: |
+          nohup npx vite --port 5173 --strictPort > vite.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf localhost:5173 > /dev/null && break; sleep 1; done
+      - run: npx playwright test
+        working-directory: web
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-e2e
+          path: |
+            web/playwright-report
+            web/test-results
+            api.log
+            web/vite.log
+
+  image:
+    # Builds the production image (API plus the web app it serves) and checks it starts and serves both.
+    runs-on: ubuntu-latest
+    needs: [test, web]
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t erm:ci .
+      - name: The image serves the web app with its policy, and the API
+        run: |
+          secret() { openssl rand -base64 36 | tr '+/' '-_' | tr -d '=\n'; }
+          # Default mode: production mode would also demand S3 and ClamAV, which this check does not need.
+          docker run -d --name erm -p 3000:3000 -e DATABASE_URL=postgres://nobody@127.0.0.1:1/none \
+            -e PLATFORM_API_KEY="$(secret)" -e OIDC_ISSUER=https://login.example.in/realms/erm erm:ci
+          for i in $(seq 1 30); do curl -sf localhost:3000/health/live && break; sleep 1; done
+          curl -sf -H 'accept: text/html' localhost:3000/risks | grep -q 'id="root"'
+          curl -sfI localhost:3000/ | grep -qi "content-security-policy: default-src 'self'"
+          curl -sf localhost:3000/config.json | grep -q '"authMode":"oidc"'
+          test "$(curl -s -o /dev/null -w '%{http_code}' localhost:3000/v1/risks)" = 401
+      - if: failure()
+        run: docker logs erm

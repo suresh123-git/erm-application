@@ -9,3 +9,6 @@ var/
 openapi.json
 storybook-static/
 dist-preview/
+web/e2e/.auth/
+web/test-results/
+web/playwright-report/

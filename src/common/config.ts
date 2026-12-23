@@ -46,6 +46,11 @@ const schema = z
     SESSION_TTL_MINUTES: z.coerce.number().int().min(5).max(1_440).default(480),
     DOWNLOAD_SIGNING_SECRET: z.string().min(32).optional(),
     CORS_ORIGINS: z.string().default(''),
+    // The web app (ULV-04). When set, the API also serves this folder (the web build) from the same origin.
+    WEB_DIST_DIR: z.string().optional(),
+    WEB_OIDC_CLIENT_ID: z.string().default('erm-web'),
+    WEB_OIDC_SCOPE: z.string().default('openid profile email'),
+    WEB_PRODUCT_NAME: z.string().default('Meridian'),
     SLA_SWEEP_CRON: z.string().default('*/5 * * * *'),
     ANCHOR_CRON: z.string().default('15 0 * * *'),
     // Encrypts webhook and connector secrets. Without it, integrations cannot be configured.

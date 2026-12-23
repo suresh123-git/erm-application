@@ -38,7 +38,7 @@ function DecisionDialog({ step, onClose }: { step: Approval; onClose: () => void
     <FormDialog
       open
       title={t('work.decideTitle', { step: pretty(step.stepCode) })}
-      description={t('work.decideIntro', { object: pretty(step.objectType) })}
+      description={t('work.decideIntro', { object: step.objectTitle ? `${pretty(step.objectType).toLowerCase()} “${step.objectTitle}”` : pretty(step.objectType).toLowerCase() })}
       submitLabel={decision === 'approve' ? t('work.approve') : t('work.reject')}
       danger={decision === 'reject'}
       busy={m.isPending}
@@ -94,12 +94,13 @@ function Approvals() {
             header: t('work.request'),
             width: '40%',
             render: (a) => {
-              const to = objectLink(a.objectType, a.objectId);
+              const to = a.subjectRiskId ? `/risks/${a.subjectRiskId}` : objectLink(a.objectType, a.objectId);
+              const label = a.objectTitle ? `${pretty(a.objectType)}: ${a.objectTitle}` : pretty(a.objectType);
               return (
                 <>
                   <span style={{ fontWeight: 600 }}>{pretty(a.stepCode)}</span>
                   <span className="t__sub">
-                    {to ? <Link to={to}>{pretty(a.objectType)}</Link> : pretty(a.objectType)}
+                    {to ? <Link to={to}>{label}</Link> : label}
                     {a.onBehalfOf ? ` · ${t('work.coveringFor', { name: name(a.onBehalfOf) })}` : ''}
                   </span>
                 </>

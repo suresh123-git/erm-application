@@ -65,6 +65,10 @@ export interface Inbox {
     orgUnitId: string;
     startedBy: string;
     onBehalfOf: string | null;
+    /** The risk the step is about (risk, assessment or treatment steps). */
+    subjectRiskId?: string | null;
+    /** What the record is called, so approvers know what they are deciding on. */
+    objectTitle?: string | null;
   }[];
   myRequests: unknown[];
 }

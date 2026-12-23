@@ -454,7 +454,7 @@ function PackBody({ pack }: { pack: BoardPack }) {
     <div className="pack">
       <section aria-labelledby="ps-risks">
         <h2 id="ps-risks">{t('rp.sec.risks')}</h2>
-        <p className="pack__lead">{t('rp.packRisksLead', { n: d.risks.newInPeriod, bands: d.risks.byResidualBand.map((b) => `${t(`severity.${b.band.toLowerCase()}`)} ${b.n}`).join(', ') })}</p>
+        <p className="pack__lead">{t('rp.packRisksLead', { n: d.risks.newInPeriod, bands: d.risks.byResidualBand.map((b) => `${t(`severity.${b.band.toLowerCase()}`, { defaultValue: t('rp.unscored') })} ${b.n}`).join(', ') })}</p>
         <ol className="pack__list">
           {d.risks.top.map((r) => (
             <li key={r.riskNo}>
@@ -466,7 +466,7 @@ function PackBody({ pack }: { pack: BoardPack }) {
       </section>
       <section aria-labelledby="ps-app">
         <h2 id="ps-app">{t('rp.sec.appetite')}</h2>
-        <p className="pack__lead">{t('rp.packAppetiteLead', { risks: d.appetite.openBreaches.length, kris: d.appetite.openKriBreaches.length, red: d.kri.find((k) => k.status === 'red')?.n ?? 0 })}</p>
+        <p className="pack__lead">{t('rp.packAppetiteLead', { risks: t('rp.nRisks', { count: d.appetite.openBreaches.length }), kris: t('rp.nIndicators', { count: d.appetite.openKriBreaches.length }), red: d.kri.find((k) => k.status === 'red')?.n ?? 0 })}</p>
       </section>
       <section aria-labelledby="ps-ctl">
         <h2 id="ps-ctl">{t('rp.sec.controls')}</h2>
@@ -519,6 +519,7 @@ export function PackPage() {
     success: t('rp.packReleased'),
   });
   const [pdfBusy, setPdfBusy] = useState(false);
+  const [pdfProblem, setPdfProblem] = useState('');
   if (pack.isPending) return <Loading />;
   if (pack.isError) return <ErrorState error={pack.error} onRetry={() => void pack.refetch()} />;
   const x = pack.data;
@@ -537,8 +538,11 @@ export function PackPage() {
               busy={pdfBusy}
               onClick={async () => {
                 setPdfBusy(true);
+                setPdfProblem('');
                 try {
                   await downloadFile(`/v1/board-packs/${id}/pdf`, `board-pack-${x.period}.pdf`);
+                } catch (e) {
+                  setPdfProblem((e as Error).message);
                 } finally {
                   setPdfBusy(false);
                 }
@@ -555,6 +559,7 @@ export function PackPage() {
         }
       />
       {(save.formError || submit.formError || release.formError) && <Banner tone="critical">{save.formError || submit.formError || release.formError}</Banner>}
+      {pdfProblem && <Banner tone="critical">{pdfProblem}</Banner>}
       {x.status === 'in_review' && <Banner>{t('rp.inReview')}</Banner>}
       {x.integrity === 'mismatch' && <Banner tone="critical">{t('rp.integrityBad')}</Banner>}
 

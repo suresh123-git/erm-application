@@ -159,7 +159,7 @@ export function ImportWizard() {
 
       {step === 2 && file && (
         <Section title={t('imp.step.2')} actions={<Button size="small" variant="quiet" onClick={reset}>{t('imp.otherFile')}</Button>}>
-          <p>{t('imp.fileSummary', { name: file.name, rows: file.rows.length, cols: file.headers.length })}</p>
+          <p>{t('imp.fileSummary', { name: file.name, rows: t('imp.nRows', { count: file.rows.length }), cols: t('imp.nColumns', { count: file.headers.length }) })}</p>
           <div className="table-wrap">
             <table className="t">
               <caption className="visually-hidden">{t('imp.mapping')}</caption>
@@ -296,7 +296,7 @@ export function ImportWizard() {
                     {t(`imp.${h.target}s`)} · {f.dateTime(h.createdAt)}
                   </span>
                 </span>
-                <span className="muted">{t('imp.historyRow', { loaded: h.loadedRows, rows: h.sourceRows, errors: h.errorRows })}</span>
+                <span className="muted">{t('imp.historyRow', { loaded: h.loadedRows, rows: h.sourceRows, errors: t('imp.nErrors', { count: h.errorRows }) })}</span>
                 <span>{t(`imp.status.${h.status}`, { defaultValue: h.status })}</span>
               </li>
             ))}
