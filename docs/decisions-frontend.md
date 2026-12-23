@@ -65,3 +65,15 @@ Numbered after the backend's (ADR-071..077 are B10's). Backend decisions are in 
 - Handover always runs a dry run first and shows how many items move and how many stay out of scope before the real handover.
 - Custom field definitions for forms come from `/v1/metadata/{objectType}`, which any signed-in user may read (this replaces the F1 follow-up about CONFIG display).
 - Work and admin screens load on first visit (route-level code splitting); the main bundle went from 536 kB to 363 kB.
+
+## ADR-087 Register filters live in the URL
+The register's filters and sort are query parameters, so a view can be bookmarked or shared, and a saved view is simply that query stored by the API. Quick views (mine, critical, drafts) are the same queries built in.
+
+## ADR-088 Scores on screen come from the API's engine
+The assessment form never computes a score itself: it calls `POST /v1/scoring-profiles/preview` with the profile and the chosen levels, the same code the API uses when it saves. The preview build mirrors this with a product of levels for sample data only.
+
+## ADR-089 Appetite is resolved the way the API resolves it
+The risk page marks the applicable tolerance using the API's rule: nearest org unit up the tree with an approved statement, then the nearest matching category, then the statement for all categories (`appetiteFor`, unit-tested). Breaches themselves are always the API's.
+
+## ADR-090 A page shows history it already has
+The risk aggregate carries the last 20 history entries, so the risk page shows them to anyone who can open the risk; the full audit lookup still needs audit rights.

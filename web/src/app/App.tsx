@@ -26,6 +26,12 @@ const configuration = () => import('../features/admin/Configuration');
 const signin = () => import('../features/admin/SignInSettings');
 const integrations = () => import('../features/admin/Integrations');
 const secdata = () => import('../features/admin/SecurityData');
+const risksLayout = () => import('../features/risks/RisksLayout');
+const register = () => import('../features/risks/Register');
+const riskForm = () => import('../features/risks/RiskForm');
+const riskDetail = () => import('../features/risks/RiskDetail');
+const assess = () => import('../features/risks/Assessments');
+const monitoring = () => import('../features/risks/Monitoring');
 import { ComingSoon, NotFound } from '../pages/Placeholders';
 import { AuthCallbackPage, SignedOutPage, SignInPage } from '../pages/SignIn';
 import { PermissionProvider } from '../perm/permissions';
@@ -98,7 +104,23 @@ export function routes(config: AppConfig) {
                 { path: '*', element: <NotFound /> },
               ],
             },
-            ...ALL_NAV.filter((n) => !['/', '/work', '/admin'].includes(n.to)).flatMap((n) => [
+            {
+              path: '/risks',
+              element: page(risksLayout, 'RisksLayout'),
+              children: [
+                { index: true, element: page(register, 'RegisterPage') },
+                { path: 'new', element: page(riskForm, 'NewRiskPage') },
+                { path: 'assessments', element: page(assess, 'AssessmentsPage') },
+                { path: 'assessments/:id', element: page(assess, 'AssessmentPage') },
+                { path: 'campaigns/:id', element: page(assess, 'CampaignPage') },
+                { path: 'appetite', element: page(monitoring, 'AppetitePage') },
+                { path: 'actions', element: page(monitoring, 'ActionsPage') },
+                { path: 'indicators', element: page(monitoring, 'IndicatorsPage') },
+                { path: ':id', element: page(riskDetail, 'RiskDetailPage') },
+                { path: ':id/edit', element: page(riskDetail, 'EditRiskPage') },
+              ],
+            },
+            ...ALL_NAV.filter((n) => !['/', '/work', '/admin', '/risks'].includes(n.to)).flatMap((n) => [
               { path: n.to, element: <ComingSoon /> },
               { path: `${n.to}/*`, element: <ComingSoon /> },
             ]),

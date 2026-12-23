@@ -49,9 +49,77 @@ export function installPreviewApi(who: Persona = persona) {
       return json(ids ? people.filter((p) => ids.includes(p.id)) : people.filter((p) => p.status === 'active' && (p.name.toLowerCase().includes(q ?? '') || p.email.includes(q ?? ''))).slice(0, 20));
     }
     if (path === '/v1/risks' && method === 'GET') {
-      const q = url.searchParams.get('q')?.toLowerCase() ?? '';
-      const all = (admin['/v1/risks'] as { items: { title: string }[] }).items;
-      return json({ items: all.filter((r) => r.title.toLowerCase().includes(q)), nextCursor: null });
+      const sp = url.searchParams;
+      const q = sp.get('q')?.toLowerCase() ?? '';
+      type Row = { title: string; riskNo: string; status: string; residualBand?: string | null; residualScore?: string | null; ownerId: string; categoryId: string; orgUnitId: string; updatedAt: string };
+      const all = ((data['/v1/risks'] ?? admin['/v1/risks']) as { items: Row[] }).items;
+      const eq = (k: keyof Row, p: string) => (r: Row) => !sp.get(p) || r[k] === sp.get(p);
+      const sort = sp.get('sort') ?? 'updatedAt';
+      const dir = sp.get('order') === 'asc' ? 1 : -1;
+      const key = (r: Row) => (sort === 'residualScore' ? Number(r.residualScore ?? -1) : String(r[sort as keyof Row] ?? ''));
+      const items = all
+        .filter((r) => (r.title.toLowerCase().includes(q) || r.riskNo.toLowerCase().includes(q)) && eq('status', 'status')(r) && eq('ownerId', 'ownerId')(r) && eq('categoryId', 'categoryId')(r) && eq('orgUnitId', 'orgUnitId')(r) && (!sp.get('band') || r.residualBand === sp.get('band')))
+        .sort((a, b) => (key(a) > key(b) ? dir : key(a) < key(b) ? -dir : 0));
+      return json({ items, nextCursor: null });
+    }
+    // ---- risk area changes that touch more than one record
+    const me = (data['/v1/me'] as { user: { id: string } }).user.id;
+    const now = new Date().toISOString();
+    const at = (p: string) => (data[p] ?? (data[p] = clone(admin[p]))) as Record<string, unknown> | undefined;
+    if (method === 'POST' && /^\/v1\/risks\/[^/]+\/assessments$/.test(path)) {
+      const id = newId();
+      const riskId = path.split('/')[3]!;
+      const a = { id, riskId, profileId: (data['/v1/scoring-profiles/active'] as { id: string }).id, kind: (body as { kind: string }).kind, campaignId: null, status: 'draft', assessorId: me, computedScore: null, computedBand: null, overrideBand: null, overrideReason: null, finalScore: null, finalBand: null, exposure: null, currency: null, comment: null, dueDate: null, submittedAt: null, decidedAt: null, version: 1, scores: [] };
+      data[`/v1/assessments/${id}`] = a;
+      data[`/v1/scoring-profiles/${a.profileId}`] ??= data['/v1/scoring-profiles/active'];
+      ((data[path] ??= []) as unknown[]).unshift(a);
+      ((data['/v1/assessments/mine'] ??= []) as unknown[]).push(a);
+      return json(a, 201);
+    }
+    if (method === 'POST' && path.endsWith('/submit')) {
+      const rec = at(path.replace(/\/submit$/, ''));
+      if (rec) Object.assign(rec, { status: 'in_review', submittedAt: now });
+      const agg = data[`${path.replace(/\/submit$/, '')}/aggregate`] as { risk: Record<string, unknown> } | undefined;
+      if (agg) agg.risk.status = 'in_review';
+      return json({ ok: true });
+    }
+    if (method === 'POST' && /\/v1\/assessment-campaigns\/[^/]+\/launch$/.test(path)) {
+      const c = at(path.replace(/\/launch$/, ''));
+      if (c) Object.assign(c, { status: 'launched', launchedAt: now, progress: [{ status: 'draft', count: 5, overdue: 0 }] });
+      return json({ launched: 5 });
+    }
+    if (method === 'POST' && /^\/v1\/indicators\/[^/]+\/values$/.test(path)) {
+      const id = path.split('/')[3]!;
+      const ind = (data['/v1/indicators'] as { id: string; direction: string; amber: string; red: string; lastValue: unknown; lastStatus: unknown; lastPeriod: unknown }[]).find((i) => i.id === id)!;
+      const v = (body as { value: number; periodEnd: string });
+      const worse = (x: number, t: number) => (ind.direction === 'higher_is_worse' ? x >= t : x <= t);
+      const status = worse(v.value, Number(ind.red)) ? 'red' : worse(v.value, Number(ind.amber)) ? 'amber' : 'green';
+      Object.assign(ind, { lastValue: String(v.value), lastStatus: status, lastPeriod: v.periodEnd });
+      ((data[path] ??= []) as unknown[]).push({ periodEnd: v.periodEnd, value: String(v.value), status, source: 'manual', capturedAt: now });
+      return json({ indicatorId: id, status, value: v.value, periodEnd: v.periodEnd });
+    }
+    if (path === '/v1/risks/bulk-update') {
+      const { ids, changes } = body as { ids: string[]; changes: Record<string, string> };
+      for (const r of ((data['/v1/risks'] ?? admin['/v1/risks']) as { items: { id: string }[] }).items) if (ids.includes(r.id)) Object.assign(r, changes);
+      return json({ updated: ids, failed: [] });
+    }
+    if (method === 'POST' && /^\/v1\/appetite\/[^/]+\/approve$/.test(path)) {
+      const row = (data['/v1/appetite'] as { id: string; status: string }[]).find((a) => a.id === path.split('/')[3]);
+      if (row) row.status = 'approved';
+      return json(row ?? null);
+    }
+    if (method === 'POST' && /^\/v1\/risks\/[^/]+\/(treatment|retire|action-plans)$/.test(path)) {
+      const base = path.replace(/\/[^/]+$/, '');
+      const agg = data[`${base}/aggregate`] as { risk: Record<string, unknown>; treatment: unknown; actions: unknown[] } | undefined;
+      if (path.endsWith('/treatment') && agg) agg.treatment = { id: newId(), ...(body as object), status: 'in_review', proposedBy: me, proposedAt: now };
+      if (path.endsWith('/retire') && agg) agg.risk.status = 'retired';
+      if (path.endsWith('/action-plans')) {
+        const a = { id: newId(), actionNo: 'A-000099', parentType: 'RISK', parentId: base.split('/')[3], orgUnitId: agg?.risk.orgUnitId, status: 'open', pctDone: 0, version: 1, overdue: false, ...(body as object) };
+        agg?.actions.push(a);
+        ((data['/v1/action-plans'] ??= []) as unknown[]).push(a);
+        return json(a, 201);
+      }
+      return json({ ok: true });
     }
     if (path === '/v1/controls' && method === 'GET') {
       const q = url.searchParams.get('q')?.toLowerCase() ?? '';

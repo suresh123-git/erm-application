@@ -125,10 +125,10 @@ export const useExports = () =>
     refetchInterval: (q) => ((q.state.data ?? []).some((e) => e.status !== 'ready' && e.status !== 'failed') ? 4000 : false),
   });
 export const useTransportHistory = () => useQuery({ queryKey: keys.transport, queryFn: async () => data<TransportEntry[]>(await api.GET('/v1/config/transport/history')) });
-export const useHistory = (objectType: string, id: string) =>
+export const useHistory = (objectType: string, id: string, enabled = true) =>
   useQuery({
     queryKey: ['audit', 'history', objectType, id],
-    enabled: !!objectType && !!id,
+    enabled: enabled && !!objectType && !!id,
     queryFn: async () => data<HistoryEntry[]>(await api.GET('/v1/audit/history/{objectType}/{id}', { params: { path: { objectType, id } } })),
   });
 export const useWorkflowDefinitions = () => useQuery({ queryKey: keys.workflows, staleTime: Infinity, queryFn: async () => data<WorkflowDefinition[]>(await api.GET('/v1/workflow-definitions')) });

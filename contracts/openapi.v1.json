@@ -4345,6 +4345,23 @@
         "tags": [
           "Risks"
         ]
+      },
+      "get": {
+        "operationId": "RiskController_campaigns",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Risks"
+        ]
       }
     },
     "/v1/assessment-campaigns/{id}": {

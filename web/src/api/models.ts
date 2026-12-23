@@ -417,3 +417,216 @@ export interface TransportEntry {
   createdBy: string;
   createdAt: string;
 }
+
+// ---------- F3: risk core ----------
+
+type Num = number | string | null;
+
+/** GET /v1/risks (paged) */
+export interface RiskRow {
+  id: string;
+  riskNo: string;
+  title: string;
+  description: string | null;
+  orgUnitId: string;
+  categoryId: string;
+  ownerId: string;
+  templateId: string | null;
+  status: 'draft' | 'in_review' | 'active' | 'retired' | string;
+  treatment: string | null;
+  ext: Record<string, unknown>;
+  version: number;
+  updatedAt: string;
+  orgUnitName?: string;
+  categoryCode?: string;
+  inherentScore?: Num;
+  inherentBand?: string | null;
+  residualScore?: Num;
+  residualBand?: string | null;
+}
+
+/** GET /v1/risks/{id}/aggregate */
+export interface RiskAggregate {
+  risk: RiskRow;
+  drivers: { id: string; description: string; category: string | null }[];
+  impacts: { id: string; description: string; category: string | null }[];
+  objectives: { id: string; code: string; name: string }[];
+  currentScores: { scoreType: 'inherent' | 'residual' | 'target'; score: Num; bandCode: string; exposure: Num; currency: string | null; postedAt: string }[];
+  assessments: { id: string; kind: string; status: string; finalScore: Num; finalBand: string | null; assessorId: string; submittedAt: string | null; decidedAt: string | null }[];
+  actions: { id: string; actionNo: string; title: string; ownerId: string; dueDate: string; status: string; pctDone: number }[];
+  controls: { id: string; controlNo: string; title: string; keyControl: boolean; designRating: string }[];
+  indicators: { id: string; code: string; name: string; kind: string; lastValue: Num; lastStatus: 'green' | 'amber' | 'red' | null; lastPeriod: string | null }[];
+  openBreaches: { id: string; score: Num; bandCode: string; detectedAt: string; indicatorId?: string | null }[];
+  treatment: { id: string; decision: string; rationale: string; status: string; proposedBy: string; proposedAt: string } | null;
+  workflow: { id: string; state: string; steps?: unknown[] } | null;
+  history: HistoryEntry[];
+}
+
+/** GET /v1/risks/{id}/assessments and /v1/assessments/{id} */
+export interface Assessment {
+  id: string;
+  riskId: string;
+  profileId: string;
+  kind: 'inherent' | 'residual' | 'target';
+  campaignId: string | null;
+  status: 'draft' | 'in_review' | 'approved' | 'rejected' | string;
+  assessorId: string;
+  computedScore: Num;
+  computedBand: string | null;
+  overrideBand: string | null;
+  overrideReason: string | null;
+  finalScore: Num;
+  finalBand: string | null;
+  exposure: Num;
+  currency: string | null;
+  comment: string | null;
+  dueDate: string | null;
+  submittedAt: string | null;
+  decidedAt: string | null;
+  version: number;
+  scores?: { dimension: string; level: number; rawValue: number | null; rationale: string | null; source: string }[];
+}
+
+/** GET /v1/risks/{id}/control-effectiveness */
+export interface ControlEffectiveness {
+  riskId: string;
+  overall: string;
+  controls: { controlId?: string; id?: string; controlNo?: string; title?: string; designRating?: string; operating?: string; [k: string]: unknown }[];
+}
+
+export interface Category2 {
+  id: string;
+  code: string;
+  name: string;
+  active: boolean;
+  unit?: string;
+}
+
+/** GET /v1/saved-views */
+export interface SavedView {
+  id: string;
+  name: string;
+  query: Record<string, string>;
+  shared: boolean;
+  userId: string;
+}
+
+/** GET /v1/risk-templates */
+export interface RiskTemplate {
+  id: string;
+  code: string;
+  title: string;
+  description: string | null;
+  categoryId: string;
+  defaultDrivers: string[];
+  defaultImpacts: string[];
+  active?: boolean;
+}
+
+/** GET /v1/assessment-campaigns */
+export interface Campaign {
+  id: string;
+  name: string;
+  kind: string;
+  scopeOrgId: string;
+  includeChildren: boolean;
+  dueDate: string;
+  status: 'draft' | 'launched' | string;
+  launchedAt: string | null;
+  total?: number;
+  done?: number;
+  overdue?: number;
+  progress?: { status: string; count: number; overdue: number }[];
+}
+
+/** GET /v1/appetite, /v1/appetite/status, /v1/appetite/breaches */
+export interface AppetiteStatement {
+  id: string;
+  orgUnitId: string;
+  categoryId: string | null;
+  statement: string;
+  toleranceScore: Num;
+  status: string;
+  validFrom?: string | null;
+  validTo?: string | null;
+  version?: number;
+  [k: string]: unknown;
+}
+export interface AppetiteStatus {
+  id: string;
+  orgUnitId: string;
+  orgUnitName: string;
+  categoryId: string | null;
+  categoryCode: string | null;
+  toleranceScore: Num;
+  statement: string;
+  openBreaches: Num;
+  openKriBreaches: Num;
+  kriLimits: Num;
+  worstResidual: Num;
+}
+export interface AppetiteBreach {
+  id: string;
+  riskId: string | null;
+  riskNo: string | null;
+  title: string | null;
+  indicatorId: string | null;
+  indicatorCode: string | null;
+  indicatorName: string | null;
+  value: Num;
+  appetiteId: string;
+  score: Num;
+  bandCode: string | null;
+  status: string;
+  detectedAt: string;
+  resolvedAt: string | null;
+}
+
+/** GET /v1/action-plans */
+export interface ActionPlan {
+  id: string;
+  actionNo: string;
+  parentType: string;
+  parentId: string;
+  orgUnitId: string;
+  title: string;
+  description: string | null;
+  ownerId: string;
+  dueDate: string;
+  status: 'open' | 'in_progress' | 'done' | 'cancelled' | string;
+  pctDone: number;
+  evidenceRequired: boolean;
+  completionNote: string | null;
+  completedAt: string | null;
+  version: number;
+  overdue: boolean;
+}
+
+/** GET /v1/indicators and /v1/indicators/{id}/values */
+export interface Indicator {
+  id: string;
+  code: string;
+  kind: string;
+  name: string;
+  description: string | null;
+  riskId: string | null;
+  orgUnitId: string;
+  unit: string;
+  frequency: string;
+  direction: 'higher_is_worse' | 'lower_is_worse' | string;
+  amber: Num;
+  red: Num;
+  ownerId: string;
+  source: string;
+  active: boolean;
+  version: number;
+  lastValue: Num;
+  lastStatus: 'green' | 'amber' | 'red' | null;
+  lastPeriod: string | null;
+}
+export interface IndicatorValue {
+  periodEnd: string;
+  value: Num;
+  status: 'green' | 'amber' | 'red';
+  [k: string]: unknown;
+}
