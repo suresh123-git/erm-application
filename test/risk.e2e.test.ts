@@ -83,6 +83,9 @@ describe('risk register', () => {
     expect((await t.http.get(`/v1/risks/${riskId}`).set(w.ten.auth(w.owner.token))).body.status).toBe('in_review');
     const own = await t.http.get('/v1/inbox').set(w.ten.auth(w.owner.token)).expect(200);
     expect(own.body.approvals).toHaveLength(0);
+    const mine = (await t.http.get('/v1/inbox').set(w.ten.auth(w.manager.token)).expect(200)).body.approvals.find((a: { objectId: string }) => a.objectId === riskId);
+    const title = (await t.http.get(`/v1/risks/${riskId}`).set(w.ten.auth(w.owner.token))).body.title;
+    expect(mine).toMatchObject({ subjectRiskId: riskId, objectTitle: title });
     await approve(t, w, w.manager.token, riskId);
     expect((await t.http.get(`/v1/risks/${riskId}`).set(w.ten.auth(w.owner.token))).body.status).toBe('active');
   });

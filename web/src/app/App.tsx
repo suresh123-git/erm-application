@@ -35,6 +35,9 @@ const monitoring = () => import('../features/risks/Monitoring');
 const controls = () => import('../features/controls/Controls');
 const testing = () => import('../features/controls/Testing');
 const compliance = () => import('../features/compliance/Compliance');
+const events = () => import('../features/events/Events');
+const reports = () => import('../features/reports/Reports');
+const importer = () => import('../features/imports/ImportWizard');
 import { ComingSoon, NotFound } from '../pages/Placeholders';
 import { AuthCallbackPage, SignedOutPage, SignInPage } from '../pages/SignIn';
 import { PermissionProvider } from '../perm/permissions';
@@ -143,7 +146,35 @@ export function routes(config: AppConfig) {
                 { path: 'evidence', element: page(compliance, 'EvidenceRequestsPage') },
               ],
             },
-            ...ALL_NAV.filter((n) => !['/', '/work', '/admin', '/risks', '/controls', '/compliance'].includes(n.to)).flatMap((n) => [
+            {
+              path: '/events',
+              element: page(events, 'EventsLayout'),
+              children: [
+                { index: true, element: page(events, 'EventsHome') },
+                { path: 'report', element: page(events, 'ReportPage') },
+                { path: 'mine', element: page(events, 'MyReportsPage') },
+                { path: 'incidents', element: page(events, 'IncidentsPage') },
+                { path: 'incidents/:id', element: page(events, 'IncidentPage') },
+                { path: 'issues', element: page(events, 'IssuesPage') },
+                { path: 'issues/:id', element: page(events, 'IssuePage') },
+                { path: 'losses', element: page(events, 'LossesPage') },
+                { path: 'regulator-rules', element: page(events, 'RulesPage') },
+              ],
+            },
+            {
+              path: '/reports',
+              element: page(reports, 'ReportsLayout'),
+              children: [
+                { index: true, element: page(reports, 'ReportsHome') },
+                { path: 'dashboards', element: page(reports, 'DashboardsPage') },
+                { path: 'heatmap', element: page(reports, 'HeatmapPage') },
+                { path: 'board-packs', element: page(reports, 'PacksPage') },
+                { path: 'board-packs/:id', element: page(reports, 'PackPage') },
+                { path: 'exports', element: page(reports, 'ExportsPage') },
+              ],
+            },
+            { path: '/import', element: page(importer, 'ImportWizard') },
+            ...ALL_NAV.filter((n) => !['/', '/work', '/admin', '/risks', '/controls', '/compliance', '/events', '/reports'].includes(n.to)).flatMap((n) => [
               { path: n.to, element: <ComingSoon /> },
               { path: `${n.to}/*`, element: <ComingSoon /> },
             ]),

@@ -66,7 +66,7 @@ describe('app shell and sign-in', () => {
     sessionStorage.setItem('erm.devToken', token(Math.floor(Date.now() / 1000) + 3600));
     window.history.pushState({}, '', '/');
     render(<App config={DEV} />);
-    await userEvent.click(await screen.findByRole('button', { name: /Account and settings for Asha Rao/ }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Account and settings for Asha Rao Acme Bank' }));
     await userEvent.click(screen.getByRole('button', { name: 'Dark' }));
     expect(document.documentElement.dataset.theme).toBe('dark');
     expect(localStorage.getItem('erm.theme.u1')).toBe('dark');

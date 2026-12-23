@@ -10,13 +10,14 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p e2e",
     "test": "vitest run",
     "api:types": "openapi-typescript ../contracts/openapi.v1.json -o src/api/schema.d.ts",
     "api:check": "openapi-typescript ../contracts/openapi.v1.json -o /tmp/erm-schema.d.ts && diff -q /tmp/erm-schema.d.ts src/api/schema.d.ts",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
-    "build:preview": "vite build --mode demo --base ./ --outDir dist-preview"
+    "build:preview": "vite build --mode demo --base ./ --outDir dist-preview",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@fontsource/hanken-grotesk": "^5.3.1",
@@ -31,6 +32,7 @@
     "react-router": "^8.5.5"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@storybook/react-vite": "^11.1.0",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
