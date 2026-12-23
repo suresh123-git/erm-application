@@ -25,6 +25,26 @@ export interface Auth {
 }
 
 const DEV_KEY = 'erm.devToken';
+// Storage can be blocked (private modes, sandboxed frames); keep the token in memory too.
+let memoryToken: string | null = null;
+export const devToken = {
+  get: () => {
+    try {
+      return sessionStorage.getItem(DEV_KEY);
+    } catch {
+      return memoryToken;
+    }
+  },
+  set: (t: string | null) => {
+    memoryToken = t;
+    try {
+      if (t) sessionStorage.setItem(DEV_KEY, t);
+      else sessionStorage.removeItem(DEV_KEY);
+    } catch {
+      /* memory only */
+    }
+  },
+};
 const Ctx = createContext<Auth | null>(null);
 
 export function useAuth(): Auth {
@@ -81,7 +101,7 @@ export function AuthProvider({ config, children }: { config: AppConfig; children
       manager.getUser().then((u) => accept(u && !u.expired ? u.access_token : null), () => accept(null));
       return () => manager.events.removeUserLoaded(onUser);
     }
-    accept(config.authMode === 'dev' ? sessionStorage.getItem(DEV_KEY) : null);
+    accept(config.authMode === 'dev' ? devToken.get() : null);
     return undefined;
   }, [manager, config.authMode, accept]);
 
@@ -102,11 +122,11 @@ export function AuthProvider({ config, children }: { config: AppConfig; children
     },
     useDevToken(token) {
       const t = token.trim();
-      sessionStorage.setItem(DEV_KEY, t);
+      devToken.set(t);
       accept(t);
     },
     async signOut() {
-      sessionStorage.removeItem(DEV_KEY);
+      devToken.set(null);
       tokenRef.current = null;
       if (manager) {
         await manager.removeUser();

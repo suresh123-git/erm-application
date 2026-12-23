@@ -125,7 +125,7 @@
   gap: var(--space-4);
   padding: var(--space-5) var(--space-7) 0;
 }
-.topbar__menu {
+.topbar .topbar__menu {
   display: none;
 }
 .content {
@@ -221,7 +221,7 @@
   .topbar {
     padding: var(--space-4) var(--space-4) 0;
   }
-  .topbar__menu {
+  .topbar .topbar__menu {
     display: inline-flex;
   }
   .content {

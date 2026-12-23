@@ -30,7 +30,8 @@ export const MORE: NavItem[] = [
     key: 'admin',
     to: '/admin',
     icon: 'admin',
-    anyOf: [['IAM_USER', 'DISPLAY'], ['IAM_ROLE', 'DISPLAY'], ['CONFIG', 'DISPLAY'], ['ORG_UNIT', 'DISPLAY'], ['TENANT', 'SECURITY'], ['INTEGRATION', 'DISPLAY'], ['SECURITY_EVENT', 'DISPLAY'], ['WORKFLOW', 'DISPLAY']],
+    // Only administrative permissions: many roles can display org units or workflows for their own work.
+    anyOf: [['IAM_USER', 'DISPLAY'], ['IAM_ROLE', 'DISPLAY'], ['CONFIG', 'CHANGE'], ['ORG_UNIT', 'CHANGE'], ['TENANT', 'SECURITY'], ['TENANT', 'EXPORT'], ['INTEGRATION', 'DISPLAY'], ['SECURITY_EVENT', 'DISPLAY']],
     milestone: 'F2',
   },
 ];

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { createBrowserRouter, Navigate, Outlet, RouterProvider, useLocation } from 'react-router';
+import { createBrowserRouter, createHashRouter, Navigate, Outlet, RouterProvider, useLocation } from 'react-router';
 import { ApiProblem } from '../api/problem';
 import { AuthProvider, useAuth } from '../auth/AuthProvider';
 import type { AppConfig } from '../auth/config';
@@ -112,7 +112,8 @@ export function routes(config: AppConfig) {
 
 export function App({ config }: { config: AppConfig }) {
   const [client] = useState(makeQueryClient);
-  const [router] = useState(() => createBrowserRouter(routes(config)));
+  // The preview runs inside a page we don't control the server of, so it routes with the URL hash.
+  const [router] = useState(() => (import.meta.env.MODE === 'demo' ? createHashRouter : createBrowserRouter)(routes(config)));
   return (
     <ThemeProvider>
       <QueryClientProvider client={client}>

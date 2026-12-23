@@ -102,3 +102,26 @@ p {
     scroll-behavior: auto !important;
   }
 }
+
+/* Preview build only */
+.preview-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  padding: var(--space-2) var(--space-5);
+  background: var(--primary-bg);
+  color: var(--primary-text);
+  font-size: var(--text-sm);
+}
+.preview-bar select {
+  min-height: 32px;
+  border-radius: var(--radius-pill);
+  border: 0;
+  padding: 0 var(--space-3);
+  font: 600 var(--text-sm) var(--font-sans);
+}
+.preview-bar + div .rail {
+  top: 0;
+}

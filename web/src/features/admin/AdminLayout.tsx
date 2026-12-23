@@ -7,8 +7,8 @@ import { PageHeader, SubNav } from '../../ui/Page';
 export const ADMIN_SECTIONS: { key: string; to: string; anyOf: [string, string][] }[] = [
   { key: 'people', to: '/admin/people', anyOf: [['IAM_USER', 'DISPLAY']] },
   { key: 'roles', to: '/admin/roles', anyOf: [['IAM_ROLE', 'DISPLAY']] },
-  { key: 'org', to: '/admin/organisation', anyOf: [['ORG_UNIT', 'DISPLAY']] },
-  { key: 'objectives', to: '/admin/objectives', anyOf: [['OBJECTIVE', 'DISPLAY']] },
+  { key: 'org', to: '/admin/organisation', anyOf: [['ORG_UNIT', 'CREATE'], ['ORG_UNIT', 'CHANGE']] },
+  { key: 'objectives', to: '/admin/objectives', anyOf: [['OBJECTIVE', 'CHANGE']] },
   { key: 'categories', to: '/admin/categories', anyOf: [['CONFIG', 'DISPLAY']] },
   { key: 'scoring', to: '/admin/scoring', anyOf: [['CONFIG', 'DISPLAY']] },
   { key: 'fields', to: '/admin/fields', anyOf: [['CONFIG', 'DISPLAY']] },
