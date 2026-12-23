@@ -55,6 +55,11 @@ export class ControlsController {
     return c;
   }
 
+  @Get('controls/:id/links')
+  links(@CurrentUser() u: string, @Param('id', new ZodPipe(uuidParam)) id: string) {
+    return this.db.tx((q) => this.controls.links(q, u, id));
+  }
+
   @Patch('controls/:id')
   @ApiZodBody(controlUpdate)
   update(@CurrentUser() u: string, @Param('id', new ZodPipe(uuidParam)) id: string, @Headers('if-match') ifMatch: string | undefined, @Body(new ZodPipe(controlUpdate)) body: z.infer<typeof controlUpdate>) {

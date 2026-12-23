@@ -77,3 +77,15 @@ The risk page marks the applicable tolerance using the API's rule: nearest org u
 
 ## ADR-090 A page shows history it already has
 The risk aggregate carries the last 20 history entries, so the risk page shows them to anyone who can open the risk; the full audit lookup still needs audit rights.
+
+## ADR-091 Evidence is fetched with the user's token and shown from a local copy
+Previews and evidence files are fetched with the bearer token, turned into an object URL and shown in a frame with an empty `sandbox` attribute, so nothing in a file can run or reach the app. Downloads use the API's short-lived signed link instead of the token.
+
+## ADR-092 No answers from the browser's HTTP cache
+Every API request is sent with `cache: 'no-store'`. ETags track record versions for If-Match, but some fields are derived from other records (operating status, current scores) and change without a new version; a 304 would show stale values.
+
+## ADR-093 Test results stay the API's
+The test page shows what the result will be (any exception fails the control) and blocks submitting until the samples and a conclusion are in, but the result is set by the API on submit, and sign-off by someone else is enforced there.
+
+## ADR-094 Coverage shows what applies by default
+The coverage view hides requirements that don't apply to the chosen unit unless asked, and says why when nothing applies (no matching entity type), so an empty list isn't mistaken for full coverage.

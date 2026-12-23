@@ -32,6 +32,9 @@ const riskForm = () => import('../features/risks/RiskForm');
 const riskDetail = () => import('../features/risks/RiskDetail');
 const assess = () => import('../features/risks/Assessments');
 const monitoring = () => import('../features/risks/Monitoring');
+const controls = () => import('../features/controls/Controls');
+const testing = () => import('../features/controls/Testing');
+const compliance = () => import('../features/compliance/Compliance');
 import { ComingSoon, NotFound } from '../pages/Placeholders';
 import { AuthCallbackPage, SignedOutPage, SignInPage } from '../pages/SignIn';
 import { PermissionProvider } from '../perm/permissions';
@@ -120,7 +123,27 @@ export function routes(config: AppConfig) {
                 { path: ':id/edit', element: page(riskDetail, 'EditRiskPage') },
               ],
             },
-            ...ALL_NAV.filter((n) => !['/', '/work', '/admin', '/risks'].includes(n.to)).flatMap((n) => [
+            {
+              path: '/controls',
+              element: page(controls, 'ControlsLayout'),
+              children: [
+                { index: true, element: page(controls, 'LibraryPage') },
+                { path: 'matrix', element: page(controls, 'MatrixPage') },
+                { path: 'tests', element: page(testing, 'TestsPage') },
+                { path: 'tests/:id', element: page(testing, 'TestPage') },
+                { path: ':id', element: page(controls, 'ControlPage') },
+              ],
+            },
+            {
+              path: '/compliance',
+              element: page(compliance, 'ComplianceLayout'),
+              children: [
+                { index: true, element: page(compliance, 'FrameworksPage') },
+                { path: 'frameworks/:id', element: page(compliance, 'FrameworkPage') },
+                { path: 'evidence', element: page(compliance, 'EvidenceRequestsPage') },
+              ],
+            },
+            ...ALL_NAV.filter((n) => !['/', '/work', '/admin', '/risks', '/controls', '/compliance'].includes(n.to)).flatMap((n) => [
               { path: n.to, element: <ComingSoon /> },
               { path: `${n.to}/*`, element: <ComingSoon /> },
             ]),
