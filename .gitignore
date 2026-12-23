@@ -8,3 +8,4 @@ var/
 *.log
 openapi.json
 storybook-static/
+dist-preview/

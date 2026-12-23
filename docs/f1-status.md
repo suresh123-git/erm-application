@@ -33,8 +33,8 @@ npm run storybook                 # component library, light and dark from the t
 
 ## Follow-ups (not in F1)
 - **Backend contract:** add response schemas and query parameters to the OpenAPI spec (ADR-079).
-- **Backend:** let any signed-in user read custom field definitions (ADR-082).
+- ~~Backend: let any signed-in user read custom field definitions~~: not needed; forms use `/v1/metadata/{objectType}`, which any signed-in user may read (ADR-086).
 - **Backend:** a cross-object search endpoint; search uses the risk and control lists for now.
 - **Hosting:** serve `web/dist` and `/v1` from one origin with security headers (CSP `default-src 'self'`, no inline scripts needed); part of the F5 go-live work.
-- **Bundle:** split routes with lazy loading as screens arrive (main bundle 536 kB, 165 kB gzipped).
+- ~~Bundle~~: route-level splitting added in F2 (main bundle 363 kB).
 - **i18n:** Hindi catalogue once the screens' wording settles.

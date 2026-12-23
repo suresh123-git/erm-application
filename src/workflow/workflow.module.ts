@@ -22,7 +22,15 @@ export class WorkflowController {
     private readonly db: Db,
     private readonly wf: WorkflowService,
     private readonly delegations: DelegationService,
+    private readonly registry: WorkflowRegistry,
   ) {}
+
+  /** The approval workflows the platform runs: states, approver roles, SLAs and transitions. They live in code, so this is read-only. */
+  @Get('workflow-definitions')
+  @RequirePermission('WORKFLOW', 'DISPLAY', 'any')
+  definitions() {
+    return this.registry.list();
+  }
 
   /** Out-of-office: let someone decide your approvals for a while. Admins can set it for others. */
   @Post('delegations')

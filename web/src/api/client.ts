@@ -90,3 +90,6 @@ export function data<T>(r: { data?: unknown; error?: unknown }): T {
   if (r.error) throw r.error instanceof ApiProblem ? r.error : new Error(String(r.error));
   return r.data as T;
 }
+
+/** If-Match for a record whose version came from a list (lists don't send ETags; detail GETs do and are tracked automatically). */
+export const ifMatch = (version: number) => ({ 'If-Match': `"${version}"` });

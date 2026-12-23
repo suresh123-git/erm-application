@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { APP_CONFIG, AppConfig } from '../common/config.js';
 import { ApiZodBody, uuidParam, ZodPipe } from '../common/zod.js';
 import { Db } from '../database/db.service.js';
-import { CurrentUser, Public } from '../iam/decorators.js';
+import { CurrentUser, Public, RequirePermission } from '../iam/decorators.js';
 import { IamModule } from '../iam/iam.module.js';
 import { NotificationsModule } from '../notifications/notifications.js';
 import { EVIDENCE_OBJECTS, EvidenceService, requestCreate, type UploadedFile as File } from './evidence.service.js';
@@ -43,7 +43,9 @@ export class EvidenceController {
     return this.db.tx((q) => this.svc.list(q, u, f.objectType, f.objectId));
   }
 
+  /** Documents past retention and not on hold: the people who manage legal hold decide what is purged. */
   @Get('documents/retention-due')
+  @RequirePermission('EVIDENCE', 'LEGAL_HOLD', 'any')
   retentionDue() {
     return this.db.tx((q) => this.svc.retentionDue(q));
   }

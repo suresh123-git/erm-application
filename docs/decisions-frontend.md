@@ -41,4 +41,27 @@ Numbered after the backend's (ADR-071..077 are B10's). Backend decisions are in 
 - `/v1/me/permissions` drives what the UI shows. `can(object, activity)` decides navigation and entry points; `canAt(object, activity, orgUnit)` decides a record's actions using the org tree's paths.
 - Without the org tree (users who can't list org units), only exact scope matches pass, so the UI never shows an action the server will refuse.
 - Records outside scope come back from the API as 404; the UI shows "this page doesn't exist", never "no access".
-- Custom field definitions need CONFIG display to read today. Without it, forms show no custom fields and the server still validates `ext`. Letting every signed-in user read field definitions is a backend follow-up.
+- Custom field definitions for forms come from `/v1/metadata/{objectType}`, which any signed-in user may read (corrected in ADR-086; F1 first used the CONFIG-only list).
+
+## ADR-083 A people directory any signed-in user can search
+**Decision:** `GET /v1/people?q=` (at least 2 characters, at most 20 results) and `GET /v1/people?ids=` (up to 100) return id, name, email and status of colleagues in the same tenant.
+- **Why:** choosing a delegate, an owner or a handover recipient, and showing who did what, needed names; `/v1/users` is an admin list (IAM_USER display), so ordinary users couldn't pick anyone.
+- Search returns only active people; lookups by id also resolve inactive people so old records keep their names. Erased people never match a search.
+- Wildcards in the search text are escaped, and the result cap stops it being used to page through the whole organisation.
+
+## ADR-084 Workflow definitions are readable; notifications carry their wording
+**Decision:**
+- `GET /v1/workflow-definitions` (WORKFLOW display) lists the registered workflows (states, approver roles, SLAs, transitions) for the read-only viewer. They stay defined in code.
+- `GET /v1/notifications` now includes `subject`, `text` and `path`, rendered by the same templates as the email, so the notification centre and the inbox say the same thing.
+
+## ADR-085 Documents past retention need legal-hold permission
+**Decision:** `GET /v1/documents/retention-due` now requires EVIDENCE/LEGAL_HOLD. It had no permission check, so any signed-in user could read the titles of every document past retention in their tenant. Found while building the Data and retention screen; the e2e test now checks the refusal.
+
+## ADR-086 Admin screens follow the server's rules, not their own
+**Decision:**
+- Updates send If-Match with the version the screen showed (detail GETs are tracked automatically; list rows send their `version`), so a stale edit is refused with the API's message instead of overwriting.
+- Secrets (SCIM tokens, webhook signing secrets) are shown once, with a copy button and a plain note that they won't be shown again; third-party API tokens are typed into password fields and never displayed.
+- Destructive steps (erase, remove role, revoke, delete role, turn off SSO) use a danger dialog that names what happens; erasure also asks for the person's name to be typed.
+- Handover always runs a dry run first and shows how many items move and how many stay out of scope before the real handover.
+- Custom field definitions for forms come from `/v1/metadata/{objectType}`, which any signed-in user may read (this replaces the F1 follow-up about CONFIG display).
+- Work and admin screens load on first visit (route-level code splitting); the main bundle went from 536 kB to 363 kB.

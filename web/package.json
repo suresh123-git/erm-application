@@ -15,7 +15,8 @@
     "api:types": "openapi-typescript ../contracts/openapi.v1.json -o src/api/schema.d.ts",
     "api:check": "openapi-typescript ../contracts/openapi.v1.json -o /tmp/erm-schema.d.ts && diff -q /tmp/erm-schema.d.ts src/api/schema.d.ts",
     "storybook": "storybook dev -p 6006",
-    "build-storybook": "storybook build"
+    "build-storybook": "storybook build",
+    "build:preview": "vite build --mode demo --base ./ --outDir dist-preview"
   },
   "dependencies": {
     "@fontsource/hanken-grotesk": "^5.3.1",

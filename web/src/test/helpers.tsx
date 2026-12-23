@@ -19,7 +19,8 @@ export function mockApi(routes: Record<string, Route | unknown>) {
     const req = input instanceof Request ? input : new Request(String(input), init);
     calls.push(req);
     const url = new URL(req.url);
-    const key = Object.keys(routes).find((k) => k === `${req.method} ${url.pathname}` || k === url.pathname);
+    // A method-specific route ("POST /v1/x") wins over a plain path, which answers GET only.
+    const key = Object.keys(routes).find((k) => k === `${req.method} ${url.pathname}`) ?? (req.method === 'GET' ? Object.keys(routes).find((k) => k === url.pathname) : undefined);
     if (!key) return new Response(JSON.stringify({ code: 'not_found', detail: 'Not found' }), { status: 404, headers: { 'content-type': 'application/problem+json' } });
     const r = routes[key];
     const out = typeof r === 'function' ? await (r as Route)(url, req) : r;

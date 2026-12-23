@@ -1,0 +1,130 @@
+import fixtures from './fixtures.json';
+
+/**
+ * Preview mode: the real app running against sample data captured from a sandbox tenant.
+ * Reads come from the captured answers; changes are kept in memory for this tab only.
+ * Built only with `vite build --mode demo`; the production build never includes this file.
+ */
+export type Persona = 'admin' | 'riskManager' | 'riskOwner' | 'cro';
+export const PERSONAS: { id: Persona; label: string }[] = [
+  { id: 'riskManager', label: 'Arjun Menon, risk manager' },
+  { id: 'riskOwner', label: 'Sanjay Pillai, risk owner (IT)' },
+  { id: 'cro', label: 'Meera Iyer, CRO' },
+  { id: 'admin', label: 'Sandbox admin, tenant administrator' },
+];
+
+let persona: Persona = 'riskManager';
+export const currentPersona = () => persona;
+
+type Json = unknown;
+const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
+const json = (body: Json, status = 200) => new Response(body === null ? '' : JSON.stringify(body), { status, headers: { 'content-type': 'application/json', etag: '"1"' } });
+const problem = (status: number, code: string, detail: string) => new Response(JSON.stringify({ code, detail }), { status, headers: { 'content-type': 'application/problem+json' } });
+const newId = () => crypto.randomUUID();
+
+let realFetch: typeof window.fetch | null = null;
+
+/** Puts the chosen person's sample data behind fetch. Called again to switch person. */
+export function installPreviewApi(who: Persona = persona) {
+  persona = who;
+  const data = clone((fixtures.personas as Record<string, Record<string, Json>>)[persona]!);
+  const admin = (fixtures.personas as Record<string, Record<string, Json>>).admin!;
+  const people = fixtures.people as { id: string; name: string; email: string; status: string }[];
+
+  realFetch ??= window.fetch.bind(window);
+  const passThrough = realFetch;
+  window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+    const req = input instanceof Request ? input : new Request(String(input), init);
+    const url = new URL(req.url, window.location.href);
+    if (!url.pathname.startsWith('/v1/')) return passThrough(input, init);
+    await new Promise((r) => setTimeout(r, 120)); // a little latency, so loading states are visible
+    const path = url.pathname;
+    const method = req.method;
+    const body = method === 'GET' || method === 'DELETE' ? null : await req.clone().json().catch(() => ({}));
+
+    // ---- special cases
+    if (path === '/v1/people') {
+      const q = url.searchParams.get('q')?.toLowerCase();
+      const ids = url.searchParams.get('ids')?.split(',');
+      return json(ids ? people.filter((p) => ids.includes(p.id)) : people.filter((p) => p.status === 'active' && (p.name.toLowerCase().includes(q ?? '') || p.email.includes(q ?? ''))).slice(0, 20));
+    }
+    if (path === '/v1/risks' && method === 'GET') {
+      const q = url.searchParams.get('q')?.toLowerCase() ?? '';
+      const all = (admin['/v1/risks'] as { items: { title: string }[] }).items;
+      return json({ items: all.filter((r) => r.title.toLowerCase().includes(q)), nextCursor: null });
+    }
+    if (path === '/v1/controls' && method === 'GET') {
+      const q = url.searchParams.get('q')?.toLowerCase() ?? '';
+      return json((admin['/v1/controls'] as { title: string }[]).filter((c) => c.title.toLowerCase().includes(q)));
+    }
+    if (path === '/v1/scoring-profiles/preview') {
+      const r = (body as { ratings: Record<string, number>; definition: { bands: { code: string; label: string; min: number; max: number }[]; scoredDimensions: string[] } });
+      const score = r.definition.scoredDimensions.reduce((a, k) => a * (r.ratings[k] ?? 1), 1);
+      const band = r.definition.bands.find((b) => score >= b.min && score <= b.max) ?? r.definition.bands.at(-1)!;
+      return json({ score, band });
+    }
+    if (path === '/v1/audit/verify') return json({ ok: true, checked: 181, headSeq: '181', headHash: 'c7f3e1a94b2d6085f1e7a3c9d2b4e6f8a0c1e3f5a7b9d1e3f5a7c9e1b3d5f7a9' });
+    if (path === '/v1/audit/anchors/verify') return json({ ok: true, checked: 0, results: [] });
+    if (path.startsWith('/v1/approvals/') && path.endsWith('/decision')) {
+      const step = path.split('/')[3];
+      const inbox = data['/v1/inbox'] as { approvals: { stepId: string }[] };
+      inbox.approvals = inbox.approvals.filter((a) => a.stepId !== step);
+      return json({ ok: true });
+    }
+    if (path.endsWith('/read') || path.endsWith('/read-all')) {
+      const n = data['/v1/notifications'] as { items: { id: string; readAt: string | null }[] };
+      for (const item of n.items) if (path.endsWith('/read-all') || path.includes(item.id)) item.readAt = new Date().toISOString();
+      return json(null, 204);
+    }
+    if (path.endsWith('/handover')) {
+      const id = path.split('/')[3]!;
+      const work = admin[`/v1/users/${id}/work`] as { user: { name: string }; total: number };
+      const to = people.find((p) => p.id === (body as { toUserId: string }).toUserId);
+      return json({ dryRun: (body as { dryRun: boolean }).dryRun, from: { id, name: work.user.name }, to: { id: to?.id, name: to?.name }, moved: work.total, skipped: [], items: [] });
+    }
+    if (path.endsWith('/erase')) return problem(409, 'preview', 'Erasure is switched off in the preview.');
+    if (path === '/v1/tenant/exports' && method === 'POST') return problem(409, 'preview', 'Exports are switched off in the preview.');
+    if (path === '/v1/config/transport/exports') return json({ format: 'erm-config-bundle', version: 1, note: 'Preview bundle: sample only.' });
+
+    // ---- generic reads
+    if (method === 'GET') {
+      if (path in data) {
+        const v = data[path] as { __status?: number } | null;
+        if (v && typeof v === 'object' && '__status' in v) return problem(v.__status!, 'forbidden', 'This preview person may not open this.');
+        return json(v);
+      }
+      if (path in admin && (data['/v1/me/permissions'] as unknown[]).length > 30) return json(admin[path]);
+      return problem(404, 'not_found', 'Not in the preview data');
+    }
+
+    // ---- generic changes, kept in memory: POST adds to a list, PATCH/PUT merges, DELETE removes
+    const parent = path.replace(/\/[^/]+$/, '');
+    const id = path.split('/').pop()!;
+    const listAt = (p: string) => {
+      const v = data[p] ?? admin[p];
+      if (!(p in data) && v !== undefined) data[p] = clone(v);
+      const x = data[p] as Json;
+      return Array.isArray(x) ? (x as Record<string, unknown>[]) : x && typeof x === 'object' && Array.isArray((x as { items?: unknown }).items) ? ((x as { items: Record<string, unknown>[] }).items) : null;
+    };
+    if (method === 'POST') {
+      const list = listAt(path);
+      const item = { id: newId(), version: 1, active: true, isSystem: false, permissions: [], createdAt: new Date().toISOString(), ...(body as object) };
+      if (list) list.push(item);
+      return json(item, 201);
+    }
+    if (method === 'PATCH' || method === 'PUT') {
+      const list = listAt(parent);
+      const row = list?.find((r) => r.id === id);
+      if (row) Object.assign(row, body, { version: Number(row.version ?? 1) + 1 });
+      else if (path in data && data[path] && typeof data[path] === 'object') Object.assign(data[path] as object, body);
+      else data[path] = body;
+      return json(row ?? data[path] ?? body);
+    }
+    if (method === 'DELETE') {
+      const list = listAt(parent);
+      if (list) list.splice(list.findIndex((r) => r.id === id), 1);
+      return json(null, 204);
+    }
+    return problem(405, 'preview', 'Not available in the preview');
+  };
+}

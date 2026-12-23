@@ -37,6 +37,7 @@ The sandbox includes:
 | Paging | Lists take `limit` and `cursor` and return `{ items, nextCursor }` where paged |
 | Approvals | `GET /v1/inbox` lists the user's open approval steps, including ones they cover as a delegate (`onBehalfOf`); decide with `POST /v1/approvals/{stepId}/decision`. Out-of-office: `POST /v1/delegations` |
 | Settings and dates | `GET /v1/tenant/settings` gives the tenant's time zone, fiscal year and current periods (`calendar.quarter`, …). Show dates in that zone and build period pickers from it |
+| People | `GET /v1/people?q=` (2+ characters, 20 results) or `?ids=a,b` for names: any signed-in user, for pickers and showing who did what |
 | My work | `GET /v1/me/work` lists everything the user holds; admins use `/v1/users/{id}/work`, `/handover` and `/v1/admin/orphaned-work` |
 | Notification settings | `GET/PUT /v1/me/notification-preferences`; template list at `/v1/notification-templates` |
 | Notifications | `GET /v1/notifications`; each item has a `templateCode` and `payload` for building the message and link |
