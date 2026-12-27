@@ -65,7 +65,7 @@ test('2. the CRO approves the estimate; the auditor can only read it', async ({ 
   await cro.getByRole('button', { name: 'Approve' }).click();
   await cro.getByRole('dialog').getByRole('button', { name: 'Approve' }).click();
   await expect(cro.getByText('Scenario approved')).toBeVisible();
-  await expect(cro.getByText(/^Approved ·|· Approved ·/).first()).toBeVisible();
+  await expect(cro.getByText(/ · Approved · /).first()).toBeVisible();
 
   const auditor = await as('auditor');
   await auditor.goto(scenarioUrl);
