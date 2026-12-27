@@ -1,4 +1,6 @@
 import fixtures from './fixtures.json';
+import type { QueryDef, QueryResult, Trend } from '../api/models';
+import { evaluate } from './analytics-eval';
 
 /**
  * Preview mode: the real app running against sample data captured from a sandbox tenant.
@@ -187,6 +189,32 @@ export function installPreviewApi(who: Persona = persona) {
       return json(((data['/v1/control-tests'] ?? []) as { status: string; period: string; controlId: string }[]).filter((x) => (!sp.get('status') || x.status === sp.get('status')) && (!sp.get('period') || x.period === sp.get('period')) && (!sp.get('controlId') || x.controlId === sp.get('controlId'))));
     }
     if (method === 'GET' && path === '/v1/documents') return json([]);
+    // ---- quantification, risk graph and analytics (F8)
+    if (method === 'POST' && path === '/v1/analytics/query') {
+      const def = body as QueryDef;
+      const src = data[`rows:${def.dataset}`] as QueryResult | undefined;
+      return src ? json(evaluate(def, src)) : problem(404, 'preview', 'This dataset is not in the preview data.');
+    }
+    if (method === 'POST' && path === '/v1/analytics/trends') {
+      const b = body as { dataset: string; measure: { fn: string }; groupBy?: string; from: string; to: string };
+      const tr = data[`trend:${b.dataset}:${b.groupBy ?? ''}`] as Trend | undefined;
+      if (!tr || b.measure.fn !== 'count') return problem(409, 'preview', 'The preview has counts only. Sums and averages need the live reporting store.');
+      const keep = (p: string) => p >= b.from && p <= b.to;
+      return json({ ...tr, periods: tr.periods.filter(keep), series: tr.series.map((x) => ({ ...x, points: x.points.filter((pt) => keep(pt.period)) })) });
+    }
+    if (method === 'POST' && /^\/v1\/analytics\/reports\/[^/]+\/run$/.test(path)) {
+      const r = data[`run:${path.split('/')[4]}`];
+      return r ? json(r) : problem(404, 'preview', 'This report is not in the preview data.');
+    }
+    if (method === 'POST' && /^\/v1\/quant\/scenarios\/[^/]+\/backtest$/.test(path)) {
+      const b = body as { fromYear: number; toYear: number; confidence: number };
+      const r = data[`backtest:${path.split('/')[4]}:${b.fromYear}-${b.toYear}-${b.confidence}`];
+      return r ? json(r) : problem(409, 'preview', `The preview has this check for ${new Date().getFullYear() - 4} to ${new Date().getFullYear()} at 95% only.`);
+    }
+    if (method === 'POST' && /^\/v1\/quant\/runs\/[^/]+\/reproduce$/.test(path)) return problem(409, 'preview', 'Replaying a run needs the live simulation engine, which the preview does not have.');
+    if (method !== 'GET' && (path.startsWith('/v1/quant/') || path.startsWith('/v1/risk-relations') || path.startsWith('/v1/bowtie-items') || /^\/v1\/risks\/[^/]+\/bowtie/.test(path)))
+      return problem(409, 'preview', 'Simulations and changes to loss estimates, risk links and bow-ties are switched off in the preview.');
+    if (method !== 'GET' && path.startsWith('/v1/analytics/')) return problem(409, 'preview', 'Saving reports, refreshing data and taking snapshots are switched off in the preview.');
     if (method === 'GET' && path === '/v1/compliance/coverage') return problem(404, 'preview', 'Coverage for this unit is not in the preview data. Choose your own unit or the organisation.');
     if (path === '/v1/documents' || path.endsWith('/versions')) return problem(409, 'preview', 'Uploads are switched off in the preview.');
     if (path === '/v1/scoring-profiles/preview') {

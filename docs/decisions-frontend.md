@@ -131,3 +131,21 @@ Each policy in an attestation is shown in full and ticked as read before Confirm
 
 ## ADR-108 One picker for linking records
 Linking an audit entity or mapping a policy uses one picker: choose the kind, then the record. Risks are searched; other kinds are listed. Each list loads only when its kind is chosen, so nobody is asked for data their role can’t read.
+
+## ADR-109 Loss estimates speak in return periods and rupees
+A scenario’s results lead with five numbers people ask about: expected loss a year, the 1-in-20 and 1-in-100-year losses, the average of the worst 1% and the share of years with any loss, in ₹ lakh and crore. The loss exceedance curve uses a log scale for amounts, marks the 1-in-20 and 1-in-100 points, can be read with the arrow keys, and has a table view with the same figures. Inputs are asked for as ranges with plain-words labels (“nine in ten losses fall between”), with the amount shown in lakh or crore as it is typed.
+
+## ADR-110 Scenario and correlation checks run in the browser first
+The scenario form repeats the engine’s rules (fewest ≤ most likely ≤ most, a high end above the low end, at most 10,000 events a year, a reason of at least 10 characters) and the portfolio dialog checks that the correlations can hold together (a Cholesky factor exists) before anything is sent. The API stays the authority; the browser’s copy only gives the reason beside the field.
+
+## ADR-111 The author of an estimate never sees an Approve button
+A person with approval rights who built a scenario sees why they can’t approve it instead of a button the API would refuse; a scenario with no run yet says it needs one. Replay reruns a stored run with its seed and inputs and reports whether the result is identical, so a model validator can check reproducibility from the screen.
+
+## ADR-112 The risk network is a drawing with a list beside it
+The network is laid out by a deterministic force layout, so the same risks land in the same places every time (and match a board pack). Arrow, dash and dot styles tell causes, makes-worse and tends-to-happen-with apart without colour; ring colour is the residual rating. Each circle is a link to the risk named in full; the abbreviated drawing text sits outside the link so its accessible name contains everything shown. Every link is also listed in words in a table, where it can be removed. A link that would make a loop of causes is refused with the API’s explanation and a way out.
+
+## ADR-113 The report designer runs against the reporting store and downloads safe CSV
+Reports are built from the API’s datasets as rows or totals, with filters suited to each field type, at most four group-bys, and a check of the definition before it runs. Results say how fresh the data is. CSV is built in the browser with every cell quoted and formula-like cells prefixed so a spreadsheet reads them as text. Saved reports can be shared; each viewer still sees only the rows their own access allows.
+
+## ADR-114 Charts follow one system
+Line charts use four validated categorical colours in fixed order, assigned to groups by name so a filter never repaints them; more than four groups draw the four largest and the table has all. Lines are 2px, points at least 8px, axes split into round steps, line-end labels are pushed apart so they never overprint, text uses text colours, and every chart has a table view and a keyboard-readable hover layer.

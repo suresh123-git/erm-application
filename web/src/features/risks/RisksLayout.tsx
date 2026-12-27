@@ -13,6 +13,8 @@ export function RisksLayout() {
     { to: '/risks/appetite', label: t('risk.nav.appetite'), show: p.can('APPETITE', 'DISPLAY') },
     { to: '/risks/actions', label: t('risk.nav.actions'), show: p.can('ACTION_PLAN', 'DISPLAY') },
     { to: '/risks/indicators', label: t('risk.nav.indicators'), show: p.can('INDICATOR', 'DISPLAY') || p.can('INDICATOR', 'CAPTURE') },
+    { to: '/risks/graph', label: t('risk.nav.graph'), show: p.can('RISK', 'DISPLAY') },
+    { to: '/risks/concentration', label: t('risk.nav.concentration'), show: p.can('RISK', 'DISPLAY') },
   ].filter((i) => i.show);
   return (
     <div className="area">

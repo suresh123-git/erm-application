@@ -98,6 +98,9 @@ export async function seedSandbox(call: Call, opts: { platformKey: string; devSe
     riskIds.push(r.id);
   }
 
+  // Month-end snapshot as at two months ago: the register before controls, issues and losses arrive.
+  await must('snapshot', call('POST', '/v1/analytics/snapshots', { token: tokens.riskManager, body: { period: monthEnd(-2) } }));
+
   const ctl = (await must('control', call('POST', '/v1/controls', { token: tokens.riskManager, body: { title: 'Call-back check before vendor bank detail changes', type: 'preventive', nature: 'manual', frequency: 'event', keyControl: true, ownerId: users.finOwner!.id, orgUnitId: units.FIN } }))).body;
   await must('map control', call('PUT', `/v1/risks/${riskIds[1]}/controls/${ctl.id}`, { token: tokens.riskManager, body: { designRating: 'effective', rationale: 'Second person confirms by phone' } }));
   await must('attest', call('POST', `/v1/controls/${ctl.id}/attestations`, { token: tokens.finOwner, body: { period: quarter, result: 'operating' } }));
@@ -107,6 +110,8 @@ export async function seedSandbox(call: Call, opts: { platformKey: string; devSe
 
   const inc = (await must('incident', call('POST', '/v1/incidents/intake', { token: tokens.employee, body: { title: 'Phishing email led to a vendor bank detail change request', cyber: true } }))).body;
   await must('issue', call('POST', '/v1/issues', { token: tokens.riskManager, body: { title: 'Call-back check skipped for urgent requests', severity: 'high', orgUnitId: units.FIN, ownerId: users.finOwner!.id, dueDate: plusDays(45) } }));
+
+  await must('snapshot', call('POST', '/v1/analytics/snapshots', { token: tokens.riskManager, body: { period: monthEnd(-1) } }));
 
   const period = quarter;
   const pack = (await must('board pack', call('POST', '/v1/board-packs', { token: tokens.riskManager, body: { period } }))).body;
@@ -119,8 +124,9 @@ export async function seedSandbox(call: Call, opts: { platformKey: string; devSe
 
   const b6 = await seedResilience(must, call, { tokens, users, units, riskIds, code });
   await seedGovernance(must, call, { admin, tok, tokens, users, units, riskIds, controlId: ctl.id, code });
+  await seedAnalytics(must, call, { tokens, users, riskIds, controlId: ctl.id, incidentId: inc.id });
 
-  return { tenantId, code, users, counts: { risks: riskIds.length, controls: 1, incidents: inc?.id ? 1 : 0, indicators: 1, boardPacks: 1, vendors: 2, processes: 2, assets: 3, auditEntities: 5, engagements: 2, policies: 4 }, vendorInvite: b6.invite };
+  return { tenantId, code, users, counts: { risks: riskIds.length, controls: 1, incidents: inc?.id ? 1 : 0, indicators: 1, boardPacks: 1, vendors: 2, processes: 2, assets: 3, auditEntities: 5, engagements: 2, policies: 4, scenarios: 3, portfolios: 1, reports: 3 }, vendorInvite: b6.invite };
 }
 
 type Must = (label: string, p: ReturnType<Call>, ok?: number[]) => ReturnType<Call>;
@@ -311,6 +317,83 @@ async function seedGovernance(
     const a = mine.find((m) => m.campaignId === camp.id)!;
     await must('attest', call('POST', `/v1/me/attestations/${camp.id}`, { token: t[who], body: decision === 'attest' ? { decision, contentHashes: a.policies.map((x) => x.contentSha256) } : { decision, comment: 'The privileged access section does not match how the on-call team works; I have asked IT to review it.', contentHashes: [] } }));
   }
+}
+
+/**
+ * Quantification, risk graph and analytics sample data (B8): relations between risks, a bow-tie
+ * for payment fraud with one barrier and two gaps, three loss scenarios (two approved by the CRO,
+ * one waiting), a portfolio with stated correlations, a booked loss to back-test against, saved
+ * reports, and today's snapshot (earlier month ends are taken while the rest of the data is built).
+ */
+async function seedAnalytics(must: Must, call: Call, c: { tokens: Record<string, string>; users: SandboxResult['users']; riskIds: string[]; controlId: string; incidentId: string }) {
+  const { tokens: t, users: u, riskIds: r } = c;
+  const [supplier, fraud, close, ransomware, access, exposure] = r as [string, string, string, string, string, string];
+  for (const [fromRiskId, toRiskId, kind, strength, note] of [
+    [access, ransomware, 'causes', 'strong', 'Unreviewed admin accounts are the usual way in for ransomware operators.'],
+    [ransomware, exposure, 'causes', 'moderate', 'Ransomware groups copy data before encrypting it.'],
+    [ransomware, close, 'causes', 'weak', 'Encrypted finance systems would delay the close.'],
+    [supplier, fraud, 'correlates', 'moderate', 'Suppliers in distress are more often impersonated.'],
+  ] as const) await must('relation', call('PUT', '/v1/risk-relations', { token: t.riskManager, body: { fromRiskId, toRiskId, kind, strength, note } }));
+
+  for (const [side, title, controlIds, sortOrder] of [
+    ['cause', 'Fake bank detail change request by email', [c.controlId], 1],
+    ['cause', 'Vendor mailbox taken over by an attacker', [], 2],
+    ['consequence', 'Payment sent to an account the fraudster controls', [], 1],
+  ] as const) await must('bowtie', call('POST', `/v1/risks/${fraud}/bowtie/items`, { token: t.riskManager, body: { side, title, controlIds, sortOrder } }));
+
+  const scenario = async (riskId: string, body: Record<string, unknown>, approve: boolean, seed: number) => {
+    const s = (await must('scenario', call('POST', '/v1/quant/scenarios', { token: t.riskManager, body: { riskId, kind: 'residual', currency: 'INR', ownerId: u.riskManager!.id, ...body } }))).body;
+    await must('run', call('POST', `/v1/quant/scenarios/${s.id}/runs`, { token: t.riskManager, body: { iterations: 20000, seed } }));
+    if (approve) await must('approve scenario', call('POST', `/v1/quant/scenarios/${s.id}/approve`, { token: t.cro }));
+    return s.id as string;
+  };
+  const s1 = await scenario(fraud, {
+    name: 'Payment diverted through a false bank detail change',
+    frequency: { min: 0.2, mostLikely: 0.5, max: 2 },
+    magnitude: { distribution: 'lognormal', p05: 500000, p95: 20000000 },
+    rationale: 'Two attempts a year reach the payments team; most are caught. Sizes from our own vendor payment runs and peer losses reported in the press.',
+    dataSources: 'Payment run sizes FY 2025-26; incident log since 2022.',
+  }, true, 42);
+  const s2 = await scenario(ransomware, {
+    name: 'Ransomware takes core systems down for days',
+    frequency: { min: 0.05, mostLikely: 0.2, max: 0.6 },
+    magnitude: { distribution: 'lognormal', p05: 10000000, p95: 250000000, cap: 500000000 },
+    rationale: 'Industry rates for a firm of our size, reduced for our backups. Costs cover recovery, lost business and regulatory response; capped at the cyber insurance limit plus deductible.',
+    dataSources: 'Insurer workshop, December 2026; CERT-In advisories.',
+  }, false, 43);
+  const s3 = await scenario(exposure, {
+    name: 'Customer data exposed from cloud storage',
+    frequency: { min: 0.1, mostLikely: 0.3, max: 1 },
+    magnitude: { distribution: 'pert', min: 1000000, mostLikely: 5000000, max: 50000000 },
+    rationale: 'Cloud misconfiguration findings each quarter; most are fixed before data is exposed. Costs are notification, response and penalties under the DPDP Act.',
+  }, true, 44);
+  const portfolio = (await must('portfolio', call('POST', '/v1/quant/portfolios', { token: t.riskManager, body: {
+    name: 'Cyber and fraud losses',
+    scenarioIds: [s1, s2, s3],
+    correlations: [
+      { a: s2, b: s3, rho: 0.6, rationale: 'Ransomware attacks usually steal data too.' },
+      { a: s1, b: s2, rho: 0.1, rationale: 'Both often start with a phishing email.' },
+    ],
+  } }))).body;
+  await must('portfolio run', call('POST', `/v1/quant/portfolios/${portfolio.id}/runs`, { token: t.riskManager, body: { iterations: 20000, seed: 7 } }));
+
+  // The phishing incident realised the payment fraud risk: one booked loss to back-test against.
+  await must('incident link', call('POST', `/v1/incidents/${c.incidentId}/links`, { token: t.riskManager, body: { linkedType: 'risk', linkedId: fraud, role: 'realised' } }));
+  await must('loss', call('POST', `/v1/incidents/${c.incidentId}/losses`, { token: t.riskManager, body: { entryType: 'gross_loss', amount: 1800000, currency: 'INR', bookedOn: plusDays(-1), note: 'Payment to the changed account before the call-back was made.' } }));
+
+  for (const [name, description, shared, definition] of [
+    ['Open issues by severity', 'Everything not yet closed, counted by severity.', true, { dataset: 'issues', groupBy: ['severity'], measures: [{ fn: 'count' }], filters: [{ field: 'status', op: 'ne', value: 'closed' }] }],
+    ['Highest residual risks', 'Risks with a residual score of 12 or more, worst first.', true, { dataset: 'risks', columns: ['risk_no', 'title', 'org_unit', 'owner', 'residual_score', 'residual_band', 'controls'], filters: [{ field: 'residual_score', op: 'gte', value: 12 }], orderBy: [{ field: 'residual_score', dir: 'desc' }] }],
+    ['Risks per unit and band', 'For my own planning.', false, { dataset: 'risks', groupBy: ['org_unit', 'residual_band'], measures: [{ fn: 'count' }, { fn: 'avg', field: 'residual_score' }] }],
+  ] as const) await must('report', call('POST', '/v1/analytics/reports', { token: t.riskManager, body: { name, description, shared, definition } }));
+  await must('snapshot', call('POST', '/v1/analytics/snapshots', { token: t.riskManager, body: { period: monthEnd(0) } }));
+}
+
+/** The last day of the month `offset` months from now; 0 is today (the current month so far). */
+function monthEnd(offset: number) {
+  if (offset === 0) return new Date().toISOString().slice(0, 10);
+  const d = new Date();
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + offset + 1, 0)).toISOString().slice(0, 10);
 }
 
 /** Short policy texts written for the sandbox (not copied from any standard or regulator). */

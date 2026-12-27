@@ -19,6 +19,8 @@ import { Empty, ErrorState, Loading } from '../../ui/States';
 import { Tabs } from '../../ui/Tabs';
 import { RecordHistory } from '../admin/RecordHistory';
 import { RiskForm } from './RiskForm';
+import { BowtieTab, RelatedRisksTab } from '../graph/Graph';
+import { RiskLossTab } from '../quant/Quant';
 import { StatusLabel } from './Register';
 
 type Kind = 'inherent' | 'residual' | 'target';
@@ -447,6 +449,9 @@ export function RiskDetailPage() {
               </div>
             ),
           },
+          { id: 'bowtie', label: t('risk.tab.bowtie'), content: <BowtieTab risk={{ ...r, residualBand: scores.residual?.band ?? null }} /> },
+          { id: 'related', label: t('risk.tab.related'), content: <RelatedRisksTab risk={r} /> },
+          ...(perms.can('QUANT', 'DISPLAY') ? [{ id: 'losses', label: t('risk.tab.losses'), content: <RiskLossTab risk={r} /> }] : []),
           { id: 'history', label: t('risk.tab.history'), content: <RecordHistory objectType="RISK" id={r.id} entries={a!.history} /> },
         ]}
       />

@@ -50,5 +50,25 @@ describe('sandbox tenant for the frontend team', () => {
     expect(policies.map((p) => p.status).sort()).toEqual(['active', 'active', 'active', 'draft']);
     expect((await t.http.get('/v1/policies').set(await as('employee')).expect(200)).body).toHaveLength(3);
     expect((await t.http.get('/v1/me/attestations').set(await as('employee')).expect(200)).body).toEqual([expect.objectContaining({ title: 'Annual policy confirmation' })]);
+    // F8: loss scenarios (two approved by the CRO, one left in draft), a correlated portfolio,
+    // a causal network with no loops, a bow-tie with gaps, saved reports and month-end snapshots
+    const scenarios = (await t.http.get('/v1/quant/scenarios').set(await as('riskManager')).expect(200)).body as { status: string; lastMean: number | null }[];
+    expect(scenarios.map((x) => x.status).sort()).toEqual(['approved', 'approved', 'draft']);
+    expect(scenarios.every((x) => (x.lastMean ?? 0) > 0)).toBe(true);
+    const [portfolio] = (await t.http.get('/v1/quant/portfolios').set(await as('riskManager')).expect(200)).body as { id: string }[];
+    const pf = (await t.http.get(`/v1/quant/portfolios/${portfolio!.id}`).set(await as('auditor')).expect(200)).body;
+    expect(pf.correlations).toHaveLength(2);
+    expect(pf.lastRun.results.diversification.p99).toBeGreaterThan(0);
+    const graph = (await t.http.get('/v1/risk-graph').set(await as('riskManager')).expect(200)).body;
+    expect(graph.edges).toHaveLength(4);
+    const fraud = (await t.http.get('/v1/risks?q=fraud&limit=1').set(await as('riskManager')).expect(200)).body.items[0];
+    expect((await t.http.get(`/v1/risks/${fraud.id}/bowtie`).set(await as('riskManager')).expect(200)).body.gaps).toHaveLength(2);
+    const fraudScenario = (await t.http.get(`/v1/quant/scenarios?riskId=${fraud.id}`).set(await as('riskManager')).expect(200)).body[0];
+    const year = new Date().getFullYear();
+    const back = (await t.http.post(`/v1/quant/scenarios/${fraudScenario.id}/backtest`).set(await as('riskManager')).send({ fromYear: year - 2, toYear: year }).expect(200)).body;
+    expect(back.verdict).toBe('consistent');
+    expect((await t.http.get('/v1/analytics/reports').set(await as('cro')).expect(200)).body).toHaveLength(2);
+    expect((await t.http.get('/v1/analytics/reports').set(await as('riskManager')).expect(200)).body).toHaveLength(3);
+    expect((await t.http.get('/v1/analytics/status').set(await as('riskManager')).expect(200)).body.snapshots).toHaveLength(3);
   });
 });

@@ -45,6 +45,9 @@ const cyber = () => import('../features/cyber/Cyber');
 const vportal = () => import('../features/vendor-portal/VendorPortal');
 const audit = () => import('../features/audit/Audit');
 const policies = () => import('../features/policies/Policies');
+const quant = () => import('../features/quant/Quant');
+const graph = () => import('../features/graph/Graph');
+const analytics = () => import('../features/analytics/Analytics');
 import { ComingSoon, NotFound, RouteError } from '../pages/Placeholders';
 import { AuthCallbackPage, SignedOutPage, SignInPage } from '../pages/SignIn';
 import { PermissionProvider } from '../perm/permissions';
@@ -140,6 +143,8 @@ export function routes(config: AppConfig) {
                 { path: 'appetite', element: page(monitoring, 'AppetitePage') },
                 { path: 'actions', element: page(monitoring, 'ActionsPage') },
                 { path: 'indicators', element: page(monitoring, 'IndicatorsPage') },
+                { path: 'graph', element: page(graph, 'GraphPage') },
+                { path: 'concentration', element: page(graph, 'ConcentrationPage') },
                 { path: ':id', element: page(riskDetail, 'RiskDetailPage') },
                 { path: ':id/edit', element: page(riskDetail, 'EditRiskPage') },
               ],
@@ -189,6 +194,11 @@ export function routes(config: AppConfig) {
                 { path: 'board-packs', element: page(reports, 'PacksPage') },
                 { path: 'board-packs/:id', element: page(reports, 'PackPage') },
                 { path: 'exports', element: page(reports, 'ExportsPage') },
+                { path: 'designer', element: page(analytics, 'DesignerPage') },
+                { path: 'saved', element: page(analytics, 'SavedReportsPage') },
+                { path: 'saved/:id', element: page(analytics, 'SavedReportPage') },
+                { path: 'trends', element: page(analytics, 'TrendsPage') },
+                { path: 'data', element: page(analytics, 'DataStatusPage') },
               ],
             },
             { path: '/import', element: page(importer, 'ImportWizard') },
@@ -233,6 +243,17 @@ export function routes(config: AppConfig) {
                 { path: 'assets', element: page(cyber, 'AssetsPage') },
                 { path: 'assets/:id', element: page(cyber, 'AssetPage') },
                 { path: 'exposure', element: page(cyber, 'ExposurePage') },
+              ],
+            },
+            {
+              path: '/quantification',
+              element: page(quant, 'QuantLayout'),
+              children: [
+                { index: true, element: page(quant, 'ScenariosPage') },
+                { path: 'scenarios/:id', element: page(quant, 'ScenarioPage') },
+                { path: 'portfolios', element: page(quant, 'PortfoliosPage') },
+                { path: 'portfolios/:id', element: page(quant, 'PortfolioPage') },
+                { path: 'model', element: page(quant, 'ModelPage') },
               ],
             },
             {

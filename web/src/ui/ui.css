@@ -2204,3 +2204,327 @@ fieldset.checks legend {
   padding: 0;
   margin-bottom: var(--space-2);
 }
+
+/* ---------- F8 charts and analytics ---------- */
+/* Validated categorical slots (dataviz validator, against each theme's panel). */
+[data-theme='light'] {
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --series-4: #f2a600;
+}
+[data-theme='dark'] {
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --series-4: #d28e05;
+}
+.chart {
+  margin: var(--space-4) 0 var(--space-5);
+  padding: var(--space-4);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+}
+.chart__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+.chart__title {
+  font-weight: 600;
+}
+.chart__caption {
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-sm);
+  color: var(--text-2);
+}
+.chart__plot {
+  position: relative;
+}
+.chart__plot svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.chart__plot svg:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+.chart__grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.chart__axis {
+  stroke: var(--text-2);
+  stroke-width: 1;
+}
+.chart__tick {
+  font-size: 11px;
+  fill: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.chart__line {
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.chart__dot {
+  stroke: var(--panel);
+  stroke-width: 2;
+}
+.chart__crosshair {
+  stroke: var(--text-2);
+  stroke-width: 1;
+}
+.chart__marker {
+  stroke: var(--text-2);
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+}
+.chart__marker-label,
+.chart__direct {
+  font-size: 11px;
+  fill: var(--text);
+  font-weight: 600;
+}
+.chart__tip {
+  position: absolute;
+  top: 0;
+  pointer-events: none;
+  display: grid;
+  gap: 2px;
+  padding: var(--space-2) var(--space-3);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-field);
+  box-shadow: var(--shadow-pop);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+  z-index: 2;
+}
+.chart__tip-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.chart__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  list-style: none;
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  font-size: var(--text-sm);
+}
+.chart__legend li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.chart__swatch {
+  width: 12px;
+  height: 3px;
+  border-radius: 2px;
+  display: inline-block;
+}
+.share {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 140px;
+}
+.share__bar {
+  flex: 1;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--raised);
+  overflow: hidden;
+}
+.share__bar span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  border-radius: var(--radius-pill);
+}
+.graph svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.graph__edge {
+  stroke: var(--text-2);
+  fill: none;
+  transition: opacity 0.15s;
+}
+.graph__edge--amplifies {
+  stroke-dasharray: 6 4;
+}
+.graph__edge--correlates {
+  stroke-dasharray: 1.5 4;
+  stroke-linecap: round;
+}
+.graph__arrow {
+  fill: var(--text-2);
+}
+.graph__dot {
+  fill: var(--panel);
+  stroke-width: 3;
+}
+.graph__dot.is-centre {
+  fill: var(--raised);
+  stroke-width: 4;
+}
+.graph__no {
+  font-size: 11px;
+  font-weight: 700;
+  fill: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.graph__label,
+.graph__no {
+  paint-order: stroke;
+  stroke: var(--panel);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+.graph__label {
+  font-size: 11px;
+  fill: var(--text-2);
+}
+.graph__node a:focus-visible {
+  outline: none;
+}
+.graph__no,
+.graph__label {
+  pointer-events: none;
+}
+.graph__node:focus-within .graph__dot,
+.graph__node:hover .graph__dot {
+  stroke-width: 5;
+}
+.graph__node:focus-within .graph__label,
+.graph__node:hover .graph__label {
+  fill: var(--text);
+  font-weight: 600;
+}
+.graph__node.is-dim,
+.graph__edge.is-dim {
+  opacity: 0.25;
+}
+.graph__key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  list-style: none;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  font-size: var(--text-sm);
+  color: var(--text-2);
+}
+.graph__key li {
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.bowtie {
+  display: grid;
+  grid-template-columns: 1fr minmax(160px, 0.6fr) 1fr;
+  gap: var(--space-4);
+  align-items: center;
+}
+.bowtie__col {
+  align-self: start;
+}
+.bowtie__items {
+  display: grid;
+  gap: var(--space-3);
+}
+.bowtie__item {
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-field);
+  background: var(--panel);
+}
+.bowtie__item.has-gap {
+  border-color: var(--sev-high);
+}
+.bowtie__item p {
+  margin: var(--space-1) 0 0;
+}
+.bowtie__item-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: var(--space-2);
+}
+.bowtie__barriers {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 var(--space-2);
+  padding-left: var(--space-3);
+  border-left: 3px solid var(--accent);
+  font-size: var(--text-sm);
+}
+.bowtie__barriers li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.bowtie__result {
+  color: var(--text-2);
+}
+.bowtie__result--failed,
+.bowtie__result--ineffective {
+  color: var(--sev-critical);
+  font-weight: 600;
+}
+.bowtie__centre {
+  display: flex;
+  justify-content: center;
+}
+.bowtie__event {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  text-align: center;
+  padding: var(--space-5) var(--space-4);
+  border-radius: 50%;
+  aspect-ratio: 1;
+  place-content: center;
+  border: 2px solid var(--accent);
+  background: var(--raised);
+  max-width: 220px;
+  font-size: var(--text-sm);
+}
+.bowtie__extras {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: var(--space-5);
+  margin-top: var(--space-5);
+}
+@media (max-width: 760px) {
+  .bowtie {
+    grid-template-columns: 1fr;
+  }
+  .bowtie__event {
+    border-radius: var(--radius-panel);
+    aspect-ratio: auto;
+    max-width: none;
+  }
+}
+.an-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr));
+  gap: var(--space-2) var(--space-4);
+}
+.an-fields > legend {
+  grid-column: 1 / -1;
+}

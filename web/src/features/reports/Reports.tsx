@@ -29,6 +29,10 @@ export function ReportsLayout() {
     { to: '/reports/heatmap', label: t('rp.nav.heatmap'), show: p.can('RISK', 'DISPLAY') },
     { to: '/reports/board-packs', label: t('rp.nav.packs'), show: p.can('BOARD_PACK', 'DISPLAY') || p.can('BOARD_PACK', 'PREPARE') },
     { to: '/reports/exports', label: t('rp.nav.exports'), show: p.can('REPORT', 'EXPORT') },
+    { to: '/reports/saved', label: t('rp.nav.saved'), show: p.can('REPORT', 'DISPLAY') },
+    { to: '/reports/designer', label: t('rp.nav.designer'), show: p.can('REPORT', 'DISPLAY') },
+    { to: '/reports/trends', label: t('rp.nav.trends'), show: p.can('REPORT', 'DISPLAY') },
+    { to: '/reports/data', label: t('rp.nav.data'), show: p.can('REPORT', 'DISPLAY') },
   ].filter((i) => i.show);
   return (
     <div className="area">
