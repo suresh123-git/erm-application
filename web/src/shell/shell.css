@@ -95,7 +95,7 @@
   display: grid;
   place-items: center;
   background: var(--raised);
-  color: var(--accent);
+  color: var(--accent-strong, var(--accent));
   font-size: var(--text-sm);
   font-weight: 700;
 }
@@ -258,4 +258,8 @@
   font-weight: 700;
   display: grid;
   place-items: center;
+}
+/* The count is drawn from an attribute so the link's spoken name ("Notifications, 32 unread") is its only text. */
+.bell__dot::before {
+  content: attr(data-count);
 }

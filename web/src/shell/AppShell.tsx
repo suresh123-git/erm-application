@@ -71,16 +71,15 @@ export function AppShell() {
         {visible(MORE).map((i) => link(i, true))}
         <div className="rail__foot">
           <Menu
-            label={t('user.menu', { name })}
             placement="up"
             button={
               <span className="who">
+                <span className="visually-hidden">{t('user.menuLead')}</span>{' '}
                 <span className="who__avatar" aria-hidden="true">
                   {initials(name) || '·'}
                 </span>
                 <span className="who__text">
-                  <b>{name}</b>
-                  {me.data?.tenant.name}
+                  <b>{name}</b> {me.data?.tenant.name}
                 </span>
               </span>
             }
@@ -123,9 +122,7 @@ export function AppShell() {
           <Link to="/notifications" className="bell" aria-label={unread ? t('notif.bellUnread', { count: unread }) : t('notif.bell')}>
             <Icon name="bell" size={20} />
             {unread > 0 && (
-              <span className="bell__dot" aria-hidden="true">
-                {unread > 9 ? '9+' : unread}
-              </span>
+              <span className="bell__dot" aria-hidden="true" data-count={unread > 9 ? '9+' : String(unread)} />
             )}
           </Link>
         </header>

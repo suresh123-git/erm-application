@@ -9,11 +9,13 @@ export default defineConfig({
   plugins: [react()],
   server: { port: 5173, proxy: { '/v1': { target: api, changeOrigin: true } } },
   preview: { port: 4173, proxy: { '/v1': { target: api, changeOrigin: true } } },
-  build: { sourcemap: true, target: 'es2023' },
+  // Fonts stay separate files so the page's content security policy can stay at font-src 'self' (ADR-096).
+  build: { sourcemap: true, target: 'es2023', assetsInlineLimit: (file) => (/\.(woff2?|ttf|otf)$/.test(file) ? false : undefined) },
   test: {
     environment: 'jsdom',
     setupFiles: ['src/test/setup.ts'],
     css: false,
     restoreMocks: true,
+    exclude: ['e2e/**', 'node_modules/**', 'dist/**'],
   },
 });

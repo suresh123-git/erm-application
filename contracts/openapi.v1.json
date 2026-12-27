@@ -7516,6 +7516,25 @@
         ]
       }
     },
+    "/v1/loss-register": {
+      "get": {
+        "operationId": "IncidentController_lossRegister",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Incidents"
+        ]
+      }
+    },
     "/v1/regulator-rules": {
       "get": {
         "operationId": "IncidentController_rules",

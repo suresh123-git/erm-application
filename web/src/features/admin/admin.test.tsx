@@ -132,7 +132,7 @@ describe('administration', () => {
     await userEvent.click(screen.getByRole('checkbox', { name: 'Show closed units' }));
     expect(screen.getByText('Old branch')).toBeInTheDocument();
     expect(await axeViolations(container)).toEqual([]);
-    await userEvent.click(screen.getByRole('button', { name: 'Add a unit under Finance' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Add unit under Finance' }));
     const dialog = screen.getByRole('dialog');
     await userEvent.type(within(dialog).getByRole('textbox', { name: 'Name' }), 'Treasury');
     await userEvent.type(within(dialog).getByRole('textbox', { name: 'Code' }), 'TRS');

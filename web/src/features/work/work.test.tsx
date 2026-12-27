@@ -5,7 +5,7 @@ import { axeViolations, ME, mockApi, renderWithApp, SETTINGS } from '../../test/
 import { NotificationsPage, screenFor } from './NotificationsPage';
 import { WorkPage } from './WorkPage';
 
-const STEP = { stepId: 's1', stepCode: 'risk_manager_review', slaDueAt: '2026-12-26T04:54:58Z', escalatedAt: null, createdAt: '', instanceId: 'i1', objectType: 'RISK', objectId: 'r1', state: 'in_review', orgUnitId: 'o1', startedBy: 'u2', onBehalfOf: null };
+const STEP = { stepId: 's1', stepCode: 'risk_manager_review', slaDueAt: '2026-12-26T04:54:58Z', escalatedAt: null, createdAt: '', instanceId: 'i1', objectType: 'RISK', objectId: 'r1', state: 'in_review', orgUnitId: 'o1', startedBy: 'u2', onBehalfOf: null, subjectRiskId: 'r1', objectTitle: 'Payment fraud' };
 
 function backend(extra: Record<string, unknown> = {}) {
   let decided: unknown = null;
@@ -32,7 +32,7 @@ describe('My work', () => {
     const { container } = renderWithApp(<WorkPage />);
     const row = (await screen.findByText('Risk manager review')).closest('tr')!;
     expect(within(row).getByText('Sanjay Pillai')).toBeInTheDocument();
-    expect(within(row).getByRole('link', { name: 'Risk' })).toHaveAttribute('href', '/risks/r1');
+    expect(within(row).getByRole('link', { name: 'Risk: Payment fraud' })).toHaveAttribute('href', '/risks/r1');
     expect(await axeViolations(container)).toEqual([]);
 
     await userEvent.click(within(row).getByRole('button', { name: /Decide/ }));

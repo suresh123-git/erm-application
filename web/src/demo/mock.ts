@@ -131,6 +131,17 @@ export function installPreviewApi(who: Persona = persona) {
       return json(all.filter((c) => (c.title.toLowerCase().includes(q) || c.controlNo.toLowerCase() === q) && (!sp.get('status') || c.status === sp.get('status')) && (!sp.get('key') || String(c.keyControl) === sp.get('key')) && (!sp.get('ownerId') || c.ownerId === sp.get('ownerId'))));
     }
     if (method === 'GET' && `${path}${url.search}` in data) return json(data[`${path}${url.search}`]);
+    // Heat map: both score types, and the risks behind each cell.
+    if (method === 'GET' && path === '/v1/reports/heatmap') {
+      const inherent = url.searchParams.get('scoreType') === 'inherent';
+      return json(data[inherent ? '/v1/reports/heatmap?scoreType=inherent' : '/v1/reports/heatmap'] ?? null);
+    }
+    if (method === 'GET' && path === '/v1/reports/heatmap/cell') {
+      const sp = url.searchParams;
+      return json(data[`/v1/reports/heatmap/cell/${sp.get('scoreType') ?? 'residual'}/${sp.get('likelihood')}-${sp.get('impact')}`] ?? []);
+    }
+    if (method === 'GET' && (/^\/v1\/board-packs\/[^/]+\/pdf$/.test(path) || path.startsWith('/v1/reports/exports/'))) return problem(409, 'preview', 'Downloads are switched off in the preview.');
+    if (method === 'POST' && (path === '/v1/imports/json' || path === '/v1/imports/csv' || /^\/v1\/imports\/[^/]+\/load$/.test(path))) return problem(409, 'preview', 'Importing is switched off in the preview. Your file stayed on your device.');
     if (method === 'GET' && path === '/v1/control-tests') {
       const sp = url.searchParams;
       return json(((data['/v1/control-tests'] ?? []) as { status: string; period: string; controlId: string }[]).filter((x) => (!sp.get('status') || x.status === sp.get('status')) && (!sp.get('period') || x.period === sp.get('period')) && (!sp.get('controlId') || x.controlId === sp.get('controlId'))));

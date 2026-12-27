@@ -30,7 +30,7 @@ export function buildTasks(d: RiskOwnerDashboard | undefined, inbox: Inbox | und
     tasks.push({
       id: `ap-${a.stepId}`,
       title: t('home.approvalTitle', { step: pretty(a.stepCode) }),
-      sub: [pretty(a.objectType), a.onBehalfOf ? t('home.onBehalf') : ''].filter(Boolean).join(', '),
+      sub: [a.objectTitle ? `${pretty(a.objectType)}: ${a.objectTitle}` : pretty(a.objectType), a.onBehalfOf ? t('home.onBehalf') : ''].filter(Boolean).join(', '),
       due: a.slaDueAt ? a.slaDueAt.slice(0, 10) : null,
       action: t('home.approve'),
       to: '/work',

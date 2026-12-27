@@ -5,6 +5,7 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import helmet from 'helmet';
 import { AppModule } from './app.module.js';
 import { AppConfig } from './common/config.js';
+import { serveWeb } from './web-hosting.js';
 
 /** Builds the HTTP application. Shared by main.ts, the e2e tests and the OpenAPI export. */
 export async function createApp(config: AppConfig, opts: { schedule?: boolean; logger?: false } = {}): Promise<INestApplication> {
@@ -25,6 +26,8 @@ export async function createApp(config: AppConfig, opts: { schedule?: boolean; l
     origin: config.CORS_ORIGINS ? config.CORS_ORIGINS.split(',').map((s) => s.trim()) : false,
     exposedHeaders: ['ETag', 'x-request-id', 'idempotent-replayed'],
   });
+  // One origin for the web app and the API (ADR-096).
+  if (config.WEB_DIST_DIR) serveWeb(app, config);
   app.setGlobalPrefix('v1', { exclude: ['health', 'health/live', 'health/ready', 'metrics'] });
   app.enableShutdownHooks();
   return app;

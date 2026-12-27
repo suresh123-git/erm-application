@@ -24,6 +24,8 @@ export function makeFormat(timeZone: string, locale = 'en-IN') {
       return ymd.format(d).slice(0, 4) === ymd.format(now).slice(0, 4) ? dayMonth.format(d) : date.format(d);
     },
     time: (v: string | Date) => time.format(toDate(v)),
+    /** "23 Dec 2026, 14:05" in the tenant's time zone: for deadlines and when things were noticed. */
+    dateTime: (v: string | Date) => `${date.format(toDate(v))}, ${time.format(toDate(v))}`,
     number: (n: number) => num.format(n),
     /** ₹ in lakh or crore, the way Indian finance teams read amounts. */
     inr(n: number) {

@@ -89,3 +89,15 @@ The test page shows what the result will be (any exception fails the control) an
 
 ## ADR-094 Coverage shows what applies by default
 The coverage view hides requirements that don't apply to the chosen unit unless asked, and says why when nothing applies (no matching entity type), so an empty list isn't mistaken for full coverage.
+
+## ADR-095 Regulator deadlines are counted by the API and only shown by the browser
+The incident page counts down each regulator clock from the API's deadline and says how late a report is, but whether a clock started, its deadline and whether a report was late are the API's. The browser never works out a deadline from rules itself, so a change to a regulator's rule takes effect everywhere at once.
+
+## ADR-096 The API serves the web app from the same address
+The production image contains the web build and the API serves it (`WEB_DIST_DIR`): pages at `/`, the API at `/v1`. There is no CDN or separate web host, so every request stays in the Mumbai region behind the load balancer and WAF (India-only residency), tokens are never sent to another origin, and CORS isn't needed for the app. The page has a strict content security policy (scripts, styles and fonts only from the same address, connections only to it and the identity provider, no framing); fonts are kept as files rather than inlined so `font-src 'self'` holds. `/config.json` is generated from the environment, so one image runs everywhere.
+
+## ADR-097 Approvers see what they are deciding on
+An approval in My work and on Home names the record ("Risk: Cash in transit robbed"), and assessment and treatment steps link to their risk. The inbox API returns the record's title and its risk, so the list needs no extra calls.
+
+## ADR-098 The UI end-to-end suite seeds its own tenant
+`web/e2e` drives the 15 core workflows through the real screens against a real API. Each run seeds a fresh sandbox tenant and mints short-lived development tokens into a git-ignored file, so runs never depend on each other and no key is in the repository. The accessibility audit runs after the workflows, so every kind of record exists, and treats any content-security-policy refusal or server error as a failure.

@@ -48,6 +48,18 @@ variable "oidc_audience" {
   default = "erm-api"
 }
 
+variable "web_oidc_client_id" {
+  description = "Client id of the web app at the identity provider (public client, code flow with PKCE)"
+  type        = string
+  default     = "erm-web"
+}
+
+variable "web_product_name" {
+  description = "Name shown in the web app"
+  type        = string
+  default     = "Meridian"
+}
+
 variable "api_desired_count" {
   type    = number
   default = 2

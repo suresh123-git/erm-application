@@ -140,9 +140,18 @@ export class WorkflowService {
                   AND EXISTS (SELECT 1 FROM user_role ur JOIN org_unit s ON s.tenant_id = ur.tenant_id AND s.id = ur.scope_org_id
                                 JOIN org_unit t ON t.tenant_id = ur.tenant_id AND t.id = wi.org_unit_id
                                WHERE ur.user_id = d.delegator_id AND ur.role_id = st.approver_role_id AND ${COVERS})
-                LIMIT 1) AS on_behalf_of
+                LIMIT 1) AS on_behalf_of,
+              sub.risk_id AS subject_risk_id,
+              COALESCE((SELECT r.title FROM risk r WHERE r.tenant_id = wi.tenant_id AND r.id = sub.risk_id),
+                       (SELECT b.period FROM report_snapshot b WHERE b.tenant_id = wi.tenant_id AND b.id = wi.object_id)) AS object_title
          FROM approval_step st
          JOIN workflow_instance wi ON wi.tenant_id = st.tenant_id AND wi.id = st.instance_id
+         -- the risk a step is about, so approvers see which record they are deciding on
+         LEFT JOIN LATERAL (SELECT CASE wi.object_type
+                                     WHEN 'RISK' THEN wi.object_id
+                                     WHEN 'RISK_ASSESSMENT' THEN (SELECT a.risk_id FROM assessment a WHERE a.tenant_id = wi.tenant_id AND a.id = wi.object_id)
+                                     WHEN 'RISK_TREATMENT' THEN (SELECT t.risk_id FROM risk_treatment t WHERE t.tenant_id = wi.tenant_id AND t.id = wi.object_id)
+                                   END AS risk_id) sub ON true
         WHERE st.decision IS NULL AND wi.started_by <> $1
           AND (EXISTS (SELECT 1 FROM user_role ur
                         JOIN org_unit s ON s.tenant_id = ur.tenant_id AND s.id = ur.scope_org_id
