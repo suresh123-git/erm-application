@@ -5,6 +5,7 @@ import { api, data } from '../../api/client';
 import { keys, useDelegations, useRoles } from '../../api/admin-queries';
 import type { Delegation, Inbox } from '../../api/models';
 import { useInbox, useMe, useMyWork } from '../../api/queries';
+import { useFindingsToAnswer, useMyAttestations } from '../../api/governance-queries';
 import { usePermissions } from '../../perm/permissions';
 import { PersonPicker, usePeopleNames, type Person } from '../../forms/PersonPicker';
 import { useFormat } from '../../lib/format';
@@ -304,11 +305,64 @@ function Away() {
   );
 }
 
+/** Policies to confirm and audit findings to answer: personal asks that don't go through workflows. */
+function Governance() {
+  const { t } = useTranslation();
+  const f = useFormat();
+  const att = useMyAttestations();
+  const fin = useFindingsToAnswer();
+  if (att.isPending || fin.isPending) return <Loading />;
+  if (att.isError) return <ErrorState error={att.error} onRetry={() => void att.refetch()} />;
+  if (fin.isError) return <ErrorState error={fin.error} onRetry={() => void fin.refetch()} />;
+  if (!att.data.length && !fin.data.length) return <Empty title={t('work.nothingToAnswer')} body={t('work.nothingToAnswerBody')} />;
+  return (
+    <>
+      {att.data.length > 0 && (
+        <Section title={t('work.policiesToConfirm')} actions={<Link to="/policies/confirm">{t('work.readAndConfirm')}</Link>}>
+          <ul className="plain rows">
+            {att.data.map((a) => (
+              <li key={a.campaignId}>
+                <span>
+                  <Link to="/policies/confirm">{a.title}</Link>
+                  <span className="t__sub">
+                    {a.policies.map((p) => p.title).join(', ')} · {t('work.dueOn', { date: f.date(a.dueDate) })}
+                  </span>
+                </span>
+                {a.status === 'overdue' && <span className="tag tag-late">{t('work.overdue')}</span>}
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
+      {fin.data.length > 0 && (
+        <Section title={t('work.findingsToAnswer')}>
+          <ul className="plain rows">
+            {fin.data.map((x) => (
+              <li key={x.id}>
+                <span>
+                  <span className="num muted">{x.findingNo}</span> <Link to={`/audit/findings/${x.id}`}>{x.title}</Link>
+                  <span className="t__sub">
+                    {t('work.fromAudit', { no: x.engagementNo, title: x.engagementTitle })}
+                  </span>
+                </span>
+                <SeverityChip band={x.rating.toUpperCase()} label={t(`au.rating.${x.rating}`)} />
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
+    </>
+  );
+}
+
 export function WorkPage() {
   const { t } = useTranslation();
   const [params] = useSearchParams();
   const inbox = useInbox();
+  const att = useMyAttestations();
+  const fin = useFindingsToAnswer();
   const n = inbox.data?.approvals.length ?? 0;
+  const asks = (att.data?.length ?? 0) + (fin.data?.length ?? 0);
   return (
     <>
       <PageHeader title={t('nav.myWork')} intro={t('work.intro')} />
@@ -317,6 +371,7 @@ export function WorkPage() {
         initial={params.get('tab') ?? 'approvals'}
         tabs={[
           { id: 'approvals', label: n ? t('work.approvalsN', { count: n }) : t('work.approvals'), content: <Approvals /> },
+          { id: 'governance', label: asks ? t('work.toAnswerN', { count: asks }) : t('work.toAnswer'), content: <Governance /> },
           { id: 'requests', label: t('work.myRequests'), content: <MyRequests /> },
           { id: 'held', label: t('work.held'), content: <Held /> },
           { id: 'away', label: t('work.away'), content: <Away /> },

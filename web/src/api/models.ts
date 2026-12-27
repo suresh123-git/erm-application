@@ -1366,3 +1366,301 @@ export interface ExposureRow {
   knownExploited: number;
   accepted: number;
 }
+
+// ---------- Internal audit and policy (F7) ----------
+
+export type EntityKind = 'process' | 'business_unit' | 'application' | 'vendor' | 'regulation' | 'project' | 'other';
+export type Opinion = 'satisfactory' | 'needs_improvement' | 'unsatisfactory';
+export interface AuditEntity {
+  id: string;
+  entityNo: string;
+  name: string;
+  kind: EntityKind;
+  description: string | null;
+  orgUnitId: string;
+  auditeeId: string;
+  inherentRisk: number;
+  controlEnvironment: number;
+  regulatory: boolean;
+  frequencyMonths: number;
+  lastAuditedOn: string | null;
+  lastOpinion: Opinion | null;
+  status: 'active' | 'retired';
+  version: number;
+  priority: { score: number; due: boolean; basis: { factor: string; points: number }[] };
+}
+export type AuditLinkType = 'RISK' | 'CONTROL' | 'PROCESS' | 'VENDOR' | 'ASSET';
+export interface AuditEntityDetail extends AuditEntity {
+  links: { objectType: AuditLinkType; objectId: string; ref: string | null; title: string | null }[];
+  engagements: { id: string; engagementNo: string; title: string; status: EngagementStatus; opinion: Opinion | null; issuedAt: string | null }[];
+}
+export type PlanStatus = 'draft' | 'in_review' | 'approved' | 'rejected' | 'superseded';
+export interface AuditPlanRow {
+  id: string;
+  periodLabel: string;
+  version: number;
+  status: PlanStatus;
+  capacityDays: number;
+  approvedAt: string | null;
+}
+export interface AuditPlanItem {
+  entityId: string;
+  entityNo: string;
+  name: string;
+  quarter: number;
+  plannedDays: number;
+  priorityScore: number;
+  rationale: string;
+  engagementId: string | null;
+}
+export interface AuditPlan extends AuditPlanRow {
+  periodStart: string;
+  periodEnd: string;
+  notes: string | null;
+  createdBy: string;
+  approvedBy: string | null;
+  createdAt: string;
+  items: AuditPlanItem[];
+  plannedDays: number;
+  overCapacity: boolean;
+  /** Only on the answer to creating a plan: entities that were due or high but did not fit. */
+  notPlanned?: { entityId: string; score: number; due: boolean }[];
+}
+export type EngagementStatus = 'planning' | 'fieldwork' | 'reporting' | 'issued' | 'closed' | 'cancelled';
+export type EngagementKind = 'assurance' | 'advisory' | 'follow_up' | 'regulatory';
+export interface EngagementRow {
+  id: string;
+  engagementNo: string;
+  title: string;
+  kind: EngagementKind;
+  status: EngagementStatus;
+  plannedStart: string;
+  plannedEnd: string;
+  opinion: Opinion | null;
+  leadId: string;
+  entityName: string;
+}
+export type WorkpaperStatus = 'draft' | 'prepared' | 'reviewed';
+export type WorkpaperConclusion = 'effective' | 'exception' | 'not_effective' | 'not_tested';
+export type AuditRating = 'low' | 'medium' | 'high' | 'critical';
+export type AuditFindingStatus = 'draft' | 'awaiting_response' | 'responded' | 'withdrawn';
+export type ManagementResponse = 'agree' | 'partially_agree' | 'disagree';
+export interface Engagement {
+  id: string;
+  engagementNo: string;
+  title: string;
+  kind: EngagementKind;
+  entityId: string;
+  planId: string | null;
+  orgUnitId: string;
+  scope: string;
+  objectives: string;
+  plannedStart: string;
+  plannedEnd: string;
+  status: EngagementStatus;
+  leadId: string;
+  reviewerId: string;
+  opinion: Opinion | null;
+  reportSummary: string | null;
+  reportSha256: string | null;
+  issuedBy: string | null;
+  issuedAt: string | null;
+  version: number;
+  createdBy: string;
+  team: { userId: string; name: string; role: 'lead' | 'reviewer' | 'auditor' | 'specialist' }[];
+  workpapers: { id: string; ref: string; title: string; status: WorkpaperStatus; conclusion: WorkpaperConclusion | null; preparerId: string; reviewerId: string | null; version: number; openNotes: number }[];
+  findings: { id: string; findingNo: string; title: string; rating: AuditRating; status: AuditFindingStatus; response: ManagementResponse | null; responderId: string; issueId: string | null }[];
+  readiness: { ready: boolean; blockers: string[] };
+}
+export interface Workpaper {
+  id: string;
+  engagementId: string;
+  ref: string;
+  title: string;
+  procedure: string;
+  controlId: string | null;
+  sampleSize: number | null;
+  exceptions: number | null;
+  results: string | null;
+  conclusion: WorkpaperConclusion | null;
+  status: WorkpaperStatus;
+  preparerId: string;
+  preparedAt: string | null;
+  reviewerId: string | null;
+  reviewedAt: string | null;
+  version: number;
+  reviewNotes: { id: string; note: string; raisedBy: string; raisedAt: string; response: string | null; clearedBy: string | null; clearedAt: string | null }[];
+  documents: { id: string; title: string; currentVersion: number }[];
+}
+export interface AuditFinding {
+  id: string;
+  findingNo: string;
+  engagementId: string;
+  title: string;
+  rating: AuditRating;
+  condition: string;
+  criteria: string;
+  cause: string | null;
+  effect: string;
+  recommendation: string;
+  workpaperIds: string[];
+  responderId: string;
+  status: AuditFindingStatus;
+  response: ManagementResponse | null;
+  responseText: string | null;
+  actionPlan: string | null;
+  actionOwnerId: string | null;
+  targetDate: string | null;
+  respondedBy: string | null;
+  respondedAt: string | null;
+  issueId: string | null;
+  createdBy: string;
+  version: number;
+}
+export interface AuditReport {
+  engagementNo: string;
+  title: string;
+  entity: { entityNo: string; name: string };
+  opinion: Opinion | null;
+  summary: string | null;
+  issuedAt: string | null;
+  findings: {
+    findingNo: string;
+    title: string;
+    rating: AuditRating;
+    condition: string;
+    criteria: string;
+    cause: string | null;
+    effect: string;
+    recommendation: string;
+    response: ManagementResponse | null;
+    responseText: string | null;
+    actionPlan: string | null;
+    actionOwner: string | null;
+    targetDate: string | null;
+    issueNo: string | null;
+  }[];
+  ratings: Record<AuditRating, number>;
+}
+export interface FindingToAnswer {
+  id: string;
+  findingNo: string;
+  title: string;
+  rating: AuditRating;
+  status: AuditFindingStatus;
+  engagementNo: string;
+  engagementTitle: string;
+}
+export interface AccessGrant {
+  id: string;
+  userId: string;
+  userName: string;
+  email: string;
+  engagementId: string | null;
+  orgUnitId: string;
+  reason: string;
+  validFrom: string;
+  validTo: string;
+  grantedBy: string;
+  grantedAt: string;
+  revokedBy: string | null;
+  revokedAt: string | null;
+  active: boolean;
+  requests: number;
+}
+export interface AccessLog {
+  grant: AccessGrant;
+  requests: { method: string; path: string; status: number; at: string }[];
+}
+
+export type PolicyCategory = 'information_security' | 'risk' | 'compliance' | 'hr' | 'finance' | 'operations' | 'conduct' | 'privacy' | 'other';
+export type PolicyStatus = 'draft' | 'active' | 'retired';
+export type PolicyVersionStatus = 'draft' | 'in_review' | 'approved' | 'published' | 'superseded' | 'rejected';
+export interface PolicyRow {
+  id: string;
+  policyNo: string;
+  title: string;
+  category: PolicyCategory;
+  ownerId: string;
+  status: PolicyStatus;
+  nextReviewOn: string | null;
+  currentVersion: number | null;
+  effectiveFrom: string | null;
+  reviewOverdue: boolean;
+}
+export interface PolicyVersion {
+  id: string;
+  policyId: string;
+  versionNo: number;
+  content: string;
+  contentSha256: string;
+  changeSummary: string;
+  changeKind: 'material' | 'minor';
+  status: PolicyVersionStatus;
+  effectiveFrom: string | null;
+  authorId: string;
+  approvedBy: string | null;
+  approvedAt: string | null;
+  publishedAt: string | null;
+  decisionNote: string | null;
+  createdAt: string;
+}
+export type PolicyMapType = 'REQUIREMENT' | 'CONTROL' | 'RISK';
+export interface PolicyDetail {
+  id: string;
+  policyNo: string;
+  title: string;
+  category: PolicyCategory;
+  ownerId: string;
+  orgUnitId: string;
+  reviewMonths: number;
+  currentVersionId: string | null;
+  nextReviewOn: string | null;
+  status: PolicyStatus;
+  version: number;
+  current: PolicyVersion | null;
+  /** Only for people who manage or approve policies in its unit. */
+  versions?: Omit<PolicyVersion, 'policyId' | 'content' | 'contentSha256' | 'decisionNote' | 'createdAt'>[];
+  mappings?: { objectType: PolicyMapType; objectId: string; note: string | null; label: string | null }[];
+  reviews?: { id: string; outcome: 'no_change' | 'revision_started'; note: string; reviewedBy: string; reviewedAt: string; versionId: string }[];
+}
+export type AttestationStatus = 'pending' | 'attested' | 'declined' | 'overdue' | 'excused';
+export interface AttestationCampaignRow {
+  id: string;
+  campaignNo: string;
+  title: string;
+  status: 'draft' | 'open' | 'closed';
+  dueDate: string;
+  launchedAt: string | null;
+  closedAt: string | null;
+}
+export interface AttestationCampaign extends AttestationCampaignRow {
+  versionIds: string[];
+  audience: { orgUnits: { orgUnitId: string; includeChildren: boolean }[]; roleCodes: string[] };
+  createdBy: string;
+  stats: { total: number; attested: number; declined: number; pending: number; overdue: number; excused: number; completionPct: number | null };
+  byOrgUnit: { orgUnitId: string; name: string; total: number; attested: number }[];
+}
+export interface CampaignResponse {
+  userId: string;
+  name: string;
+  email: string;
+  orgUnit: string;
+  status: AttestationStatus;
+  comment: string | null;
+  answeredAt: string | null;
+}
+export interface MyAttestation {
+  campaignId: string;
+  campaignNo: string;
+  title: string;
+  dueDate: string;
+  status: 'pending' | 'overdue';
+  policies: { policyNo: string; title: string; versionId: string; versionNo: number; content: string; contentSha256: string }[];
+}
+export interface PolicyCoverage {
+  framework: { id: string; code: string; name: string };
+  orgUnitId: string;
+  summary: Record<'covered' | 'control_only' | 'gap' | 'not_applicable', number>;
+  items: { requirementId: string; ref: string; title: string; applicable: boolean; policyStatus: 'covered' | 'control_only' | 'gap' | 'not_applicable'; policies: { policyId: string; policyNo: string; title: string; via: 'direct' | 'control' }[]; controls: number }[];
+}

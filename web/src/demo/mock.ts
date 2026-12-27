@@ -5,7 +5,7 @@ import fixtures from './fixtures.json';
  * Reads come from the captured answers; changes are kept in memory for this tab only.
  * Built only with `vite build --mode demo`; the production build never includes this file.
  */
-export type Persona = 'admin' | 'riskManager' | 'riskOwner' | 'cro' | 'compliance' | 'tester' | 'tprm' | 'bcm' | 'security';
+export type Persona = 'admin' | 'riskManager' | 'riskOwner' | 'cro' | 'compliance' | 'tester' | 'tprm' | 'bcm' | 'security' | 'cae' | 'policyMgr' | 'employee';
 export const PERSONAS: { id: Persona; label: string }[] = [
   { id: 'riskManager', label: 'Arjun Menon, risk manager' },
   { id: 'riskOwner', label: 'Sanjay Pillai, risk owner (IT)' },
@@ -15,6 +15,9 @@ export const PERSONAS: { id: Persona; label: string }[] = [
   { id: 'tprm', label: 'Priya Shah, third-party risk manager' },
   { id: 'bcm', label: 'Kavya Rao, continuity manager' },
   { id: 'security', label: 'Aditya Bose, security analyst' },
+  { id: 'cae', label: 'Lakshmi Narayan, chief audit executive' },
+  { id: 'policyMgr', label: 'Ananya Iyer, policy manager' },
+  { id: 'employee', label: 'Ravi Kumar, employee' },
   { id: 'admin', label: 'Sandbox admin, tenant administrator' },
 ];
 
@@ -149,6 +152,22 @@ export function installPreviewApi(who: Persona = persona) {
         '/v1/security-findings': (r) => r.status === (sp.get('status') ?? 'open') && is('severity', r.severity) && is('assetId', r.assetId) && (sp.get('overdue') !== 'true' || (!!r.dueAt && r.dueAt < new Date().toISOString())),
       };
       return json((data[path] as Row[]).filter(keep[path]!));
+    }
+    // Engagements, policies and campaign answers: filter the captured records the way the API does.
+    if (method === 'GET' && (path === '/v1/audit-engagements' || path === '/v1/policies') && Array.isArray(data[path])) {
+      const sp = url.searchParams;
+      const text = (sp.get('search') ?? '').toLowerCase();
+      type Row = Record<string, string | null>;
+      const rows = data[path] as Row[];
+      return json(
+        path === '/v1/audit-engagements'
+          ? rows.filter((r) => (!sp.get('status') || r.status === sp.get('status')) && (!sp.get('entityId') || r.entityId === sp.get('entityId')))
+          : rows.filter((r) => (!sp.get('category') || r.category === sp.get('category')) && (!sp.get('status') || r.status === sp.get('status')) && (!text || r.title!.toLowerCase().includes(text))),
+      );
+    }
+    if (method === 'GET' && /^\/v1\/attestation-campaigns\/[^/]+\/responses$/.test(path) && Array.isArray(data[path])) {
+      const status = url.searchParams.get('status');
+      return json((data[path] as { status: string }[]).filter((r) => !status || r.status === status));
     }
     if (path.startsWith('/v1/vendor-portal/')) return problem(409, 'preview', 'The vendor portal is switched off in the preview. Vendors answer it from their own invitation link.');
     if (method === 'GET' && path === '/v1/vendors/outsourcing-register.xlsx') return problem(409, 'preview', 'Downloads are switched off in the preview.');
