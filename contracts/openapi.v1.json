@@ -11588,6 +11588,193 @@
         "tags": [
           "Third-party risk"
         ]
+      },
+      "put": {
+        "operationId": "VendorController_updateQuestionnaire",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 200
+                  },
+                  "definition": {
+                    "type": "object",
+                    "properties": {
+                      "sections": {
+                        "minItems": 1,
+                        "maxItems": 30,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "pattern": "^[a-z][a-z0-9_]{0,39}$"
+                            },
+                            "title": {
+                              "type": "string",
+                              "minLength": 2,
+                              "maxLength": 200
+                            },
+                            "weight": {
+                              "default": 1,
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 10
+                            },
+                            "questions": {
+                              "minItems": 1,
+                              "maxItems": 100,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "pattern": "^[a-z][a-z0-9_]{0,39}$"
+                                  },
+                                  "text": {
+                                    "type": "string",
+                                    "minLength": 3,
+                                    "maxLength": 1000
+                                  },
+                                  "type": {
+                                    "type": "string",
+                                    "enum": [
+                                      "yes_no",
+                                      "choice",
+                                      "multi",
+                                      "text",
+                                      "number",
+                                      "date"
+                                    ]
+                                  },
+                                  "required": {
+                                    "default": true,
+                                    "type": "boolean"
+                                  },
+                                  "weight": {
+                                    "default": 1,
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 10
+                                  },
+                                  "options": {
+                                    "maxItems": 20,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "value": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 100
+                                        },
+                                        "label": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 300
+                                        },
+                                        "score": {
+                                          "type": "number",
+                                          "minimum": 0,
+                                          "maximum": 100
+                                        }
+                                      },
+                                      "required": [
+                                        "value",
+                                        "label",
+                                        "score"
+                                      ]
+                                    }
+                                  },
+                                  "yesScore": {
+                                    "default": 100,
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 100
+                                  },
+                                  "guidance": {
+                                    "type": "string",
+                                    "maxLength": 2000
+                                  },
+                                  "showIf": {
+                                    "type": "object",
+                                    "properties": {
+                                      "question": {
+                                        "type": "string"
+                                      },
+                                      "equals": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "boolean"
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "question",
+                                      "equals"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "text",
+                                  "type"
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "title",
+                            "questions"
+                          ]
+                        }
+                      }
+                    },
+                    "required": [
+                      "sections"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Third-party risk"
+        ]
       }
     },
     "/v1/questionnaires/{id}/publish": {
@@ -11658,6 +11845,25 @@
         },
         "responses": {
           "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Third-party risk"
+        ]
+      }
+    },
+    "/v1/vendor-assessments": {
+      "get": {
+        "operationId": "VendorController_assessmentList",
+        "parameters": [],
+        "responses": {
+          "200": {
             "description": ""
           }
         },

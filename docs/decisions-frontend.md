@@ -101,3 +101,18 @@ An approval in My work and on Home names the record ("Risk: Cash in transit robb
 
 ## ADR-098 The UI end-to-end suite seeds its own tenant
 `web/e2e` drives the 15 core workflows through the real screens against a real API. Each run seeds a fresh sandbox tenant and mints short-lived development tokens into a git-ignored file, so runs never depend on each other and no key is in the repository. The accessibility audit runs after the workflows, so every kind of record exists, and treats any content-security-policy refusal or server error as a failure.
+
+## ADR-099 The vendor portal has its own session
+Vendor contacts are not staff and never get a staff token. `/vendor` sits outside the signed-in app, keeps its own short session in the tab's session storage, and calls only `/v1/vendor-portal/*`. The invitation link is exchanged once, then removed from the address so it is not left in history or shared by copying the link.
+
+## ADR-100 Screens check the same rules as the API before saving
+Questionnaire definitions, impact analyses and vendor review ratings are checked in the browser with the API's own rules (at least two labelled options for a choice, every required impact cell filled, the residual rating worked out from the inherent tier and the score the way the API does, so the reviewer sees it before overriding), so people see every problem at once. The API still decides; its problems are shown against the question or field they name.
+
+## ADR-101 A detail query never runs without an id
+Every query that loads one record is disabled until it has an id, so an empty id can never fetch a list by accident. Each area's routes have an error page, so an unexpected failure offers a way back rather than a blank screen.
+
+## ADR-102 The sandbox covers every role that has screens
+The sandbox seeds the third-party, continuity and cyber data and people the F6 screens need, so the UI suite, the screenshots and the preview all run against realistic records without hand-made fixtures.
+
+## ADR-103 Reviewers work from one queue
+Assessments are reviewed from a single queue across vendors (`GET /v1/vendor-assessments`), filtered by status or lateness and limited to vendors the reviewer can see, rather than by opening each vendor. A vendor's owner cannot review its own assessment.

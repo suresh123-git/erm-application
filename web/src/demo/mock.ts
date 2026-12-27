@@ -5,13 +5,16 @@ import fixtures from './fixtures.json';
  * Reads come from the captured answers; changes are kept in memory for this tab only.
  * Built only with `vite build --mode demo`; the production build never includes this file.
  */
-export type Persona = 'admin' | 'riskManager' | 'riskOwner' | 'cro' | 'compliance' | 'tester';
+export type Persona = 'admin' | 'riskManager' | 'riskOwner' | 'cro' | 'compliance' | 'tester' | 'tprm' | 'bcm' | 'security';
 export const PERSONAS: { id: Persona; label: string }[] = [
   { id: 'riskManager', label: 'Arjun Menon, risk manager' },
   { id: 'riskOwner', label: 'Sanjay Pillai, risk owner (IT)' },
   { id: 'cro', label: 'Meera Iyer, CRO' },
   { id: 'compliance', label: 'Fatima Khan, compliance officer' },
   { id: 'tester', label: 'Divya Nair, control tester' },
+  { id: 'tprm', label: 'Priya Shah, third-party risk manager' },
+  { id: 'bcm', label: 'Kavya Rao, continuity manager' },
+  { id: 'security', label: 'Aditya Bose, security analyst' },
   { id: 'admin', label: 'Sandbox admin, tenant administrator' },
 ];
 
@@ -131,6 +134,24 @@ export function installPreviewApi(who: Persona = persona) {
       return json(all.filter((c) => (c.title.toLowerCase().includes(q) || c.controlNo.toLowerCase() === q) && (!sp.get('status') || c.status === sp.get('status')) && (!sp.get('key') || String(c.keyControl) === sp.get('key')) && (!sp.get('ownerId') || c.ownerId === sp.get('ownerId'))));
     }
     if (method === 'GET' && `${path}${url.search}` in data) return json(data[`${path}${url.search}`]);
+    // Vendors, continuity and cyber lists: filter the captured records the way the API does.
+    if (method === 'GET' && ['/v1/vendors', '/v1/vendor-assessments', '/v1/processes', '/v1/assets', '/v1/security-findings'].includes(path) && Array.isArray(data[path])) {
+      const sp = url.searchParams;
+      const is = (k: string, v: unknown) => !sp.get(k) || sp.get(k) === v;
+      const text = (sp.get('search') ?? '').toLowerCase();
+      const today = new Date().toISOString().slice(0, 10);
+      type Row = Record<string, string | null>;
+      const keep: Record<string, (r: Row) => boolean> = {
+        '/v1/vendors': (r) => is('tier', r.effectiveTier) && is('status', r.status) && (!text || r.name!.toLowerCase().includes(text) || r.vendorNo!.toLowerCase() === text),
+        '/v1/vendor-assessments': (r) => is('status', r.status) && (sp.get('overdue') !== 'true' || (r.dueDate! < today && (r.status === 'draft' || r.status === 'sent'))),
+        '/v1/processes': (r) => is('criticality', r.criticality) && is('status', r.status),
+        '/v1/assets': (r) => is('kind', r.kind) && is('criticality', r.criticality) && is('status', r.status) && (!text || r.name!.toLowerCase().includes(text) || r.assetNo!.toLowerCase() === text),
+        '/v1/security-findings': (r) => r.status === (sp.get('status') ?? 'open') && is('severity', r.severity) && is('assetId', r.assetId) && (sp.get('overdue') !== 'true' || (!!r.dueAt && r.dueAt < new Date().toISOString())),
+      };
+      return json((data[path] as Row[]).filter(keep[path]!));
+    }
+    if (path.startsWith('/v1/vendor-portal/')) return problem(409, 'preview', 'The vendor portal is switched off in the preview. Vendors answer it from their own invitation link.');
+    if (method === 'GET' && path === '/v1/vendors/outsourcing-register.xlsx') return problem(409, 'preview', 'Downloads are switched off in the preview.');
     // Heat map: both score types, and the risks behind each cell.
     if (method === 'GET' && path === '/v1/reports/heatmap') {
       const inherent = url.searchParams.get('scoreType') === 'inherent';

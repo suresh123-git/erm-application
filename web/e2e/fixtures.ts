@@ -2,12 +2,13 @@ import { readFileSync } from 'node:fs';
 import { test as base, expect, type Page } from '@playwright/test';
 import { AUTH_FILE } from './global-setup';
 
-export type Person = 'admin' | 'cro' | 'riskManager' | 'compliance' | 'auditor' | 'board' | 'finOwner' | 'itOwner' | 'tester' | 'employee';
+export type Person = 'admin' | 'cro' | 'riskManager' | 'compliance' | 'auditor' | 'board' | 'finOwner' | 'itOwner' | 'tester' | 'employee' | 'tprm' | 'bcm' | 'opsHead' | 'security';
 interface Sandbox {
   tenantId: string;
   code: string;
   users: Record<string, { id: string; email: string }>;
   tokens: Record<Person, string>;
+  vendorInvite?: string;
 }
 export const sandbox = (): Sandbox => JSON.parse(readFileSync(AUTH_FILE, 'utf8')) as Sandbox;
 
