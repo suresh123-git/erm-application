@@ -3308,7 +3308,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["VendorController_questionnaire"];
-        put?: never;
+        put: operations["VendorController_updateQuestionnaire"];
         post?: never;
         delete?: never;
         options?: never;
@@ -3342,6 +3342,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["VendorController_createAssessment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vendor-assessments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["VendorController_assessmentList"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -12292,6 +12308,61 @@ export interface operations {
             };
         };
     };
+    VendorController_updateQuestionnaire: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name?: string;
+                    definition?: {
+                        sections: {
+                            id: string;
+                            title: string;
+                            /** @default 1 */
+                            weight?: number;
+                            questions: {
+                                id: string;
+                                text: string;
+                                /** @enum {string} */
+                                type: "yes_no" | "choice" | "multi" | "text" | "number" | "date";
+                                /** @default true */
+                                required?: boolean;
+                                /** @default 1 */
+                                weight?: number;
+                                options?: {
+                                    value: string;
+                                    label: string;
+                                    score: number;
+                                }[];
+                                /** @default 100 */
+                                yesScore?: number;
+                                guidance?: string;
+                                showIf?: {
+                                    question: string;
+                                    equals: string | boolean;
+                                };
+                            }[];
+                        }[];
+                    };
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     VendorController_publish: {
         parameters: {
             query?: never;
@@ -12331,6 +12402,23 @@ export interface operations {
         };
         responses: {
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    VendorController_assessmentList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

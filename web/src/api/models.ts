@@ -981,3 +981,388 @@ export interface ImportReport {
   job: ImportJob;
   problems: { rowNo: number; status: 'error' | 'duplicate'; errors: string[] | null; duplicateOf: string | null }[];
 }
+
+// ---------- F6: third-party risk ----------
+export type Tier = 'low' | 'medium' | 'high' | 'critical';
+export interface Vendor {
+  id: string;
+  vendorNo: string;
+  name: string;
+  legalName: string | null;
+  country: string;
+  website: string | null;
+  orgUnitId: string;
+  ownerId: string;
+  status: 'prospective' | 'active' | 'offboarding' | 'exited';
+  tier: Tier | null;
+  tierBasis: { points: number; basis: { factor: string; points: number }[] } | null;
+  tierOverride: Tier | null;
+  tierOverrideReason: string | null;
+  effectiveTier: Tier | null;
+  annualSpend: string | null;
+  residualRating: Tier | null;
+  lastAssessedOn: string | null;
+  nextReviewOn: string | null;
+  version: number;
+  createdAt: string;
+}
+export interface VendorService {
+  id: string;
+  name: string;
+  description: string | null;
+  dataAccess: 'none' | 'internal' | 'confidential' | 'personal' | 'sensitive_personal';
+  materialOutsourcing: boolean;
+  itService: boolean;
+  cloud: boolean;
+  dataLocation: string;
+  substitutability: 'easy' | 'moderate' | 'hard';
+  customerFacing: boolean;
+  active: boolean;
+}
+export interface VendorDetail extends Vendor {
+  services: VendorService[];
+  contracts: { id: string; contractNo: string; title: string; startDate: string; endDate: string | null; status: string; auditRights: boolean; regulatorAccess: boolean; dataLocalisation: boolean }[];
+  assessments: { id: string; assessmentNo: string; status: AssessmentStatus; score: string | null; inherentRating: Tier | null; residualRating: Tier | null; dueDate: string; submittedAt: string | null; reviewedAt: string | null }[];
+  risks: { id: string; riskNo: string; title: string }[];
+}
+export interface Contract {
+  id: string;
+  contractNo: string;
+  vendorId: string;
+  title: string;
+  serviceIds: string[];
+  startDate: string;
+  endDate: string | null;
+  renewalNoticeDays: number;
+  terminationNoticeDays: number | null;
+  annualValue: string | null;
+  currency: string;
+  slas: { metric: string; target: string; penalty?: string }[];
+  auditRights: boolean;
+  regulatorAccess: boolean;
+  dataLocalisation: boolean;
+  subcontractingNeedsApproval: boolean;
+  breachNoticeHours: number | null;
+  exitPlan: string | null;
+  exitPlanTestedOn: string | null;
+  status: 'draft' | 'active' | 'expired' | 'terminated';
+  version: number;
+  subcontractors: { id: string; name: string; service: string; country: string; status: 'proposed' | 'approved' | 'rejected' | 'removed'; decidedBy: string | null; decidedAt: string | null }[];
+  gaps: string[];
+}
+export type AssessmentStatus = 'draft' | 'sent' | 'submitted' | 'in_review' | 'completed';
+export interface QuestionOption {
+  value: string;
+  label: string;
+  score: number;
+}
+export interface Question {
+  id: string;
+  text: string;
+  type: 'yes_no' | 'choice' | 'multi' | 'text' | 'number' | 'date';
+  required: boolean;
+  weight: number;
+  options?: QuestionOption[];
+  yesScore: number;
+  guidance?: string;
+  showIf?: { question: string; equals: string | boolean };
+}
+export interface QuestionnaireDefinition {
+  sections: { id: string; title: string; weight: number; questions: Question[] }[];
+}
+export interface QuestionnaireRow {
+  id: string;
+  code: string;
+  version: number;
+  name: string;
+  status: 'draft' | 'published' | 'retired';
+  publishedAt: string | null;
+  createdAt: string;
+}
+export interface Questionnaire extends QuestionnaireRow {
+  definition: QuestionnaireDefinition;
+}
+export interface VendorAssessmentRow {
+  id: string;
+  assessmentNo: string;
+  vendorId: string;
+  vendorNo: string;
+  vendorName: string;
+  vendorOwnerId: string;
+  status: AssessmentStatus;
+  score: number | null;
+  inherentRating: Tier | null;
+  residualRating: Tier | null;
+  dueDate: string;
+  submittedAt: string | null;
+  reviewedAt: string | null;
+  questionnaire: string;
+}
+export interface VendorAssessment {
+  id: string;
+  assessmentNo: string;
+  vendorId: string;
+  status: AssessmentStatus;
+  dueDate: string;
+  answers: Record<string, unknown>;
+  score: string | null;
+  sectionScores: Record<string, number | null> | null;
+  inherentRating: Tier | null;
+  residualRating: Tier | null;
+  reviewerNote: string | null;
+  requestedBy: string;
+  submittedAt: string | null;
+  reviewedBy: string | null;
+  reviewedAt: string | null;
+  version: number;
+  questionnaireCode: string;
+  questionnaireVersion: number;
+  definition: QuestionnaireDefinition;
+  issues: { id: string; issueNo: string; title: string; severity: string; status: string }[];
+}
+export interface VendorSignal {
+  id: string;
+  source: string;
+  kind: 'security_rating' | 'breach' | 'adverse_media' | 'sanctions' | 'financial';
+  severity: 'critical' | 'high' | 'medium' | 'low' | 'info';
+  score: number | null;
+  title: string;
+  url: string | null;
+  observedAt: string;
+  acknowledgedBy: string | null;
+  acknowledgedAt: string | null;
+}
+export interface PortalUser {
+  id: string;
+  email: string;
+  name: string;
+  status: 'invited' | 'active' | 'disabled';
+  lastSignInAt: string | null;
+  createdAt: string;
+}
+export interface OutsourcingRow {
+  vendorNo: string;
+  vendor: string;
+  country: string;
+  service: string;
+  itService: boolean;
+  cloud: boolean;
+  dataAccess: string;
+  dataLocation: string;
+  tier: Tier | null;
+  residualRating: Tier | null;
+  lastAssessedOn: string | null;
+  nextReviewOn: string | null;
+  contractNo: string | null;
+  startDate: string | null;
+  endDate: string | null;
+  auditRights: boolean | null;
+  regulatorAccess: boolean | null;
+  dataLocalisation: boolean | null;
+  subcontractingNeedsApproval: boolean | null;
+  breachNoticeHours: number | null;
+  exitPlan: boolean | null;
+  exitPlanTestedOn: string | null;
+  subcontractors: string | null;
+}
+
+// ---------- F6: continuity ----------
+export interface Process {
+  id: string;
+  processNo: string;
+  name: string;
+  description: string | null;
+  orgUnitId: string;
+  ownerId: string;
+  rtoHours: number | null;
+  rpoHours: number | null;
+  mtpdHours: number | null;
+  criticality: Tier | null;
+  currentBiaId: string | null;
+  status: 'active' | 'retired';
+  version: number;
+}
+export interface ProcessDetail extends Process {
+  dependencies: { dependsType: 'process' | 'vendor_service' | 'asset'; dependsId: string; note: string | null; name: string | null; rtoHours: number | null }[];
+  plans: { id: string; planNo: string; version: number; title: string; kind: string; status: string }[];
+  gaps: string[];
+}
+export interface ImpactPoint {
+  afterHours: number;
+  financial: number;
+  regulatory: number;
+  customer: number;
+  reputation: number;
+}
+export interface Bia {
+  id: string;
+  processId: string;
+  version: number;
+  status: 'draft' | 'in_review' | 'approved' | 'rejected' | 'superseded';
+  impacts: ImpactPoint[];
+  proposedRtoHours: number;
+  proposedRpoHours: number;
+  mtpdHours: number;
+  peakPeriods: string | null;
+  minimumStaff: number | null;
+  rationale: string;
+  preparedBy: string;
+  approvedBy: string | null;
+  approvedAt: string | null;
+  createdAt: string;
+}
+export interface PlanContent {
+  scope: string;
+  activation: string;
+  roles: { role: string; name?: string; deputy?: string }[];
+  steps: { order: number; action: string; owner?: string; withinHours?: number }[];
+  contacts: { name: string; phone?: string; email?: string }[];
+  workarounds?: string;
+}
+export type PlanKind = 'bcp' | 'drp' | 'crisis' | 'pandemic';
+export interface PlanRow {
+  id: string;
+  planNo: string;
+  version: number;
+  kind: PlanKind;
+  title: string;
+  status: 'draft' | 'in_review' | 'approved' | 'rejected' | 'superseded';
+  ownerId: string;
+  approvedAt: string | null;
+  nextReviewOn: string | null;
+}
+export interface Plan extends PlanRow {
+  processIds: string[];
+  content: PlanContent;
+  orgUnitId: string;
+  approvedBy: string | null;
+  createdBy: string;
+  createdAt: string;
+}
+export type ExerciseKind = 'tabletop' | 'walkthrough' | 'simulation' | 'dr_failover' | 'full_interruption';
+export interface ExerciseRow {
+  id: string;
+  exerciseNo: string;
+  kind: ExerciseKind;
+  scheduledFor: string;
+  status: 'planned' | 'completed' | 'cancelled';
+  outcome: 'passed' | 'passed_with_gaps' | 'failed' | null;
+  planNo: string;
+  planTitle: string;
+}
+export interface Exercise {
+  id: string;
+  exerciseNo: string;
+  kind: ExerciseKind;
+  planId: string;
+  scheduledFor: string;
+  status: 'planned' | 'completed' | 'cancelled';
+  conductedOn: string | null;
+  participants: number | null;
+  results: { processId: string; achievedRtoHours: number; achievedRpoHours?: number; targetRtoHours: number | null; targetRpoHours: number | null; rtoMet: boolean | null; rpoMet: boolean | null }[] | null;
+  outcome: 'passed' | 'passed_with_gaps' | 'failed' | null;
+  lessons: string | null;
+  leadId: string;
+  version: number;
+  issues: { id: string; issueNo: string; title: string; severity: string; status: string }[];
+}
+export interface BcmMetrics {
+  processes: number;
+  withoutBia: number;
+  keyProcesses: number;
+  keyWithPlan: number;
+  keyExercised12m: number;
+  keyMetRtoLastExercise: number;
+  keyMissedRtoLastExercise: number;
+  keyBiaOlderThan12m: number;
+  plansOverdueReview: number;
+  exercisesOverdue: number;
+  openExerciseIssues: number;
+  pctKeyWithPlan: number | null;
+  pctKeyExercised12m: number | null;
+  pctKeyMetRtoLastExercise: number | null;
+}
+export interface ResilienceRow {
+  processNo: string;
+  name: string;
+  criticality: Tier | null;
+  rtoHours: number | null;
+  rpoHours: number | null;
+  mtpdHours: number | null;
+  approvedPlans: string | null;
+  lastExercisedOn: string | null;
+  lastOutcome: string | null;
+}
+
+// ---------- F6: cyber ----------
+export type FindingSeverity = 'critical' | 'high' | 'medium' | 'low' | 'info';
+export type FindingStatus = 'open' | 'fixed' | 'risk_accepted' | 'false_positive';
+export interface Asset {
+  id: string;
+  assetNo: string;
+  name: string;
+  kind: string;
+  environment: 'production' | 'staging' | 'development' | 'dr';
+  criticality: Tier;
+  dataClass: 'public' | 'internal' | 'confidential' | 'personal' | 'sensitive_personal';
+  internetFacing: boolean;
+  orgUnitId: string;
+  ownerId: string | null;
+  source: string;
+  externalId: string | null;
+  status: 'active' | 'retired';
+  lastSeenAt: string | null;
+  version: number;
+  openFindings?: number;
+}
+export interface Finding {
+  id: string;
+  findingNo: string;
+  kind: 'vulnerability' | 'misconfiguration' | 'siem_alert';
+  source: string;
+  assetId: string | null;
+  title: string;
+  detail: string | null;
+  cve: string | null;
+  cvss: number | null;
+  severity: FindingSeverity;
+  knownExploited: boolean;
+  status: FindingStatus;
+  firstSeenAt: string;
+  lastSeenAt: string;
+  dueAt: string | null;
+  closedAt: string | null;
+  decisionNote: string | null;
+  decidedBy: string | null;
+  acceptedUntil: string | null;
+  acceptedRiskId: string | null;
+  issueId: string | null;
+  version: number;
+  assetNo?: string | null;
+  assetName?: string | null;
+}
+export interface AssetDetail extends Omit<Asset, 'openFindings'> {
+  links: { objectType: 'RISK' | 'CONTROL'; objectId: string; ref: string; title: string }[];
+  openFindings: Finding[];
+  processes: { id: string; processNo: string; name: string; criticality: Tier | null }[];
+}
+export interface CyberSummary {
+  bySeverity: { severity: FindingSeverity; open: number; overdue: number; knownExploited: number; fixed90d: number; medianDaysToFix: number | null; fixedWithinSlaPct: number | null }[];
+  exposure: { internetFacingAssetsWithCriticalOrHigh: number; criticalAssetsWithOpenFindings: number; findingsWithoutAsset: number; openSiemAlerts: number };
+  inventory: { assets: number; withoutOwner: number; notSeen30d: number; keyAssetsWithoutRisk: number };
+  riskAccepted: { open: number; expiringIn30Days: number };
+  sla: Record<'critical' | 'high' | 'medium' | 'low', number>;
+  asOf: string;
+}
+export interface ExposureRow {
+  riskId: string;
+  riskNo: string;
+  title: string;
+  assets: number;
+  openFindings: number;
+  openCritical: number;
+  openHigh: number;
+  overdue: number;
+  knownExploited: number;
+  accepted: number;
+}

@@ -1,4 +1,4 @@
-import { Link, useLocation } from 'react-router';
+import { Link, useLocation, useRouteError } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ALL_NAV } from '../shell/nav';
 import { Empty } from '../ui/States';
@@ -20,4 +20,16 @@ export function ComingSoon() {
 export function NotFound() {
   const { t } = useTranslation();
   return <Empty title={t('error.notFoundTitle')} body={t('error.notFoundBody')} action={<Link to="/">{t('error.goHome')}</Link>} />;
+}
+
+/** Shown instead of a blank page if a screen fails while drawing; the details go to the console, not the page. */
+export function RouteError() {
+  const { t } = useTranslation();
+  const err = useRouteError();
+  console.error(err);
+  return (
+    <main id="main" style={{ maxWidth: 640, margin: '10vh auto', padding: 24 }}>
+      <Empty title={t('error.crashTitle')} body={t('error.crashBody')} action={<a href="/">{t('error.goHome')}</a>} />
+    </main>
+  );
 }

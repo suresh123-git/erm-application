@@ -8,16 +8,18 @@ interface FieldFrame {
   required?: boolean;
   /** Filters and search boxes aren't form questions, so they don't say "(optional)". */
   filter?: boolean;
+  /** For a cell in a grid whose row and column headers already say what it is: still read out, not shown. */
+  hideLabel?: boolean;
 }
 
 /** Label, hint and error wired to the control with ids, so screen readers announce all three. */
-function Frame({ id, label, hint, error, required, filter, children }: FieldFrame & { id: string; children: (aria: Record<string, string | boolean | undefined>) => ReactNode }) {
+function Frame({ id, label, hint, error, required, filter, hideLabel, children }: FieldFrame & { id: string; children: (aria: Record<string, string | boolean | undefined>) => ReactNode }) {
   const { t } = useTranslation();
   const hintId = hint ? `${id}-hint` : undefined;
   const errorId = error ? `${id}-error` : undefined;
   return (
     <div className="field">
-      <label className="field__label" htmlFor={id}>
+      <label className={hideLabel ? 'visually-hidden' : 'field__label'} htmlFor={id}>
         {label}
         {!required && !filter && <span className="field__req"> {t('field.optional')}</span>}
       </label>
@@ -41,10 +43,10 @@ function Frame({ id, label, hint, error, required, filter, children }: FieldFram
   );
 }
 
-export function TextField({ label, hint, error, required, filter, ...input }: FieldFrame & InputHTMLAttributes<HTMLInputElement>) {
+export function TextField({ label, hint, error, required, filter, hideLabel, ...input }: FieldFrame & InputHTMLAttributes<HTMLInputElement>) {
   const id = useId();
   return (
-    <Frame id={input.id ?? id} label={label} hint={hint} error={error} required={required} filter={filter}>
+    <Frame id={input.id ?? id} label={label} hint={hint} error={error} required={required} filter={filter} hideLabel={hideLabel}>
       {(aria) => <input className="input" required={required} {...input} {...aria} />}
     </Frame>
   );
@@ -70,13 +72,14 @@ export function SelectField({
   error,
   required,
   filter,
+  hideLabel,
   options,
   placeholder,
   ...select
 }: FieldFrame & SelectHTMLAttributes<HTMLSelectElement> & { options: Option[]; placeholder?: string }) {
   const id = useId();
   return (
-    <Frame id={select.id ?? id} label={label} hint={hint} error={error} required={required} filter={filter}>
+    <Frame id={select.id ?? id} label={label} hint={hint} error={error} required={required} filter={filter} hideLabel={hideLabel}>
       {(aria) => (
         <select className="select" required={required} {...select} {...aria}>
           {placeholder !== undefined && <option value="">{placeholder}</option>}

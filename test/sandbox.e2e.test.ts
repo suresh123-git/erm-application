@@ -21,7 +21,8 @@ const call: Call = async (method, path, o = {}) => {
 describe('sandbox tenant for the frontend team', () => {
   it('seeds every role with realistic data reachable through the API', async () => {
     const s = await seedSandbox(call, { platformKey: env.platformKey, devSecret: env.devSecret });
-    expect(Object.keys(s.users)).toHaveLength(9);
+    expect(Object.keys(s.users)).toHaveLength(13);
+    expect(s.vendorInvite).toMatch(/^[\w-]{40,}$/);
     const as = async (k: string) => ({ authorization: `Bearer ${await token(s.tenantId, s.users[k]!.idpSubject)}` });
     const cro = await t.http.get('/v1/dashboards/cro').set(await as('cro')).expect(200);
     expect(cro.body.topRisks).toHaveLength(6);
@@ -31,6 +32,12 @@ describe('sandbox tenant for the frontend team', () => {
     const packs = await t.http.get('/v1/board-packs').set(await as('board')).expect(200);
     expect(packs.body).toEqual([expect.objectContaining({ status: 'released' })]);
     const issues = await t.http.get('/v1/issues').set(await as('finOwner')).expect(200);
-    expect(issues.body).toEqual([expect.objectContaining({ title: 'Call-back check skipped for urgent requests', status: 'open' })]);
+    expect(issues.body).toEqual(expect.arrayContaining([expect.objectContaining({ title: 'Call-back check skipped for urgent requests', status: 'open' })]));
+    // Third-party, continuity and cyber samples (F6).
+    expect((await t.http.get('/v1/vendors/outsourcing-register').set(await as('tprm')).expect(200)).body).toHaveLength(2);
+    expect((await t.http.get('/v1/vendor-assessments?status=sent').set(await as('tprm')).expect(200)).body).toEqual([expect.objectContaining({ vendorName: 'Paytrail Payments' })]);
+    expect((await t.http.get('/v1/bcm/metrics').set(await as('bcm')).expect(200)).body).toMatchObject({ keyProcesses: 1, keyWithPlan: 1, keyMissedRtoLastExercise: 1 });
+    const cyber = (await t.http.get('/v1/cyber/summary').set(await as('security')).expect(200)).body;
+    expect(cyber.bySeverity[0]).toMatchObject({ severity: 'critical', open: 1, knownExploited: 1 });
   });
 });

@@ -38,7 +38,12 @@ const compliance = () => import('../features/compliance/Compliance');
 const events = () => import('../features/events/Events');
 const reports = () => import('../features/reports/Reports');
 const importer = () => import('../features/imports/ImportWizard');
-import { ComingSoon, NotFound } from '../pages/Placeholders';
+const vendors = () => import('../features/vendors/Vendors');
+const vassess = () => import('../features/vendors/Assessments');
+const continuity = () => import('../features/continuity/Continuity');
+const cyber = () => import('../features/cyber/Cyber');
+const vportal = () => import('../features/vendor-portal/VendorPortal');
+import { ComingSoon, NotFound, RouteError } from '../pages/Placeholders';
 import { AuthCallbackPage, SignedOutPage, SignInPage } from '../pages/SignIn';
 import { PermissionProvider } from '../perm/permissions';
 import { AppShell } from '../shell/AppShell';
@@ -78,8 +83,19 @@ export function routes(config: AppConfig) {
     { path: '/signin', element: <SignInPage config={config} /> },
     { path: '/auth/callback', element: <AuthCallbackPage /> },
     { path: '/signed-out', element: <SignedOutPage /> },
+    // The vendor portal: its own short session from the API, never the staff sign-in.
+    {
+      path: '/vendor',
+      element: page(vportal, 'VendorPortalRoot'),
+      errorElement: <RouteError />,
+      children: [
+        { index: true, element: page(vportal, 'PortalListPage') },
+        { path: 'assessments/:id', element: page(vportal, 'PortalAssessmentPage') },
+      ],
+    },
     {
       element: <RequireAuth />,
+      errorElement: <RouteError />,
       children: [
         {
           element: <AppShell />,
@@ -174,7 +190,50 @@ export function routes(config: AppConfig) {
               ],
             },
             { path: '/import', element: page(importer, 'ImportWizard') },
-            ...ALL_NAV.filter((n) => !['/', '/work', '/admin', '/risks', '/controls', '/compliance', '/events', '/reports'].includes(n.to)).flatMap((n) => [
+            {
+              path: '/vendors',
+              element: page(vendors, 'VendorsLayout'),
+              children: [
+                { index: true, element: page(vendors, 'VendorsPage') },
+                { path: 'assessments', element: page(vassess, 'AssessmentsPage') },
+                { path: 'assessments/:id', element: page(vassess, 'VendorAssessmentPage') },
+                { path: 'questionnaires', element: page(vassess, 'QuestionnairesPage') },
+                { path: 'questionnaires/:id', element: page(vassess, 'QuestionnairePage') },
+                { path: 'outsourcing-register', element: page(vendors, 'RegisterPage') },
+                { path: 'contracts/:id', element: page(vendors, 'ContractPage') },
+                { path: ':id', element: page(vendors, 'VendorPage') },
+              ],
+            },
+            {
+              path: '/continuity',
+              element: page(continuity, 'ContinuityLayout'),
+              children: [
+                { index: true, element: page(continuity, 'ContinuityOverview') },
+                { path: 'processes', element: page(continuity, 'ProcessesPage') },
+                { path: 'processes/:id', element: page(continuity, 'ProcessPage') },
+                { path: 'processes/:id/bia', element: page(continuity, 'NewBiaPage') },
+                { path: 'bias/:id', element: page(continuity, 'BiaPage') },
+                { path: 'plans', element: page(continuity, 'PlansPage') },
+                { path: 'plans/new', element: page(continuity, 'PlanEditorPage') },
+                { path: 'plans/:id', element: page(continuity, 'PlanPage') },
+                { path: 'plans/:id/edit', element: page(continuity, 'PlanEditorPage') },
+                { path: 'exercises', element: page(continuity, 'ExercisesPage') },
+                { path: 'exercises/:id', element: page(continuity, 'ExercisePage') },
+              ],
+            },
+            {
+              path: '/cyber',
+              element: page(cyber, 'CyberLayout'),
+              children: [
+                { index: true, element: page(cyber, 'CyberHome') },
+                { path: 'findings', element: page(cyber, 'FindingsPage') },
+                { path: 'findings/:id', element: page(cyber, 'FindingPage') },
+                { path: 'assets', element: page(cyber, 'AssetsPage') },
+                { path: 'assets/:id', element: page(cyber, 'AssetPage') },
+                { path: 'exposure', element: page(cyber, 'ExposurePage') },
+              ],
+            },
+            ...ALL_NAV.filter((n) => !['/', '/work', '/admin', '/risks', '/controls', '/compliance', '/events', '/reports', '/vendors', '/continuity', '/cyber'].includes(n.to)).flatMap((n) => [
               { path: n.to, element: <ComingSoon /> },
               { path: `${n.to}/*`, element: <ComingSoon /> },
             ]),

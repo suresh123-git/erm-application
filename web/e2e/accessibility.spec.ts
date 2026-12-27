@@ -41,6 +41,20 @@ const SCREENS: [Person, string][] = [
   ['admin', '/admin/workflows'],
   ['employee', '/events/mine'],
   ['board', '/reports/board-packs'],
+  ['tprm', '/vendors'],
+  ['tprm', '/vendors/assessments'],
+  ['tprm', '/vendors/questionnaires'],
+  ['tprm', '/vendors/outsourcing-register'],
+  ['bcm', '/continuity'],
+  ['bcm', '/continuity/processes'],
+  ['bcm', '/continuity/plans'],
+  ['bcm', '/continuity/plans/new'],
+  ['bcm', '/continuity/exercises'],
+  ['security', '/cyber'],
+  ['security', '/cyber/findings'],
+  ['security', '/cyber/assets'],
+  ['cro', '/cyber/exposure'],
+  ['employee', '/vendor'],
 ];
 
 interface Violation {
@@ -98,6 +112,15 @@ const DETAILS: { who: Person; list: string; to: (id: string) => string; dialog?:
   { who: 'riskManager', list: '/v1/issues?limit=1', to: (id) => `/events/issues/${id}` },
   { who: 'cro', list: '/v1/board-packs', to: (id) => `/reports/board-packs/${id}` },
   { who: 'admin', list: '/v1/roles', to: (id) => `/admin/roles/${id}` },
+  { who: 'tprm', list: '/v1/vendors', to: (id) => `/vendors/${id}`, dialog: 'Add service' },
+  { who: 'tprm', list: '/v1/vendor-assessments?status=completed', to: (id) => `/vendors/assessments/${id}` },
+  { who: 'tprm', list: '/v1/questionnaires', to: (id) => `/vendors/questionnaires/${id}` },
+  { who: 'bcm', list: '/v1/processes', to: (id) => `/continuity/processes/${id}`, dialog: 'Add a dependency' },
+  { who: 'bcm', list: '/v1/processes', to: (id) => `/continuity/processes/${id}/bia` },
+  { who: 'bcm', list: '/v1/continuity-plans', to: (id) => `/continuity/plans/${id}` },
+  { who: 'bcm', list: '/v1/bcm-exercises', to: (id) => `/continuity/exercises/${id}` },
+  { who: 'security', list: '/v1/assets', to: (id) => `/cyber/assets/${id}` },
+  { who: 'security', list: '/v1/security-findings', to: (id) => `/cyber/findings/${id}`, dialog: 'Decide' },
 ];
 
 for (const theme of ['light', 'dark'] as const)

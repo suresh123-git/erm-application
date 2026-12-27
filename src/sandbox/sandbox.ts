@@ -8,6 +8,8 @@ export interface SandboxResult {
   code: string;
   users: Record<string, { id: string; idpSubject: string; email: string; role: string }>;
   counts: Record<string, number>;
+  /** One-time vendor portal invite for the sandbox's sample vendor contact (sandbox only). */
+  vendorInvite?: string;
 }
 
 const PEOPLE: [key: string, name: string, unit: string, role: string][] = [
@@ -20,6 +22,10 @@ const PEOPLE: [key: string, name: string, unit: string, role: string][] = [
   ['itOwner', 'Sanjay Pillai (IT)', 'IT', 'RISK_OWNER'],
   ['tester', 'Divya Nair (Control tester)', 'FIN', 'CONTROL_TESTER'],
   ['employee', 'Ravi Kumar (Employee)', 'IT', 'EMPLOYEE'],
+  ['tprm', 'Priya Shah (Third-party risk)', 'ROOT', 'TPRM_MANAGER'],
+  ['bcm', 'Kavya Rao (Continuity)', 'ROOT', 'BCM_MANAGER'],
+  ['opsHead', 'Vikram Joshi (Head of operations)', 'ROOT', 'BCM_MANAGER'],
+  ['security', 'Aditya Bose (Security)', 'ROOT', 'SECURITY_ANALYST'],
 ];
 
 const RISKS: [title: string, unit: 'FIN' | 'IT', category: string, owner: 'finOwner' | 'itOwner', inh: [number, number], res: [number, number]][] = [
@@ -108,7 +114,77 @@ export async function seedSandbox(call: Call, opts: { platformKey: string; devSe
   await approve(pack.id, 'cro');
   await must('release', call('POST', `/v1/board-packs/${pack.id}/release`, { token: tokens.cro }));
 
-  return { tenantId, code, users, counts: { risks: riskIds.length, controls: 1, incidents: inc?.id ? 1 : 0, indicators: 1, boardPacks: 1 } };
+  const b6 = await seedResilience(must, call, { tokens, users, units, riskIds, code });
+
+  return { tenantId, code, users, counts: { risks: riskIds.length, controls: 1, incidents: inc?.id ? 1 : 0, indicators: 1, boardPacks: 1, vendors: 2, processes: 2, assets: 3 }, vendorInvite: b6.invite };
+}
+
+type Must = (label: string, p: ReturnType<Call>, ok?: number[]) => ReturnType<Call>;
+
+/**
+ * Third-party, continuity and cyber sample data (B6): vendors with services, contracts (one with
+ * gaps) and a questionnaire sent to the vendor's contact; a payments process that depends on a
+ * vendor, with an approved BIA and plan and an exercise that missed its recovery target; and
+ * assets synced from a CMDB with scanner findings.
+ */
+async function seedResilience(must: Must, call: Call, c: { tokens: Record<string, string>; users: SandboxResult['users']; units: Record<string, string>; riskIds: string[]; code: string }) {
+  const { tokens: t, users: u, units } = c;
+  const pay = (await must('vendor', call('POST', '/v1/vendors', { token: t.tprm, body: { name: 'Paytrail Payments', legalName: 'Paytrail Payments Private Limited', website: 'https://paytrail.example', orgUnitId: units.FIN, ownerId: u.finOwner!.id, annualSpend: 18_000_000 } }))).body;
+  const paySvc = (await must('service', call('POST', `/v1/vendors/${pay.id}/services`, { token: t.tprm, body: { name: 'UPI and card payment processing', dataAccess: 'personal', materialOutsourcing: true, itService: true, cloud: true, substitutability: 'hard', customerFacing: true } }))).body.serviceId;
+  await must('contract', call('POST', `/v1/vendors/${pay.id}/contracts`, { token: t.tprm, body: { title: 'Payment processing services agreement', serviceIds: [paySvc], startDate: plusDays(-400), endDate: plusDays(60), renewalNoticeDays: 90, annualValue: 18_000_000, auditRights: true, regulatorAccess: true, dataLocalisation: true, breachNoticeHours: 24, slas: [{ metric: 'Monthly availability', target: '99.9%', penalty: '5% of monthly fee per 0.1% below' }] } }));
+  await must('vendor risk', call('PUT', `/v1/vendors/${pay.id}/risks`, { token: t.tprm, body: { riskId: c.riskIds[0], linked: true } }));
+  const invite = (await must('portal user', call('POST', `/v1/vendors/${pay.id}/portal-users`, { token: t.tprm, body: { email: `security@paytrail-${c.code}.example`, name: 'Anil Rao (Paytrail)' } }))).body.invite as string;
+  const va = (await must('vendor assessment', call('POST', `/v1/vendors/${pay.id}/assessments`, { token: t.tprm, body: { questionnaireCode: 'VENDOR_SECURITY_BASELINE', dueDate: plusDays(21) } }))).body;
+  await must('send assessment', call('POST', `/v1/vendor-assessments/${va.id}/send`, { token: t.tprm }));
+
+  const nest = (await must('vendor 2', call('POST', '/v1/vendors', { token: t.tprm, body: { name: 'CloudNest Hosting', website: 'https://cloudnest.example', orgUnitId: units.IT, ownerId: u.itOwner!.id, annualSpend: 6_500_000 } }))).body;
+  const nestSvc = (await must('service 2', call('POST', `/v1/vendors/${nest.id}/services`, { token: t.tprm, body: { name: 'Managed cloud hosting (Mumbai region)', dataAccess: 'sensitive_personal', materialOutsourcing: true, itService: true, cloud: true, substitutability: 'moderate' } }))).body.serviceId;
+  await must('contract 2', call('POST', `/v1/vendors/${nest.id}/contracts`, { token: t.tprm, body: { title: 'Cloud hosting master agreement', serviceIds: [nestSvc], startDate: plusDays(-200), endDate: plusDays(900), auditRights: true, regulatorAccess: true, dataLocalisation: true, subcontractingNeedsApproval: true, breachNoticeHours: 6, exitPlan: 'Data returned in open formats within 30 days; parallel run with the successor for one month.', exitPlanTestedOn: plusDays(-90) } }));
+  await must('signal', call('POST', '/v1/vendors/monitoring-signals', { token: t.tprm, body: { source: 'rating_feed', ratingThreshold: 600, signals: [{ externalId: `cn-${c.code}-1`, domain: 'cloudnest.example', kind: 'security_rating', score: 580, title: 'Security rating fell from 710 to 580 after exposed admin ports were found', observedAt: new Date().toISOString() }] } }));
+
+  for (const v of [pay, nest]) {
+    const r = await must('vendor read', call('GET', `/v1/vendors/${v.id}`, { token: t.tprm }));
+    await must('vendor active', call('PATCH', `/v1/vendors/${v.id}`, { token: t.tprm, ifMatch: r.etag, body: { status: 'active' } }));
+  }
+
+  // Continuity: a key payments process that relies on Paytrail.
+  const proc = (await must('process', call('POST', '/v1/processes', { token: t.bcm, body: { name: 'Customer payments', description: 'Collecting and settling customer payments by UPI and card.', orgUnitId: units.FIN, ownerId: u.finOwner!.id } }))).body;
+  await must('dependency', call('POST', `/v1/processes/${proc.id}/dependencies`, { token: t.bcm, body: { dependsType: 'vendor_service', dependsId: paySvc, note: 'Sole payment processor' } }));
+  const bia = (await must('bia', call('POST', `/v1/processes/${proc.id}/bias`, { token: t.bcm, body: {
+    impacts: [{ afterHours: 4, financial: 2, regulatory: 2, customer: 3, reputation: 2 }, { afterHours: 24, financial: 4, regulatory: 3, customer: 4, reputation: 3 }, { afterHours: 72, financial: 5, regulatory: 4, customer: 5, reputation: 4 }],
+    proposedRtoHours: 8, proposedRpoHours: 1, mtpdHours: 24, peakPeriods: 'Month end and festival sales', minimumStaff: 6, rationale: 'Settlement backlog and customer complaints become severe within a day.' } }))).body;
+  await must('submit bia', call('POST', `/v1/bias/${bia.id}/submit`, { token: t.bcm }));
+  await must('approve bia', call('POST', `/v1/bias/${bia.id}/decision`, { token: t.opsHead, body: { decision: 'approve', comment: 'Targets agreed with Finance.' } }));
+  const proc2 = (await must('process 2', call('POST', '/v1/processes', { token: t.bcm, body: { name: 'Customer support contact centre', orgUnitId: units.IT, ownerId: u.itOwner!.id } }))).body;
+  const plan = (await must('plan', call('POST', '/v1/continuity-plans', { token: t.bcm, body: {
+    kind: 'bcp', title: 'Payments continuity plan', processIds: [proc.id], ownerId: u.finOwner!.id, orgUnitId: units.FIN,
+    content: { scope: 'Collecting and settling customer payments when Paytrail or our payment systems are unavailable.', activation: 'Activate when payment success falls below 80% for 30 minutes or Paytrail declares an outage.',
+      roles: [{ role: 'Plan lead', name: 'Neha Gupta', deputy: 'Kavya Rao' }, { role: 'Communications', name: 'Corporate communications on duty' }],
+      steps: [{ order: 1, action: 'Confirm the outage with Paytrail and open a crisis bridge', owner: 'Plan lead', withinHours: 0.5 }, { order: 2, action: 'Switch the checkout to the standby UPI collection account', owner: 'Payments operations', withinHours: 2 }, { order: 3, action: 'Tell customers through the app banner and SMS', owner: 'Communications', withinHours: 2 }, { order: 4, action: 'Reconcile payments taken during the outage', owner: 'Finance', withinHours: 8 }],
+      contacts: [{ name: 'Paytrail service desk', phone: '+91 22 0000 0000' }], workarounds: 'Standby UPI collection account; manual refunds through the bank portal.' } } }))).body;
+  await must('submit plan', call('POST', `/v1/continuity-plans/${plan.id}/submit`, { token: t.bcm }));
+  await must('approve plan', call('POST', `/v1/continuity-plans/${plan.id}/decision`, { token: t.opsHead, body: { decision: 'approve' } }));
+  const ex = (await must('exercise', call('POST', '/v1/bcm-exercises', { token: t.bcm, body: { planId: plan.id, kind: 'simulation', scheduledFor: plusDays(-14), leadId: u.bcm!.id } }))).body;
+  const exRead = await must('exercise read', call('GET', `/v1/bcm-exercises/${ex.id}`, { token: t.bcm }));
+  await must('complete exercise', call('POST', `/v1/bcm-exercises/${ex.id}/complete`, { token: t.bcm, ifMatch: exRead.etag, body: { conductedOn: plusDays(-14), participants: 14, results: [{ processId: proc.id, achievedRtoHours: 11, achievedRpoHours: 0.5 }], lessons: 'Switching to the standby account needed a bank approval nobody on shift could give.', gapsFound: ['Standby account switch needs a second authoriser on every shift'] } }));
+  await must('exercise 2', call('POST', '/v1/bcm-exercises', { token: t.bcm, body: { planId: plan.id, kind: 'tabletop', scheduledFor: plusDays(30), leadId: u.bcm!.id } }));
+
+  // Cyber: a CMDB sync and a scanner import.
+  await must('asset sync', call('POST', '/v1/assets/sync', { token: t.security, body: { source: 'cmdb', defaultOrgUnitId: units.IT, assets: [
+    { externalId: 'APP-001', name: 'Customer portal', kind: 'application', criticality: 'critical', dataClass: 'personal', internetFacing: true, ownerEmail: u.itOwner!.email },
+    { externalId: 'DB-014', name: 'Payments database', kind: 'database', criticality: 'critical', dataClass: 'sensitive_personal', ownerEmail: u.itOwner!.email },
+    { externalId: 'SRV-221', name: 'Build server', kind: 'server', environment: 'development', criticality: 'low' },
+  ] } }));
+  const assets = (await must('assets', call('GET', '/v1/assets', { token: t.security }))).body as { id: string; externalId: string }[];
+  const portal = assets.find((a) => a.externalId === 'APP-001')!;
+  await must('asset link', call('PUT', `/v1/assets/${portal.id}/links`, { token: t.security, body: { objectType: 'RISK', objectId: c.riskIds[3], linked: true } }));
+  await must('process asset', call('POST', `/v1/processes/${proc2.id}/dependencies`, { token: t.bcm, body: { dependsType: 'asset', dependsId: portal.id } }));
+  await must('findings', call('POST', '/v1/security-findings/ingest', { token: t.security, body: { format: 'normalized', source: 'scanner', findings: [
+    { externalId: `scan-${c.code}-1`, assetSource: 'cmdb', assetExternalId: 'APP-001', title: 'Remote code execution in the web framework used by the portal', cve: 'CVE-2025-29927', cvss: 9.1, knownExploited: true },
+    { externalId: `scan-${c.code}-2`, assetSource: 'cmdb', assetExternalId: 'DB-014', kind: 'misconfiguration', title: 'Database audit logging is switched off', severity: 'medium' },
+    { externalId: `scan-${c.code}-3`, assetSource: 'cmdb', assetExternalId: 'SRV-221', title: 'Outdated OpenSSH version', cvss: 5.3 },
+  ] } }));
+  return { invite };
 }
 
 function plusDays(n: number) {
