@@ -43,6 +43,8 @@ const vassess = () => import('../features/vendors/Assessments');
 const continuity = () => import('../features/continuity/Continuity');
 const cyber = () => import('../features/cyber/Cyber');
 const vportal = () => import('../features/vendor-portal/VendorPortal');
+const audit = () => import('../features/audit/Audit');
+const policies = () => import('../features/policies/Policies');
 import { ComingSoon, NotFound, RouteError } from '../pages/Placeholders';
 import { AuthCallbackPage, SignedOutPage, SignInPage } from '../pages/SignIn';
 import { PermissionProvider } from '../perm/permissions';
@@ -233,7 +235,37 @@ export function routes(config: AppConfig) {
                 { path: 'exposure', element: page(cyber, 'ExposurePage') },
               ],
             },
-            ...ALL_NAV.filter((n) => !['/', '/work', '/admin', '/risks', '/controls', '/compliance', '/events', '/reports', '/vendors', '/continuity', '/cyber'].includes(n.to)).flatMap((n) => [
+            {
+              path: '/audit',
+              element: page(audit, 'AuditLayout'),
+              children: [
+                { index: true, element: page(audit, 'EngagementsPage') },
+                { path: 'engagements/:id', element: page(audit, 'EngagementPage') },
+                { path: 'engagements/:id/report', element: page(audit, 'AuditReportPage') },
+                { path: 'workpapers/:id', element: page(audit, 'WorkpaperPage') },
+                { path: 'findings/:id', element: page(audit, 'AuditFindingPage') },
+                { path: 'universe', element: page(audit, 'UniversePage') },
+                { path: 'universe/:id', element: page(audit, 'EntityPage') },
+                { path: 'plans', element: page(audit, 'PlansPage') },
+                { path: 'plans/:id', element: page(audit, 'PlanPage') },
+                { path: 'access', element: page(audit, 'AccessPage') },
+                { path: '*', element: <NotFound /> },
+              ],
+            },
+            {
+              path: '/policies',
+              element: page(policies, 'PoliciesLayout'),
+              children: [
+                { index: true, element: page(policies, 'LibraryPage') },
+                { path: 'confirm', element: page(policies, 'ConfirmPage') },
+                { path: 'campaigns', element: page(policies, 'CampaignsPage') },
+                { path: 'campaigns/:id', element: page(policies, 'CampaignPage') },
+                { path: 'coverage', element: page(policies, 'CoveragePage') },
+                { path: 'versions/:id', element: page(policies, 'PolicyVersionPage') },
+                { path: ':id', element: page(policies, 'PolicyPage') },
+              ],
+            },
+            ...ALL_NAV.filter((n) => !['/', '/work', '/admin', '/risks', '/controls', '/compliance', '/events', '/reports', '/vendors', '/continuity', '/cyber', '/audit', '/policies'].includes(n.to)).flatMap((n) => [
               { path: n.to, element: <ComingSoon /> },
               { path: `${n.to}/*`, element: <ComingSoon /> },
             ]),

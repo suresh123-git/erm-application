@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 export const AUTH_FILE = resolve(dirname(fileURLToPath(import.meta.url)), '.auth/sandbox.json');
-const PEOPLE = ['admin', 'cro', 'riskManager', 'compliance', 'auditor', 'board', 'finOwner', 'itOwner', 'tester', 'employee', 'tprm', 'bcm', 'opsHead', 'security'];
+const PEOPLE = ['admin', 'cro', 'riskManager', 'compliance', 'auditor', 'board', 'finOwner', 'itOwner', 'tester', 'employee', 'tprm', 'bcm', 'opsHead', 'security', 'cae', 'intAuditor', 'policyMgr', 'auditChair', 'extAuditor'];
 
 /**
  * Seeds a fresh sandbox tenant on the running API and mints a short-lived dev token for each person.

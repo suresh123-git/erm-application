@@ -16,7 +16,16 @@ import { pretty } from './WorkPage';
 /** Email links point at API-style paths; map them to the app's screens. */
 export function screenFor(n: NotificationItem): string | null {
   const p = n.payload;
+  if (n.templateCode.startsWith('approval.') && typeof p.objectId === 'string') {
+    // Plans and policy versions are approved on their own pages, not through the workflow inbox.
+    if (p.objectType === 'AUDIT_PLAN') return `/audit/plans/${p.objectId}`;
+    if (p.objectType === 'POLICY') return `/policies/${p.objectId}`;
+  }
   if (n.templateCode.startsWith('approval.')) return '/work';
+  if (typeof p.findingId === 'string' && n.templateCode.startsWith('audit.')) return `/audit/findings/${p.findingId}`;
+  if (typeof p.engagementId === 'string') return `/audit/engagements/${p.engagementId}`;
+  if (n.templateCode === 'policy.attestation_requested') return '/policies/confirm';
+  if (typeof p.policyId === 'string') return `/policies/${p.policyId}`;
   if (typeof p.riskId === 'string') return `/risks/${p.riskId}`;
   if (n.templateCode.startsWith('work.')) return typeof p.userId === 'string' ? `/admin/people/${p.userId}` : '/work?tab=held';
   if (n.templateCode.startsWith('delegation.')) return '/work?tab=away';

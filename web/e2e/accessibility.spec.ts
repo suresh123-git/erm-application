@@ -55,6 +55,16 @@ const SCREENS: [Person, string][] = [
   ['security', '/cyber/assets'],
   ['cro', '/cyber/exposure'],
   ['employee', '/vendor'],
+  ['cae', '/audit'],
+  ['cae', '/audit/universe'],
+  ['cae', '/audit/plans'],
+  ['cae', '/audit/access'],
+  ['policyMgr', '/policies'],
+  ['policyMgr', '/policies/campaigns'],
+  ['compliance', '/policies/coverage'],
+  ['employee', '/policies'],
+  ['employee', '/policies/confirm'],
+  ['finOwner', '/work?tab=governance'],
 ];
 
 interface Violation {
@@ -102,7 +112,8 @@ async function open(as: (who: Person) => Promise<import('@playwright/test').Page
 }
 
 /** Record pages (first record of each kind in the sandbox), optionally with a dialog open. */
-const DETAILS: { who: Person; list: string; to: (id: string) => string; dialog?: string }[] = [
+/** `via` + `pick` reach records with no list of their own: open each listed record and take an id from it. */
+const DETAILS: { who: Person; list: string; to: (id: string) => string; dialog?: string; via?: (id: string) => string; pick?: (body: any) => string | undefined }[] = [
   { who: 'riskManager', list: '/v1/risks?limit=1', to: (id) => `/risks/${id}` },
   { who: 'riskManager', list: '/v1/risks?limit=1', to: (id) => `/risks/${id}/edit` },
   { who: 'admin', list: '/v1/controls?limit=1', to: (id) => `/controls/${id}`, dialog: 'Attest' },
@@ -121,6 +132,16 @@ const DETAILS: { who: Person; list: string; to: (id: string) => string; dialog?:
   { who: 'bcm', list: '/v1/bcm-exercises', to: (id) => `/continuity/exercises/${id}` },
   { who: 'security', list: '/v1/assets', to: (id) => `/cyber/assets/${id}` },
   { who: 'security', list: '/v1/security-findings', to: (id) => `/cyber/findings/${id}`, dialog: 'Decide' },
+  { who: 'cae', list: '/v1/audit-universe', to: (id) => `/audit/universe/${id}`, dialog: 'Link a record' },
+  { who: 'cae', list: '/v1/audit-plans', to: (id) => `/audit/plans/${id}` },
+  { who: 'cae', list: '/v1/audit-engagements', to: (id) => `/audit/engagements/${id}` },
+  { who: 'cae', list: '/v1/audit-engagements', to: (id) => `/audit/engagements/${id}/report` },
+  { who: 'finOwner', list: '/v1/audit-findings/awaiting-my-response', to: (id) => `/audit/findings/${id}` },
+  { who: 'cae', list: '/v1/audit-access-grants', to: () => '/audit/access', dialog: 'Give access' },
+  { who: 'policyMgr', list: '/v1/policies', to: (id) => `/policies/${id}`, dialog: 'Record a review' },
+  { who: 'policyMgr', list: '/v1/attestation-campaigns', to: (id) => `/policies/campaigns/${id}` },
+  { who: 'intAuditor', list: '/v1/audit-engagements', via: (id) => `/v1/audit-engagements/${id}`, pick: (e) => e.workpapers?.[0]?.id, to: (id) => `/audit/workpapers/${id}` },
+  { who: 'policyMgr', list: '/v1/policies', via: (id) => `/v1/policies/${id}`, pick: (p) => p.versions?.[0]?.id, to: (id) => `/policies/versions/${id}` },
 ];
 
 for (const theme of ['light', 'dark'] as const)
@@ -134,8 +155,13 @@ for (const theme of ['light', 'dark'] as const)
       test(`${d.to(':id')}${d.dialog ? ` with ${d.dialog} open` : ''} as ${d.who}`, async ({ as }) => {
         const res = await apiAs(d.who, 'GET', d.list);
         const items = (Array.isArray(res.body) ? res.body : res.body?.items ?? []) as { id: string }[];
-        test.skip(!items[0], 'no record of this kind in the sandbox yet');
-        const page = await open(as, d.who, d.to(items[0]!.id), theme);
+        let id = items[0]?.id;
+        if (d.via && d.pick) {
+          id = undefined;
+          for (const it of items) if ((id = d.pick((await apiAs(d.who, 'GET', d.via(it.id))).body))) break;
+        }
+        test.skip(!id, 'no record of this kind in the sandbox yet');
+        const page = await open(as, d.who, d.to(id!), theme);
         if (d.dialog) {
           await page.getByRole('button', { name: d.dialog, exact: true }).first().click();
           await expect(page.getByRole('dialog')).toBeVisible();

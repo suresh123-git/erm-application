@@ -116,3 +116,18 @@ The sandbox seeds the third-party, continuity and cyber data and people the F6 s
 
 ## ADR-103 Reviewers work from one queue
 Assessments are reviewed from a single queue across vendors (`GET /v1/vendor-assessments`), filtered by status or lateness and limited to vendors the reviewer can see, rather than by opening each vendor. A vendor's owner cannot review its own assessment.
+
+## ADR-104 Separation of duties is shown, not only enforced
+Where the API refuses an action to someone because of who they are on the record (a plan’s preparer approving it, a workpaper’s preparer signing it off, the lead issuing the report, a policy version’s author approving it), the screen doesn’t offer the button and says in a line who can. People don’t find the rule by being refused.
+
+## ADR-105 People asked to respond reach findings without audit rights
+A finding’s named responder opens it from My work and responds there. The page loads only the finding for them, not the engagement, which they may not see, so no refused request happens behind the screen.
+
+## ADR-106 Approvers see what a new policy version changes
+A version waiting for approval is shown as a paragraph-by-paragraph comparison with the version in force (added and removed paragraphs marked, and announced to screen readers), with the full text one click away. Approvers judge the change, not the whole text again.
+
+## ADR-107 Confirming a policy means ticking each one read
+Each policy in an attestation is shown in full and ticked as read before Confirm is accepted. The confirmation sends the fingerprints of the texts shown, so it can’t be recorded against wording the person didn’t see.
+
+## ADR-108 One picker for linking records
+Linking an audit entity or mapping a policy uses one picker: choose the kind, then the record. Risks are searched; other kinds are listed. Each list loads only when its kind is chosen, so nobody is asked for data their role can’t read.

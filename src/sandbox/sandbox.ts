@@ -26,6 +26,9 @@ const PEOPLE: [key: string, name: string, unit: string, role: string][] = [
   ['bcm', 'Kavya Rao (Continuity)', 'ROOT', 'BCM_MANAGER'],
   ['opsHead', 'Vikram Joshi (Head of operations)', 'ROOT', 'BCM_MANAGER'],
   ['security', 'Aditya Bose (Security)', 'ROOT', 'SECURITY_ANALYST'],
+  ['cae', 'Lakshmi Narayan (Chief audit executive)', 'ROOT', 'CHIEF_AUDIT_EXECUTIVE'],
+  ['intAuditor', 'Rohan Mehta (Internal auditor)', 'ROOT', 'INTERNAL_AUDITOR'],
+  ['policyMgr', 'Ananya Iyer (Policy manager)', 'ROOT', 'POLICY_MANAGER'],
 ];
 
 const RISKS: [title: string, unit: 'FIN' | 'IT', category: string, owner: 'finOwner' | 'itOwner', inh: [number, number], res: [number, number]][] = [
@@ -115,8 +118,9 @@ export async function seedSandbox(call: Call, opts: { platformKey: string; devSe
   await must('release', call('POST', `/v1/board-packs/${pack.id}/release`, { token: tokens.cro }));
 
   const b6 = await seedResilience(must, call, { tokens, users, units, riskIds, code });
+  await seedGovernance(must, call, { admin, tok, tokens, users, units, riskIds, controlId: ctl.id, code });
 
-  return { tenantId, code, users, counts: { risks: riskIds.length, controls: 1, incidents: inc?.id ? 1 : 0, indicators: 1, boardPacks: 1, vendors: 2, processes: 2, assets: 3 }, vendorInvite: b6.invite };
+  return { tenantId, code, users, counts: { risks: riskIds.length, controls: 1, incidents: inc?.id ? 1 : 0, indicators: 1, boardPacks: 1, vendors: 2, processes: 2, assets: 3, auditEntities: 5, engagements: 2, policies: 4 }, vendorInvite: b6.invite };
 }
 
 type Must = (label: string, p: ReturnType<Call>, ok?: number[]) => ReturnType<Call>;
@@ -186,6 +190,136 @@ async function seedResilience(must: Must, call: Call, c: { tokens: Record<string
   ] } }));
   return { invite };
 }
+
+/**
+ * Internal audit and policy sample data (B7): a ranked audit universe, next year's plan approved by
+ * an audit committee member, an engagement in fieldwork with one workpaper signed off, one sent back
+ * with a review note and a finding waiting for Finance's response, time-boxed access for an external
+ * auditor, and policies in force, in review and in draft with an open attestation campaign.
+ */
+async function seedGovernance(
+  must: Must,
+  call: Call,
+  c: { admin: string; tok: (sub: string) => Promise<string>; tokens: Record<string, string>; users: SandboxResult['users']; units: Record<string, string>; riskIds: string[]; controlId: string; code: string },
+) {
+  const { tokens: t, users: u, units } = c;
+  // The audit committee approves the plan; a chair records it, never the person who prepared it.
+  const role = (await must('committee role', call('POST', '/v1/roles', { token: c.admin, body: { code: 'AUDIT_COMMITTEE', name: 'Audit committee', permissions: [{ object: 'AUDIT', activity: 'DISPLAY' }, { object: 'AUDIT', activity: 'APPROVE' }, { object: 'ORG_UNIT', activity: 'DISPLAY' }] } }))).body;
+  for (const [key, name, unit, roleId] of [
+    ['auditChair', 'Sunil Rao (Audit committee chair)', 'ROOT', role.id],
+    ['extAuditor', 'Deepa Menon (Statutory auditor, external)', 'FIN', null],
+  ] as const) {
+    const sub = `${key}@${c.code}`;
+    const email = `${key}@${c.code}.example`;
+    const user = (await must(`user ${key}`, call('POST', '/v1/users', { token: c.admin, body: { idpSubject: sub, email, name, orgUnitId: units[unit] } }))).body;
+    if (roleId) await must(`assign ${key}`, call('POST', '/v1/role-assignments', { token: c.admin, body: { userId: user.id, roleId, scopeOrgId: units[unit], includeChildren: true } }));
+    u[key] = { id: user.id, idpSubject: sub, email, role: roleId ? 'AUDIT_COMMITTEE' : 'NONE' };
+    t[key] = await c.tok(sub);
+  }
+
+  // Audit universe.
+  const ent = async (body: Record<string, unknown>, links: [string, string][]) => {
+    const e = (await must('audit entity', call('POST', '/v1/audit-universe', { token: t.cae, body }))).body;
+    for (const [objectType, objectId] of links) await must('entity link', call('PUT', `/v1/audit-universe/${e.id}/links`, { token: t.cae, body: { objectType, objectId } }));
+    return e as { id: string };
+  };
+  const vendorPay = await ent({ name: 'Vendor payments', kind: 'process', description: 'Vendor master changes, payment runs and bank detail verification.', orgUnitId: units.FIN, auditeeId: u.finOwner!.id, inherentRisk: 5, controlEnvironment: 2, regulatory: true, frequencyMonths: 24 }, [['RISK', c.riskIds[1]!], ['CONTROL', c.controlId]]);
+  await ent({ name: 'Privileged access management', kind: 'application', orgUnitId: units.IT, auditeeId: u.itOwner!.id, inherentRisk: 4, controlEnvironment: 3, frequencyMonths: 24, lastAuditedOn: plusDays(-900), lastOpinion: 'needs_improvement' }, [['RISK', c.riskIds[4]!]]);
+  await ent({ name: 'Customer data protection', kind: 'business_unit', orgUnitId: units.IT, auditeeId: u.itOwner!.id, inherentRisk: 4, controlEnvironment: 3, regulatory: true, frequencyMonths: 24 }, [['RISK', c.riskIds[5]!]]);
+  await ent({ name: 'Financial close and reporting', kind: 'process', orgUnitId: units.FIN, auditeeId: u.finOwner!.id, inherentRisk: 4, controlEnvironment: 4, regulatory: true, frequencyMonths: 12, lastAuditedOn: plusDays(-420), lastOpinion: 'satisfactory' }, [['RISK', c.riskIds[2]!]]);
+  await ent({ name: 'Travel and expenses', kind: 'process', orgUnitId: units.FIN, auditeeId: u.finOwner!.id, inherentRisk: 2, controlEnvironment: 4, frequencyMonths: 48, lastAuditedOn: plusDays(-300), lastOpinion: 'satisfactory' }, []);
+
+  // Next financial year's plan, proposed from the ranking, approved by the committee chair.
+  const year = new Date().getUTCFullYear() + (new Date().getUTCMonth() >= 3 ? 1 : 0);
+  const plan = (await must('audit plan', call('POST', '/v1/audit-plans', { token: t.cae, body: { periodLabel: `FY ${year}-${String(year + 1).slice(2)}`, periodStart: `${year}-04-01`, periodEnd: `${year + 1}-03-31`, capacityDays: 70, notes: 'Three auditors; one quarter held back for regulatory and special reviews.' } }))).body;
+  await must('submit plan', call('POST', `/v1/audit-plans/${plan.id}/submit`, { token: t.cae }));
+  await must('approve plan', call('POST', `/v1/audit-plans/${plan.id}/decision`, { token: t.auditChair, body: { decision: 'approve', comment: 'Approved at the audit committee meeting.' } }));
+
+  const eng = (await must('engagement', call('POST', '/v1/audit-engagements', { token: t.cae, body: {
+    title: 'Vendor payment controls', kind: 'assurance', entityId: vendorPay.id, planId: plan.id,
+    scope: 'Changes to vendor bank details and the payment runs that follow them, for the last two quarters.',
+    objectives: 'Confirm that bank detail changes are verified independently before any payment is made to the new account.',
+    plannedStart: plusDays(-10), plannedEnd: plusDays(25), leadId: u.intAuditor!.id, reviewerId: u.cae!.id,
+  } }))).body;
+  await must('fieldwork', call('POST', `/v1/audit-engagements/${eng.id}/status`, { token: t.intAuditor, body: { status: 'fieldwork' } }));
+  const wp = async (ref: string, title: string, procedure: string, work: Record<string, unknown>) => {
+    const w = (await must('workpaper', call('POST', `/v1/audit-engagements/${eng.id}/workpapers`, { token: t.intAuditor, body: { ref, title, procedure, controlId: c.controlId } }))).body;
+    const r = await must('workpaper read', call('GET', `/v1/audit-workpapers/${w.id}`, { token: t.intAuditor }));
+    await must('workpaper results', call('PATCH', `/v1/audit-workpapers/${w.id}`, { token: t.intAuditor, ifMatch: r.etag, body: work }));
+    await must('prepare', call('POST', `/v1/audit-workpapers/${w.id}/prepare`, { token: t.intAuditor }));
+    return w.id as string;
+  };
+  const wp1 = await wp('WP-01', 'Walkthrough of the call-back check', 'Walk one bank detail change through from request to payment and note who does what.', { sampleSize: 1, exceptions: 0, results: 'The design matches the control description: a second person calls the vendor on the number already on file.', conclusion: 'effective' });
+  await must('sign off', call('POST', `/v1/audit-workpapers/${wp1}/sign-off`, { token: t.cae }));
+  const wp2 = await wp('WP-02', 'Sample test of bank detail changes', 'Select 40 changes from the last two quarters and check each has a recorded call-back before the first payment.', { sampleSize: 40, exceptions: 3, results: 'Three of 40 changes were marked urgent and paid the same day with no call-back recorded.', conclusion: 'exception' });
+  await must('review note', call('POST', `/v1/audit-workpapers/${wp2}/review-notes`, { token: t.cae, body: { note: 'Attach the three change requests and the payment run reports, and say who approved each urgent payment.' } }));
+  const finding = (await must('audit finding', call('POST', `/v1/audit-engagements/${eng.id}/findings`, { token: t.intAuditor, body: {
+    title: 'Urgent bank detail changes are paid without a call-back', rating: 'high', workpaperIds: [wp2],
+    condition: 'Three of 40 bank detail changes were paid the same day with no call-back recorded.',
+    criteria: 'The vendor master procedure requires an independent call-back before the first payment to changed bank details.',
+    cause: 'Urgent requests skip the queue and the payment run does not check for a recorded call-back.',
+    effect: 'A fraudulent change request could divert a payment before anyone notices.',
+    recommendation: 'Block payment to changed bank details until a call-back is recorded, including for urgent requests.',
+  } }))).body;
+  await must('request response', call('POST', `/v1/audit-findings/${finding.id}/request-response`, { token: t.intAuditor, body: { respondInDays: 14 } }));
+  const plannedItems = (await must('plan read', call('GET', `/v1/audit-plans/${plan.id}`, { token: t.cae }))).body.items as { entityId: string; name: string }[];
+  const next = plannedItems.find((i) => i.entityId !== vendorPay.id);
+  if (next) {
+    await must('engagement 2', call('POST', '/v1/audit-engagements', { token: t.cae, body: {
+      title: `${next.name} review`, kind: 'assurance', entityId: next.entityId, planId: plan.id,
+      scope: 'Design and operation of the key controls over the last twelve months.', objectives: 'Give an opinion on whether the key controls work as described.',
+      plannedStart: plusDays(40), plannedEnd: plusDays(70), leadId: u.intAuditor!.id, reviewerId: u.cae!.id,
+    } }));
+  }
+  // The statutory auditor gets 60 days of read access to Finance for this engagement; what they open is logged.
+  await must('access grant', call('POST', '/v1/audit-access-grants', { token: t.cae, body: { userId: u.extAuditor!.id, roleCode: 'AUDITOR', orgUnitId: units.FIN, validTo: plusDays(60), reason: 'Statutory audit fieldwork on vendor payments, shared with the internal audit engagement.', engagementId: eng.id } }));
+  await call('GET', '/v1/risks', { token: t.extAuditor });
+  await call('GET', `/v1/controls/${c.controlId}`, { token: t.extAuditor });
+
+  // Policies: in force, in review and in draft. Texts are written for the sandbox.
+  const policy = async (body: Record<string, unknown>, publish: boolean) => {
+    const p = (await must('policy', call('POST', '/v1/policies', { token: t.policyMgr, body: { orgUnitId: units.ROOT, reviewMonths: 12, ...body } }))).body;
+    if (publish) {
+      await must('submit policy', call('POST', `/v1/policy-versions/${p.versions[0].id}/submit`, { token: t.policyMgr }));
+      await must('approve policy', call('POST', `/v1/policy-versions/${p.versions[0].id}/decision`, { token: t.compliance, body: { decision: 'approve', note: 'Reviewed against our obligations.' } }));
+    }
+    return p.id as string;
+  };
+  const infosec = await policy({ title: 'Information security policy', category: 'information_security', ownerId: u.itOwner!.id, content: SANDBOX_POLICY.infosec }, true);
+  const payments = await policy({ title: 'Vendor payment controls policy', category: 'finance', ownerId: u.finOwner!.id, content: SANDBOX_POLICY.payments }, true);
+  const conduct = await policy({ title: 'Acceptable use of technology', category: 'conduct', ownerId: u.policyMgr!.id, content: SANDBOX_POLICY.conduct }, true);
+  await policy({ title: 'Data privacy policy', category: 'privacy', ownerId: u.itOwner!.id, content: SANDBOX_POLICY.privacy }, false);
+  await must('map control', call('PUT', `/v1/policies/${payments}/mappings`, { token: t.policyMgr, body: { objectType: 'CONTROL', objectId: c.controlId } }));
+  await must('map risk', call('PUT', `/v1/policies/${payments}/mappings`, { token: t.policyMgr, body: { objectType: 'RISK', objectId: c.riskIds[1] } }));
+  await must('map risk 2', call('PUT', `/v1/policies/${infosec}/mappings`, { token: t.policyMgr, body: { objectType: 'RISK', objectId: c.riskIds[4] } }));
+  const frameworks = (await must('frameworks', call('GET', '/v1/frameworks', { token: t.policyMgr }))).body as { id: string; code: string }[];
+  const fw = frameworks.find((f) => /DPDP/i.test(f.code)) ?? frameworks[0];
+  if (fw) {
+    const reqs = (await must('requirements', call('GET', `/v1/frameworks/${fw.id}/requirements`, { token: t.policyMgr }))).body as { id: string; parentId: string | null }[];
+    const parents = new Set(reqs.map((r) => r.parentId));
+    for (const r of reqs.filter((x) => !parents.has(x.id)).slice(0, 2)) await must('map requirement', call('PUT', `/v1/policies/${infosec}/mappings`, { token: t.policyMgr, body: { objectType: 'REQUIREMENT', objectId: r.id } }));
+  }
+  await must('policy v2', call('POST', `/v1/policies/${payments}/versions`, { token: t.policyMgr, body: { content: `${SANDBOX_POLICY.payments}\n\nUrgent requests: no payment is made to changed bank details until the call-back is recorded, however urgent the request.`, changeSummary: 'Closes the urgent-request gap found by internal audit.', changeKind: 'material' } }).then(async (r) => {
+    await must('submit v2', call('POST', `/v1/policy-versions/${r.body.id}/submit`, { token: t.policyMgr }));
+    return r;
+  }));
+  await must('policy review', call('POST', `/v1/policies/${conduct}/reviews`, { token: t.policyMgr, body: { outcome: 'no_change', note: 'Checked against current tools and remote working; still accurate.' } }));
+  const camp = (await must('campaign', call('POST', '/v1/attestation-campaigns', { token: t.policyMgr, body: { title: 'Annual policy confirmation', policyIds: [infosec, conduct], audience: { orgUnits: [{ orgUnitId: units.ROOT, includeChildren: true }], roleCodes: [] }, dueDate: plusDays(30) } }))).body;
+  await must('launch', call('POST', `/v1/attestation-campaigns/${camp.id}/launch`, { token: t.policyMgr }));
+  for (const [who, decision] of [['finOwner', 'attest'], ['tester', 'attest'], ['itOwner', 'decline']] as const) {
+    const mine = (await must('my attestations', call('GET', '/v1/me/attestations', { token: t[who] }))).body as { campaignId: string; policies: { contentSha256: string }[] }[];
+    const a = mine.find((m) => m.campaignId === camp.id)!;
+    await must('attest', call('POST', `/v1/me/attestations/${camp.id}`, { token: t[who], body: decision === 'attest' ? { decision, contentHashes: a.policies.map((x) => x.contentSha256) } : { decision, comment: 'The privileged access section does not match how the on-call team works; I have asked IT to review it.', contentHashes: [] } }));
+  }
+}
+
+/** Short policy texts written for the sandbox (not copied from any standard or regulator). */
+const SANDBOX_POLICY = {
+  infosec: 'Purpose. This policy sets how we protect the information we hold and the systems that process it.\n\nScope. It applies to all employees, contractors and vendors who use our systems or handle our information.\n\nAccess. Access is given on the basis of need and removed when it is no longer needed. Privileged access is reviewed every quarter by the system owner.\n\nIncidents. Anyone who suspects a security incident reports it at once through the incident form or to the security team.',
+  payments: 'Purpose. This policy prevents payments being diverted through false changes to vendor details.\n\nChanges to bank details. Every change is verified by a call-back to a phone number already on file, made by someone other than the person who entered the change.\n\nPayment runs. A payment run excludes vendors whose bank details changed since the last run until the call-back is recorded.',
+  conduct: 'Purpose. This policy explains how company laptops, phones, email and collaboration tools may be used.\n\nPersonal use. Limited personal use is allowed if it does not interfere with work or put our information at risk.\n\nNot allowed. Installing unapproved software, sharing passwords, and moving company information to personal accounts.',
+  privacy: 'Purpose. This policy sets how we collect, use, keep and delete personal data, in line with the Digital Personal Data Protection Act.\n\nNotice and consent. We tell people what we collect and why before we collect it.\n\nRetention. Personal data is deleted when the purpose ends, unless a law requires us to keep it.',
+};
 
 function plusDays(n: number) {
   return new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);

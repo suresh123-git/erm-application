@@ -898,6 +898,10 @@
 .filters > .state {
   padding: 0 var(--space-4);
 }
+.filters > .stats {
+  padding: var(--space-4);
+  margin: 0;
+}
 .selbar {
   display: flex;
   align-items: center;
@@ -1988,4 +1992,215 @@ tr.is-off td {
 }
 .t .num {
   white-space: nowrap;
+}
+
+/* ---------- F7 internal audit and policy ---------- */
+.small {
+  font-size: var(--text-sm);
+}
+.sub-head {
+  font-size: var(--text-md);
+  font-weight: 600;
+  margin: var(--space-4) 0 var(--space-2);
+}
+.area .stats {
+  margin-bottom: var(--space-5);
+}
+.area .pills {
+  margin-bottom: var(--space-4);
+}
+.readiness {
+  margin-bottom: var(--space-5);
+  border-left: 3px solid var(--sev-medium);
+}
+.readiness__title {
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  font-weight: 600;
+  margin: 0 0 var(--space-2);
+}
+.readiness ul {
+  margin: 0;
+  padding-left: 1.2em;
+  line-height: 1.7;
+}
+.notes .note {
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--line);
+}
+.notes .note:first-child {
+  border-top: 0;
+}
+.note__text {
+  margin: 0;
+  font-weight: 600;
+}
+.note__answer {
+  margin: var(--space-2) 0 0;
+  padding-left: var(--space-3);
+  border-left: 2px solid var(--line);
+}
+.note__form {
+  margin-top: var(--space-3);
+  display: grid;
+  gap: var(--space-2);
+  max-width: 68ch;
+}
+.note__form .btn {
+  justify-self: start;
+}
+.plan-notes {
+  margin-bottom: var(--space-5);
+}
+.finding-5c {
+  margin: 0 0 var(--space-5);
+  display: grid;
+  gap: var(--space-4);
+  max-width: 76ch;
+}
+.finding-5c dt {
+  font-size: var(--text-sm);
+  color: var(--text-2);
+  font-weight: 600;
+}
+.finding-5c dd {
+  margin: 2px 0 0;
+  line-height: 1.6;
+}
+.basis {
+  max-width: 76ch;
+}
+.basis li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 160px 90px;
+  gap: var(--space-3);
+  align-items: center;
+  padding: 6px 0;
+}
+.basis__bar {
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--raised);
+  overflow: hidden;
+}
+.basis__bar span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+.plan-item--edit {
+  align-items: flex-start;
+}
+.plan-item__fields {
+  display: grid;
+  grid-template-columns: 140px 100px minmax(0, 1fr);
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+.report__finding {
+  padding: var(--space-4) 0;
+  border-top: 1px solid var(--line);
+}
+.report__finding h3 {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: var(--text-body);
+  margin: 0 0 var(--space-3);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+.policy-text {
+  max-width: 72ch;
+  line-height: 1.7;
+}
+.policy-text p,
+.policy-diff ins,
+.policy-diff del {
+  display: block;
+  margin: 0 0 var(--space-4);
+}
+.policy-diff ins {
+  text-decoration: none;
+  background: var(--sev-low-bg);
+  border-left: 3px solid var(--sev-low);
+  padding: var(--space-2) var(--space-3);
+}
+.policy-diff del {
+  color: var(--text-2);
+  background: var(--sev-critical-bg);
+  border-left: 3px solid var(--sev-critical);
+  padding: var(--space-2) var(--space-3);
+}
+.attest {
+  margin-bottom: var(--space-5);
+}
+.attest h2 {
+  font-size: var(--title-sm);
+  margin: 0;
+}
+.attest__policy {
+  margin: var(--space-4) 0;
+  border-top: 1px solid var(--line);
+  padding-top: var(--space-3);
+}
+.attest__policy summary {
+  cursor: pointer;
+  font-weight: 600;
+  min-height: var(--target);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.attest__text {
+  max-height: 340px;
+  overflow: auto;
+  margin: var(--space-3) 0;
+  padding: var(--space-4);
+  background: var(--bg);
+  border-radius: var(--radius-field);
+}
+.radio {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--target);
+}
+@media (max-width: 720px) {
+  .plan-item__fields {
+    grid-template-columns: 1fr 1fr;
+  }
+  .basis li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .basis__bar {
+    display: none;
+  }
+}
+@media print {
+  .rail,
+  .topbar,
+  .subnav,
+  .preview-bar,
+  .page-head__back,
+  .page-head__actions,
+  .banner {
+    display: none !important;
+  }
+  .area {
+    display: block;
+  }
+}
+fieldset.checks {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+fieldset.checks legend {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  padding: 0;
+  margin-bottom: var(--space-2);
 }
