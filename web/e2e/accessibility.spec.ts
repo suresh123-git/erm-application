@@ -139,6 +139,8 @@ for (const theme of ['light', 'dark'] as const)
         if (d.dialog) {
           await page.getByRole('button', { name: d.dialog, exact: true }).first().click();
           await expect(page.getByRole('dialog')).toBeVisible();
+          // Let the opening fade finish, or contrast is measured on half-faded text.
+          await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'));
         }
         await audit(page, d.to(':id') + (d.dialog ? ` (${d.dialog})` : ''), theme);
       });
