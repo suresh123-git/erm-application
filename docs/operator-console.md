@@ -21,7 +21,13 @@ Nobody changes their own role or status, and there is always at least one active
 
 ## Bootstrap: the first admin
 
-The first operator is added with the shared platform key, from an operations host (never a browser):
+The first operator is added with the shared platform key, from an operations host (never a browser). With the repository checked out and `PLATFORM_API_KEY` in the environment or `.env`:
+
+```sh
+ERM_API_URL="https://<api host>" npm run operator:add -- "<their identity provider subject>" "<email>" "<name>" admin
+```
+
+or, without the repository:
 
 ```sh
 curl -sS -X POST "https://<api host>/v1/platform/operators" \
@@ -38,8 +44,7 @@ Every change through a platform route, from the console or with the key, and eve
 ## Development
 
 ```sh
-curl -sS -X POST localhost:3000/v1/platform/operators -H "x-platform-key: $PLATFORM_API_KEY" -H 'content-type: application/json' \
-  -d '{"subject":"me@ops.example","email":"me@ops.example","name":"Me","role":"admin"}'
+npm run operator:add -- me@ops.example me@ops.example Me admin
 npm run operator:token -- me@ops.example        # paste into the console's development sign-in
 npm run operator:token -- me@ops.example --no-mfa  # to see the second-factor refusal
 ```

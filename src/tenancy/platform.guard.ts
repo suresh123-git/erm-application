@@ -1,11 +1,20 @@
 import { CanActivate, ExecutionContext, HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { createHash, timingSafeEqual } from 'node:crypto';
+import { timingSafeEqual } from 'node:crypto';
 import { APP_CONFIG, AppConfig } from '../common/config.js';
 import { ApiError } from '../common/errors.js';
 import { OPERATOR_ROLE_KEY, OperatorService, roleAtLeast, type OperatorRole, type PlatformActor, type PlatformRequest } from './operators.js';
 
-const digest = (s: string) => createHash('sha256').update(s).digest();
+/** Constant-time comparison of the presented key with the configured one. Only the length can leak. */
+function sameKey(given: string, expected: string): boolean {
+  const a = Buffer.from(given, 'utf8');
+  const b = Buffer.from(expected, 'utf8');
+  if (a.length !== b.length) {
+    timingSafeEqual(b, b);
+    return false;
+  }
+  return timingSafeEqual(a, b);
+}
 
 /**
  * Platform routes (tenants, databases, DR, jobs). Operators sign in as themselves with MFA and are
@@ -22,18 +31,9 @@ export class PlatformGuard implements CanActivate {
 
   async canActivate(ctx: ExecutionContext): Promise<boolean> {
     const req = ctx.switchToHttp().getRequest<PlatformRequest>();
-    const key = req.header('x-platform-key');
     const bearer = /^Bearer\s+(\S+)$/i.exec(req.header('authorization') ?? '')?.[1];
-    let actor: PlatformActor;
-    if (key !== undefined && !bearer) {
-      if (!this.cfg.PLATFORM_KEY_ENABLED) throw new ApiError(HttpStatus.UNAUTHORIZED, 'platform_key_disabled', 'The platform key is switched off; sign in as an operator');
-      if (!timingSafeEqual(digest(key), digest(this.cfg.PLATFORM_API_KEY))) throw new ApiError(HttpStatus.UNAUTHORIZED, 'unauthorized', 'A valid platform key is required');
-      actor = { kind: 'platform_key', name: 'Platform key', role: 'admin' };
-    } else if (bearer) {
-      actor = await this.operators.authenticate(bearer);
-    } else {
-      throw new ApiError(HttpStatus.UNAUTHORIZED, 'unauthorized', 'Sign in as an operator');
-    }
+    // A bearer token is an operator's own sign-in. Anything else must be the shared key, while it is switched on.
+    const actor: PlatformActor = bearer ? await this.operators.authenticate(bearer) : this.sharedKey(req.header('x-platform-key'));
     const need = this.reflector.getAllAndOverride<OperatorRole>(OPERATOR_ROLE_KEY, [ctx.getHandler(), ctx.getClass()]) ?? (req.method === 'GET' ? 'viewer' : 'admin');
     if (!roleAtLeast(actor.role, need)) {
       await this.operators.record(actor, `${req.method} ${(req.route as { path?: string } | undefined)?.path ?? req.path}`, 'refused', (req.params as Record<string, string>)?.id ?? null, { need });
@@ -41,5 +41,12 @@ export class PlatformGuard implements CanActivate {
     }
     req.platformActor = actor;
     return true;
+  }
+
+  private sharedKey(given: string | undefined): PlatformActor {
+    if (given === undefined) throw new ApiError(HttpStatus.UNAUTHORIZED, 'unauthorized', 'Sign in as an operator');
+    if (!this.cfg.PLATFORM_KEY_ENABLED) throw new ApiError(HttpStatus.UNAUTHORIZED, 'platform_key_disabled', 'The platform key is switched off; sign in as an operator');
+    if (!sameKey(given, this.cfg.PLATFORM_API_KEY)) throw new ApiError(HttpStatus.UNAUTHORIZED, 'unauthorized', 'A valid platform key is required');
+    return { kind: 'platform_key', name: 'Platform key', role: 'admin' };
   }
 }
