@@ -163,7 +163,7 @@ export class ActionService {
 
   /** Daily: tells owners about overdue actions, at most once a day each. */
   async remindOverdue(): Promise<number> {
-    const tenants = await this.db.global((q) => q.query<{ id: string }>("SELECT id FROM tenant WHERE status = 'active'"));
+    const tenants = await this.db.global((q) => q.query<{ id: string }>("SELECT id FROM tenant WHERE status = 'active' AND move_state IS NULL"));
     let sent = 0;
     for (const t of tenants) {
       try {

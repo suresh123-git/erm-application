@@ -60,7 +60,10 @@ export class HealthController {
     const schemaOk = schema !== null && schema >= EXPECTED_MIGRATION;
     const ok = db && schemaOk && !this.life.draining;
     if (!ok) res.status(HttpStatus.SERVICE_UNAVAILABLE);
-    return { status: ok ? 'ok' : this.life.draining ? 'draining' : 'degraded', db, schema: { applied: schema, expected: EXPECTED_MIGRATION, ok: schemaOk }, ms: Date.now() - started };
+    // Dedicated databases are reported, not gated on: one tenant's database being down must not take
+    // every other tenant's traffic away. Monitoring alerts on any entry that is not ok.
+    const clusters = (await this.db.clusterHealth()).map((c) => ({ ...c, ok: c.ok && c.version !== null && c.version >= EXPECTED_MIGRATION }));
+    return { status: ok ? 'ok' : this.life.draining ? 'draining' : 'degraded', db, schema: { applied: schema, expected: EXPECTED_MIGRATION, ok: schemaOk }, ...(clusters.length ? { clusters } : {}), ms: Date.now() - started };
   }
 }
 

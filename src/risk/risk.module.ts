@@ -35,7 +35,7 @@ class ConfigActivation {
   }
 
   async runAll() {
-    const tenants = await this.db.global((q) => q.query<{ id: string }>("SELECT id FROM tenant WHERE status = 'active'"));
+    const tenants = await this.db.global((q) => q.query<{ id: string }>("SELECT id FROM tenant WHERE status = 'active' AND move_state IS NULL"));
     let activated = 0;
     for (const t of tenants) activated += await this.db.txAs(t.id, null, (q) => this.assessments.activateDueProfiles(q));
     return { activated };

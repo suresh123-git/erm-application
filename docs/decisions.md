@@ -619,3 +619,79 @@ Short architecture decision records. Newest last.
   - Scoring is by NIST function and by ISO objective.
   - Approval is by someone other than the assessor.
   - A high-tier system in pilot or production needs an approved assessment no older than a year.
+
+## ADR-071 Dedicated databases with the shared database as the directory
+**Decision:**
+- **Directory:** the shared database's `tenant` table says where each tenant lives (`db_cluster`). Every server reads it (cached 15 seconds) and opens the tenant's transactions in that database. Dedicated databases are named in `DB_CLUSTERS`, each with its own address. A tenant whose database this server cannot reach gets 503, never the shared database by mistake.
+- **Same schema everywhere:** migrations run on every database in one deploy step. Each database records its own name (`cluster_identity`) so it knows which tenants are its own.
+- **Moves:** an operator tool, `npm run tenant:move`, not an API, because it needs the schema owner's credentials.
+  1. The directory marks the tenant moving: 503 with Retry-After everywhere, and jobs skip it.
+  2. Every row is copied in one target transaction from one consistent snapshot, parents first, self-referencing tables in rounds.
+  3. Every table's row count and row hash must match; rows rewritten by triggers on the target are corrected first.
+  4. Only then does the directory point at the new database. The old copy is removed later with `evict`, which the database itself refuses while the tenant still lives there.
+- **Tenant filter in the copy:** the copy filters by tenant explicitly. It does not rely on row-level security alone, because an owner connection that is a superuser bypasses RLS (found by the test suite).
+- **Lookups by token:** SCIM tokens and vendor invites are looked up in every database, and only the answer from the tenant's home counts. A stale copy may still hold a revoked token.
+- **Platform changes to the tenant row:** status and limits are written to the directory and to the tenant's own database.
+
+**Why:** some customers need their data in a database of their own (isolation, their own key, their own maintenance window) without a second deployment of the application.
+
+## ADR-072 Customer-managed keys, verified by the platform and activated by a second administrator
+**Decision:**
+- **The key:** a customer key is a symmetric, single-Region KMS key in Mumbai or Hyderabad, in the customer's own account. Multi-Region keys are refused because they can be replicated outside India.
+- **Policy:** the customer's key policy grants the API's role use only with that tenant's encryption context. The API's own IAM policy allows customer keys only with a tenant context.
+- **Lifecycle:**
+  - Registered: pending.
+  - Verified: a describe check plus a data-key round trip, with a warning if the key does not enforce the context.
+  - Activated: by a different administrator, within a day of verification.
+  - The previous key is retired, kept until every file has been re-encrypted under the new key in the background, then released.
+- **Hourly check:** a key that stops working is marked unavailable and administrators are told, and again when it recovers. File reads and writes answer 503 `tenant_key_unavailable`, not 500.
+- **Databases:** for a dedicated database, the instance itself can be encrypted with the customer's key (Terraform).
+
+## ADR-073 Disaster recovery: a replica in Hyderabad, a canary for RPO, recorded drills
+**Decision:**
+- **What is replicated:** the main database has a cross-region read replica in Hyderabad. Automated backups of the main and dedicated databases are copied there, and secrets are replicated there. Evidence was already replicated (Phase 1).
+- **Canary:** every database writes a canary row each minute. On a promoted copy, the newest canary shows the data lost, so RPO is measured rather than estimated.
+- **Status:** `GET /v1/platform/dr/status` reports the replica (reachable, still a replica, replay lag, canary age, schema version), file replication and when a drill is due (every 182 days).
+- **Drills:** `ops/dr-failover-drill.sh` promotes a temporary replica, never the standing one. It runs `dr:verify` (promoted, schema, audit chain, forced RLS, tenants, canary) and records RPO and RTO against the targets (15 minutes and 4 hours by default). Drill records are append-only.
+
+## ADR-074 Sandboxes promote configuration by request into production
+**Decision:**
+- **Creating a sandbox:** a sandbox is a tenant tied to one production tenant. It is created from the platform API with production's administrators and a copy of its configuration.
+- **Requesting a promotion:** the sandbox sends a signed config bundle (the existing transport, ADR-043). The request is stored in production with the dry-run preview.
+- **Deciding:** a production administrator who is not the requester applies or rejects it. Requester and decider are compared by identity-provider subject, because the same person has a user in both tenants.
+  - If production changed since the request, the decider must acknowledge the new preview.
+  - Rejection needs a reason.
+  - Requests expire after 14 days, and one request per sandbox can wait at a time.
+
+## ADR-075 Project risk registers escalate into the enterprise register
+**Decision:**
+- **Registers:** projects (optionally in programs) keep their own risk registers on a 5 x 5 scale. The project manager and members maintain them without an enterprise role.
+- **Escalation:**
+  - A risk at or above the escalation score (tenant default 15, overridable per project) is escalated automatically, once.
+  - Anyone working on a project can escalate manually, including one escalation for the same exposure across several projects. The program view flags a category as systemic when three or more projects carry an open risk in it scoring 10 or more.
+- **Decision on an escalation:** the enterprise risk team (PROJECT/ESCALATE) links it to an existing enterprise risk, creates one from it, or rejects it with a reason.
+  - A new enterprise risk goes through the normal register rules (RISK/CREATE).
+  - After a rejection, the threshold fires again only if the score rises above the rejected one.
+  - Linked project risks show as the project exposure behind the enterprise risk.
+
+## ADR-076 ESG data is collected, reviewed and restated like financial data
+**Decision:**
+- **Metrics:** seeded metrics follow the nine BRSR Core attributes (SEBI circular of 12 July 2023, our wording). Derived metrics (intensities, shares, LTIFR) are computed only from approved inputs.
+- **Collection:** values are requested from named people per org unit and period, submitted with method and evidence, and approved by someone else.
+  - Changing an approved value is a restatement: it needs a reason, goes through review again, and is kept in an append-only history.
+  - A locked period cannot change.
+- **Reports:**
+  - Totals are rolled up the org tree and compared with the prior period and with targets.
+  - A metric with values still outstanding has no total, rather than a misleading partial one.
+  - The BRSR Core view says per attribute what is missing and what lacks evidence.
+- **Climate risk:** climate attributes on register risks (physical or transition type, horizon, scenario, impact) give the climate risk view.
+
+## ADR-077 Mobile: minimal push, server-side sync state, signed offline answers
+**Decision:**
+- **Push:** push tokens are stored encrypted. By default a push message says only that something is waiting ("ERM: You have a new update"), because lock screens are not private; tenants may choose to show the subject. Urgent notifications are pushed unless the person opts out; others only if they opt in. Dead tokens reported by FCM or APNs retire the device.
+- **Sync:** the server keeps what each device holds (key and hash), so a sync returns changes and removals. A device whose `since` is not the last generation (it missed a response) gets a full reset instead of a wrong diff.
+- **Offline answers:** each attestation synced to a device carries an HMAC token (tenant, person, device, campaign, issue time).
+  - The device's clock is corrected by the time it reports at upload, and an answer may not predate its token.
+  - Uploads are idempotent per client id, one transaction per answer.
+  - An answer made before its campaign closed still counts within a grace period (7 days) and is marked as synced late.
+  - Answered elsewhere, excused, no longer in the audience, or changed text are reported as conflicts and never overwrite.

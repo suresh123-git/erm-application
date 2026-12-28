@@ -123,13 +123,13 @@ export class TenantLifecycleService {
     const t = await this.db.global((g) => g.one<{ status: string; code: string }>('SELECT status, code FROM tenant WHERE id = $1', [tenantId]));
     if (!t) throw notFound('Tenant');
     if (t.status === 'closed' && input.status !== 'closed') throw conflict('tenant_closed', 'A closed tenant cannot be reopened; restore from backup if this was a mistake');
-    await this.db.global((g) => g.query('UPDATE tenant SET status = $2, status_reason = $3, status_changed_at = now(), updated_at = now() WHERE id = $1', [tenantId, input.status, input.reason]));
+    await this.db.updateTenantRow(tenantId, 'UPDATE tenant SET status = $2, status_reason = $3, status_changed_at = now(), updated_at = now() WHERE id = $1 RETURNING id', [tenantId, input.status, input.reason]);
     await this.db.txAs(tenantId, null, (q) => this.events.record(q, 'tenant.status_changed', { from: t.status, to: input.status, reason: input.reason }));
     return this.db.global((g) => g.one('SELECT id, code, status, status_reason, status_changed_at FROM tenant WHERE id = $1', [tenantId]));
   }
 
   async setLimits(tenantId: string, input: z.infer<typeof limitsUpdate>) {
-    const r = await this.db.global((g) => g.one('UPDATE tenant SET limits = $2, updated_at = now() WHERE id = $1 RETURNING id, code, limits', [tenantId, input]));
+    const r = await this.db.updateTenantRow(tenantId, 'UPDATE tenant SET limits = $2, updated_at = now() WHERE id = $1 RETURNING id, code, limits', [tenantId, input]);
     if (!r) throw notFound('Tenant');
     await this.db.txAs(tenantId, null, (q) => this.events.record(q, 'tenant.limits_changed', { ...input }));
     return r;
@@ -137,7 +137,10 @@ export class TenantLifecycleService {
 
   async purge(tenantId: string, confirmCode: string) {
     try {
-      return await this.db.global((g) => g.one<{ result: unknown }>('SELECT app_purge_tenant($1, $2) AS result', [tenantId, confirmCode]).then((r) => r!.result));
+      // Data first, in the tenant's own database; then the directory row, if that is elsewhere.
+      const result = await this.db.atHome(tenantId, (g) => g.one<{ result: unknown }>('SELECT app_purge_tenant($1, $2) AS result', [tenantId, confirmCode]).then((r) => r!.result));
+      if ((await this.db.home(tenantId)) !== 'shared') await this.db.global((g) => g.query('SELECT app_purge_tenant($1, $2)', [tenantId, confirmCode]));
+      return result;
     } catch (e) {
       const msg = (e as Error).message;
       if (/confirmation|30 days|not found/.test(msg)) throw conflict('purge_refused', msg);

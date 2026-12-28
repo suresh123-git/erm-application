@@ -72,7 +72,7 @@ class OrphanAlert {
 
   /** Daily: tells administrators about people deactivated in the last day who still hold open work. */
   async runAll() {
-    const tenants = await this.db.global((q) => q.query<{ id: string }>("SELECT id FROM tenant WHERE status = 'active'"));
+    const tenants = await this.db.global((q) => q.query<{ id: string }>("SELECT id FROM tenant WHERE status = 'active' AND move_state IS NULL"));
     let alerts = 0;
     for (const t of tenants) {
       alerts += await this.db.txAs(t.id, null, async (q) => {
@@ -141,5 +141,6 @@ export class WorkController {
   imports: [IamModule, NotificationsModule],
   controllers: [WorkController],
   providers: [HandoverService, ErasureService, OrphanAlert],
+  exports: [HandoverService],
 })
 export class WorkModule {}

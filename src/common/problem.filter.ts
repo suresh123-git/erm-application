@@ -24,6 +24,9 @@ const PG_CODES: Record<string, [HttpStatus, string, string]> = {
   '40001': [HttpStatus.CONFLICT, 'busy', 'The record is being changed by someone else; retry shortly'],
   '53300': [HttpStatus.SERVICE_UNAVAILABLE, 'overloaded', 'The service is busy; retry shortly'],
   POOL_TIMEOUT: [HttpStatus.SERVICE_UNAVAILABLE, 'overloaded', 'The service is busy; retry shortly'],
+  TENANT_KEY_UNAVAILABLE: [HttpStatus.SERVICE_UNAVAILABLE, 'tenant_key_unavailable', 'Files cannot be read or written: this workspace\'s encryption key is disabled or no longer allows access'],
+  TENANT_MOVING: [HttpStatus.SERVICE_UNAVAILABLE, 'tenant_moving', 'This workspace is being moved to its own database; retry in a minute'],
+  CLUSTER_UNKNOWN: [HttpStatus.SERVICE_UNAVAILABLE, 'database_unavailable', 'This workspace\'s database is not reachable from this server'],
 };
 
 /** Renders every error as RFC 9457 problem details, without leaking internals. */

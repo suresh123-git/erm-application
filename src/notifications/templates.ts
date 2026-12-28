@@ -55,6 +55,15 @@ const T: Record<string, Template> = {
   'regulatory.change_received': { urgent: false, subject: (p) => `${v(p, 'count')} new ${v(p, 'regulator')} item(s) to review`, text: (p) => `Latest: ${v(p, 'first')}.`, path: () => '/regulatory-changes' },
   'regulatory.change_assigned': { urgent: false, subject: (p) => `Review regulatory change ${v(p, 'changeNo')}`, text: (p) => `${v(p, 'title')}`, path: (p) => `/regulatory-changes/${v(p, 'changeId')}` },
   'emerging.review_due': { urgent: false, subject: (p) => `Emerging risk ${v(p, 'erNo')} is due for review`, text: (p) => `${v(p, 'title')} was due for review on ${v(p, 'dueOn')}.`, path: (p) => `/emerging-risks/${v(p, 'id')}` },
+  'tenant.key_activated': { urgent: true, subject: () => 'A new encryption key is active', text: (p) => `New files are now encrypted with ${v(p, 'keyArn')}. Keep the previous key enabled until re-encryption finishes.`, path: () => '/admin/encryption' },
+  'tenant.key_unavailable': { urgent: true, subject: () => 'Your encryption key cannot be used', text: (p) => `Files cannot be read or saved until the key is enabled again or access is restored (${v(p, 'error', 'access refused')}).`, path: () => '/admin/encryption' },
+  'tenant.key_restored': { urgent: true, subject: () => 'Your encryption key works again', text: () => 'Files can be read and saved again.', path: () => '/admin/encryption' },
+  'config.promotion_requested': { urgent: false, subject: (p) => `Sandbox ${v(p, 'source')} asks to promote configuration (${v(p, 'promotionNo')})`, text: (p) => `${v(p, 'note')}`, path: (p) => `/admin/promotions/${v(p, 'id')}` },
+  'project.escalation_requested': { urgent: false, subject: (p) => `Project risk escalation ${v(p, 'escalationNo')}`, text: (p) => `${v(p, 'count')} project risk(s) need an enterprise decision: ${v(p, 'first')}.`, path: (p) => `/project-escalations/${v(p, 'id')}` },
+  'project.escalation_decided': { urgent: false, subject: (p) => `Escalation ${v(p, 'escalationNo')} was ${v(p, 'status')}`, text: (p) => `${v(p, 'comment', '')}`, path: (p) => `/project-escalations/${v(p, 'id')}` },
+  'esg.data_requested': { urgent: false, subject: (p) => `ESG data requested for ${v(p, 'period')}`, text: (p) => `${v(p, 'count')} value(s) due by ${v(p, 'dueOn')}.`, path: () => '/esg/my-data' },
+  'esg.value_submitted': { urgent: false, subject: (p) => `ESG value to review: ${v(p, 'metric')}`, text: (p) => `${v(p, 'orgUnit')} submitted ${v(p, 'value')} for ${v(p, 'period')}.`, path: (p) => `/esg/values/${v(p, 'id')}` },
+  'esg.value_rejected': { urgent: false, subject: (p) => `ESG value sent back: ${v(p, 'metric')}`, text: (p) => `${v(p, 'comment')}`, path: (p) => `/esg/values/${v(p, 'id')}` },
   'delegation.started': { urgent: true, subject: () => 'You are covering approvals', text: (p) => `You can approve on behalf of ${v(p, 'delegatorName', 'a colleague')} until ${v(p, 'validTo')}.`, path: () => '/inbox' },
 };
 
@@ -75,6 +84,16 @@ export function preferenceFor(prefs: { templateCode: string; email: string }[], 
   const prefix = prefs.filter((p) => p.templateCode.endsWith('.*') && code.startsWith(p.templateCode.slice(0, -1))).sort((a, b) => b.templateCode.length - a.templateCode.length)[0];
   if (prefix) return prefix.email;
   return prefs.find((p) => p.templateCode === '*')?.email ?? null;
+}
+
+/** Push preference: same matching as email, over the rows that set push. Unset: urgent ones only. */
+export function pushPreferenceFor(prefs: { templateCode: string; push: string | null }[], code: string): boolean {
+  const set = prefs.filter((p) => p.push !== null);
+  const pick =
+    set.find((p) => p.templateCode === code) ??
+    set.filter((p) => p.templateCode.endsWith('.*') && code.startsWith(p.templateCode.slice(0, -1))).sort((a, b) => b.templateCode.length - a.templateCode.length)[0] ??
+    set.find((p) => p.templateCode === '*');
+  return pick ? pick.push === 'on' : isUrgent(code);
 }
 
 export function escapeHtml(s: string) {

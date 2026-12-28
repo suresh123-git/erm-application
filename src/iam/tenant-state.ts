@@ -12,7 +12,7 @@ export class TenantStateCache {
   async get(id: string): Promise<TenantState> {
     const hit = this.cache.get(id);
     if (hit && Date.now() - hit.at < 60_000) return hit;
-    const row = await this.db.global((q) => q.one<{ status: string; requireMfa: boolean; mfaAcrValues: string[] }>('SELECT status, require_mfa, mfa_acr_values FROM tenant WHERE id = $1', [id]));
+    const row = await this.db.atHome(id, (q) => q.one<{ status: string; requireMfa: boolean; mfaAcrValues: string[] }>('SELECT status, require_mfa, mfa_acr_values FROM tenant WHERE id = $1', [id]));
     const state = { active: row?.status === 'active', requireMfa: row?.requireMfa ?? false, acr: row?.mfaAcrValues ?? [], at: Date.now() };
     this.cache.set(id, state);
     return state;

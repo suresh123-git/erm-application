@@ -64,6 +64,35 @@ data "aws_iam_policy_document" "api_task" {
     actions   = ["kms:Encrypt", "kms:Decrypt", "kms:GenerateDataKey*", "kms:DescribeKey"]
     resources = length(var.tenant_keys) > 0 ? [for k in aws_kms_key.tenant : k.arn] : [aws_kms_key.platform.arn]
   }
+  statement {
+    # Customer-managed keys (ENT-02) live in the customers' own AWS accounts, in India only. Each key's
+    # policy grants this role use for one tenant's encryption context; here the role may use any key in
+    # Mumbai or Hyderabad, but only with a tenant context, so it cannot use one for anything else.
+    sid     = "CustomerKeysWithTenantContext"
+    actions = ["kms:Encrypt", "kms:Decrypt", "kms:ReEncrypt*", "kms:GenerateDataKey*"]
+    resources = [
+      "arn:aws:kms:ap-south-1:*:key/*",
+      "arn:aws:kms:ap-south-2:*:key/*",
+    ]
+    condition {
+      test     = "ForAnyValue:StringEquals"
+      variable = "kms:EncryptionContextKeys"
+      values   = ["tenant"]
+    }
+  }
+  statement {
+    sid     = "CustomerKeysDescribe"
+    actions = ["kms:DescribeKey"]
+    resources = [
+      "arn:aws:kms:ap-south-1:*:key/*",
+      "arn:aws:kms:ap-south-2:*:key/*",
+    ]
+  }
+  statement {
+    sid       = "CopyEvidenceInPlaceForRekey"
+    actions   = ["s3:GetObjectTagging", "s3:PutObjectTagging"]
+    resources = ["${aws_s3_bucket.evidence.arn}/*"]
+  }
   dynamic "statement" {
     # Bedrock calls only in the India regions. India inference profiles route between Mumbai and
     # Hyderabad, so both regions' models are allowed; any other region is denied below.

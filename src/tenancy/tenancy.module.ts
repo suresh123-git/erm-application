@@ -114,6 +114,6 @@ export class TenantSelfController {
   imports: [IamModule, EvidenceModule],
   controllers: [TenantController, TenantSelfController],
   providers: [TenantService, TenantSeedService, PlatformGuard, TenantLifecycleService],
-  exports: [TenantSeedService],
+  exports: [TenantSeedService, TenantService, PlatformGuard],
 })
 export class TenancyModule {}

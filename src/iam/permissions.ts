@@ -37,6 +37,10 @@ export const OBJECTS = {
   REG_CHANGE: ['CHANGE', 'REVIEW', 'DISPLAY'],
   EMERGING_RISK: ['CHANGE', 'DISPLAY'],
   AI_SYSTEM: ['CHANGE', 'ASSESS', 'APPROVE', 'DISPLAY'],
+  TENANT_KEY: ['CHANGE', 'DISPLAY'],
+  PROJECT: ['CHANGE', 'ESCALATE', 'DISPLAY'],
+  ESG: ['CONFIGURE', 'COLLECT', 'APPROVE', 'DISPLAY'],
+  DEVICE: ['MANAGE'],
 } as const;
 
 const allOf = (...objects: ObjectCode[]): [ObjectCode, string][] => objects.flatMap((o) => OBJECTS[o].map((a) => [o, a] as [ObjectCode, string]));
@@ -104,6 +108,9 @@ export const SYSTEM_ROLES: SystemRole[] = [
       ['REG_CHANGE', 'DISPLAY'],
       ['EMERGING_RISK', 'DISPLAY'],
       ['AI_SYSTEM', 'DISPLAY'],
+      ['TENANT_KEY', 'DISPLAY'],
+      ['PROJECT', 'DISPLAY'],
+      ['ESG', 'DISPLAY'],
     ],
   },
   // Anyone can report an incident (seeing only their own) and read published policies.
@@ -137,6 +144,8 @@ export const SYSTEM_ROLES: SystemRole[] = [
       ['AI_SYSTEM', 'ASSESS'],
       ['AI_SYSTEM', 'DISPLAY'],
       ['REG_CHANGE', 'DISPLAY'],
+      ...allOf('PROJECT'),
+      ['ESG', 'DISPLAY'],
       ['BOARD_PACK', 'PREPARE'],
       ['VENDOR', 'DISPLAY'],
       ['BCM', 'DISPLAY'],
@@ -209,6 +218,7 @@ export const SYSTEM_ROLES: SystemRole[] = [
       ['POLICY', 'CAMPAIGN'],
       ...allOf('REG_CHANGE'),
       ['AI_SYSTEM', 'DISPLAY'],
+      ['ESG', 'DISPLAY'],
     ],
   },
 ];
@@ -258,6 +268,18 @@ SYSTEM_ROLES.push(
     code: 'POLICY_MANAGER',
     name: 'Policy manager',
     permissions: [['POLICY', 'CHANGE'], ['POLICY', 'DISPLAY'], ['POLICY', 'CAMPAIGN'], ['COMPLIANCE', 'DISPLAY'], ['CONTROL', 'DISPLAY'], ['RISK', 'DISPLAY'], ['ORG_UNIT', 'DISPLAY'], ['IAM_USER', 'DISPLAY'], ['IAM_ROLE', 'DISPLAY']],
+  },
+  {
+    // Project or program manager: projects and their risk registers; escalation decisions sit with the risk team.
+    code: 'PROJECT_MANAGER',
+    name: 'Project manager',
+    permissions: [['PROJECT', 'CHANGE'], ['PROJECT', 'DISPLAY'], ['RISK', 'DISPLAY'], ['ORG_UNIT', 'DISPLAY'], ['IAM_USER', 'DISPLAY']],
+  },
+  {
+    // ESG lead: metrics, periods, targets and data requests; approves values others submit.
+    code: 'ESG_MANAGER',
+    name: 'ESG manager',
+    permissions: [...allOf('ESG'), ['RISK', 'DISPLAY'], ['EVIDENCE', 'DISPLAY'], ['EVIDENCE', 'UPLOAD'], ['ORG_UNIT', 'DISPLAY'], ['IAM_USER', 'DISPLAY'], ['REPORT', 'DISPLAY']],
   },
   // Board members read released board packs and nothing else.
   { code: 'BOARD_MEMBER', name: 'Board member (read-only)', permissions: [['BOARD_PACK', 'DISPLAY']] },

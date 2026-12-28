@@ -24,6 +24,7 @@ const values: Record<string, string> = {
   INTEGRATION_SECRET_KEY: random(),
   DOWNLOAD_SIGNING_SECRET: random(),
   CONFIG_TRANSPORT_KEY: random(),
+  MOBILE_SIGNING_SECRET: random(),
   SESSION_SIGNING_SECRET: random(),
   METRICS_TOKEN: random(24),
 };

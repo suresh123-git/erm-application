@@ -38,7 +38,7 @@ export class TenantService {
   ) {}
 
   /** Creates a tenant with its root org unit, system roles and first administrator, atomically. */
-  async create(input: CreateTenant) {
+  async create(input: CreateTenant, opts: { sandboxOf?: string } = {}) {
     const id = newId();
     const exists = await this.db.global((q) => q.one('SELECT 1 FROM tenant WHERE code = $1', [input.code]));
     if (exists) throw conflict('tenant_exists', 'A tenant with this code already exists');
@@ -46,8 +46,8 @@ export class TenantService {
       const tz = input.timeZone ?? (input.region === 'in' ? 'Asia/Kolkata' : 'UTC');
       if (!(await g.one('SELECT 1 FROM pg_timezone_names WHERE name = $1', [tz]))) throw badRequest('invalid_time_zone', 'Use an IANA time zone name such as Asia/Kolkata');
       const fy = input.fiscalYearStartMonth ?? (input.region === 'in' ? 4 : 1);
-      await g.query('INSERT INTO tenant (id, code, name, region, data_residency, time_zone, fiscal_year_start_month) VALUES ($1, $2, $3, $4, $4, $5, $6)', [
-        id, input.code, input.name, input.region, tz, fy,
+      await g.query('INSERT INTO tenant (id, code, name, region, data_residency, time_zone, fiscal_year_start_month, kind, parent_tenant_id) VALUES ($1, $2, $3, $4, $4, $5, $6, $7, $8)', [
+        id, input.code, input.name, input.region, tz, fy, opts.sandboxOf ? 'sandbox' : 'production', opts.sandboxOf ?? null,
       ]);
       // The bootstrap runs in the same transaction, now bound to the new tenant.
       const q = await g.bindTenant(id);
@@ -74,6 +74,6 @@ export class TenantService {
   }
 
   list() {
-    return this.db.global((q) => q.query('SELECT id, code, name, region, tier, status, status_reason, time_zone, fiscal_year_start_month, limits, created_at FROM tenant ORDER BY code'));
+    return this.db.global((q) => q.query('SELECT id, code, name, region, tier, db_cluster, move_state, kind, parent_tenant_id, status, status_reason, time_zone, fiscal_year_start_month, limits, created_at FROM tenant ORDER BY code'));
   }
 }

@@ -323,7 +323,7 @@ export class ReportingService {
   }
 
   async runAllTenants() {
-    const tenants = await this.db.global((q) => q.query<{ id: string }>("SELECT id FROM tenant WHERE status = 'active'"));
+    const tenants = await this.db.global((q) => q.query<{ id: string }>("SELECT id FROM tenant WHERE status = 'active' AND move_state IS NULL"));
     for (const t of tenants) {
       try {
         await this.db.txAs(t.id, null, (q) => this.runSchedules(q));

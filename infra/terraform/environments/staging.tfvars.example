@@ -10,3 +10,6 @@ mail_enabled    = false
 tenant_keys = {
   # acme = "0190aaaa-bbbb-7ccc-8ddd-eeeeeeeeeeee"
 }
+
+# Enterprise tier (B10): a replica in Hyderabad costs a second instance; staging can do without.
+dr_database_replica = false
