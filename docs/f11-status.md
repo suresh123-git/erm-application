@@ -32,3 +32,5 @@ Suresh chose to add per-person operator sign-in before building the console (28 
 - Web: 198 tests (8 new for the console and one for the key fix), with axe.
 - UI suite: 343 checks pass, including 3 new console workflows (create, suspend, reactivate, close by role; a viewer changes nothing; operators and the chain), the console never calling a staff route, and the accessibility audit over 7 console screens in both themes.
 - Preview updated with a platform operator persona; platform changes are switched off there.
+
+**CI:** 9 of 10 checks pass. CodeQL reports one "user-controlled bypass" in `OperatorService.fromAuthorization`: a bearer token is checked as an operator sign-in, and without one the shared key is checked. Neither branch skips authentication, so this reads as a false positive to dismiss on GitHub. The other two CodeQL findings (hashing the key before comparing; test setup sending a key read from a file) were fixed.
