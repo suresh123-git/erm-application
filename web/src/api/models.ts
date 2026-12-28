@@ -6,7 +6,7 @@
 /** GET /v1/me */
 export interface Me {
   user: { id: string; idpSubject: string; email: string; name: string; orgUnitId: string; status: string; version: number };
-  tenant: { id: string; code: string; name: string; region: string };
+  tenant: { id: string; code: string; name: string; region: string; kind?: 'production' | 'sandbox' };
 }
 
 /** GET /v1/me/permissions */
@@ -2111,4 +2111,203 @@ export interface AiAssessment {
   createdAt: string;
   rowVersion: number;
   items: AssessmentItem[];
+}
+
+// F10a: projects and programs (PRJ), ESG (ESG), customer keys and sandbox promotions (ENT).
+export type ProjectPhase = 'initiation' | 'planning' | 'execution' | 'closure';
+export type ProjectStatus = 'active' | 'on_hold' | 'closed';
+export interface ProgramRow { id: string; programNo: string; name: string; orgUnitId: string; managerId: string; status: 'active' | 'closed' }
+export interface ProjectRow {
+  id: string;
+  projectNo: string;
+  programId: string | null;
+  name: string;
+  description: string | null;
+  orgUnitId: string;
+  managerId: string;
+  sponsorId: string | null;
+  phase: ProjectPhase;
+  status: ProjectStatus;
+  startDate: string | null;
+  endDate: string | null;
+  budget: number | null;
+  currency: string;
+  escalationScore: number | null;
+  closedNote: string | null;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+  openRisks?: number;
+  maxScore?: number | null;
+}
+export interface Program extends ProgramRow { description: string | null; version: number; createdAt: string; updatedAt: string; projects: ProjectRow[] }
+export interface ProjectRisk {
+  id: string;
+  riskNo: string;
+  projectId: string;
+  title: string;
+  description: string | null;
+  cause: string | null;
+  consequence: string | null;
+  categoryId: string | null;
+  ownerId: string;
+  likelihood: number;
+  impact: number;
+  score: number;
+  proximityDate: string | null;
+  response: 'avoid' | 'reduce' | 'transfer' | 'accept' | null;
+  responsePlan: string | null;
+  status: 'open' | 'closed';
+  closedNote: string | null;
+  enterpriseRiskId: string | null;
+  escalationSuppressedBelow: number | null;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+  projectNo?: string;
+  projectName?: string;
+}
+export interface Project extends ProjectRow { members: { userId: string; name: string }[]; risks: ProjectRisk[]; escalationThreshold: number }
+export interface ProjectRiskDetail extends ProjectRisk {
+  project: { id: string; projectNo: string; name: string };
+  escalations: { id: string; escalationNo: string; triggerKind: 'threshold' | 'manual'; status: EscalationStatus; decision: EscalationDecision | null; enterpriseRiskId: string | null; createdAt: string; scoreAtEscalation: number }[];
+  /** Returned by updates: the escalation this change opened, if any. */
+  escalatedNow?: string | null;
+}
+export type EscalationStatus = 'pending' | 'accepted' | 'rejected' | 'withdrawn';
+export type EscalationDecision = 'link' | 'create' | 'reject';
+export interface EscalationRow { id: string; escalationNo: string; triggerKind: 'threshold' | 'manual'; reason: string | null; orgUnitId: string; status: EscalationStatus; decision: EscalationDecision | null; enterpriseRiskId: string | null; createdAt: string; risks: number }
+export interface Escalation extends Omit<EscalationRow, 'risks'> {
+  requestedBy: string | null;
+  decidedBy: string | null;
+  decidedAt: string | null;
+  comment: string | null;
+  items: { projectRiskId: string; scoreAtEscalation: number; riskNo: string; title: string; score: number; categoryId: string | null; status: string; projectId: string; projectNo: string; projectName: string }[];
+}
+export interface ProgramRiskSummary {
+  threshold: { score: number; projects: number };
+  categories: { categoryId: string | null; category: string | null; projects: number; risks: number; maxScore: number; riskIds: string[]; systemic: boolean }[];
+}
+
+export type EsgPillar = 'E' | 'S' | 'G';
+export interface EsgMetric {
+  id: string;
+  code: string;
+  name: string;
+  pillar: EsgPillar;
+  topic: string;
+  unit: string;
+  kind: 'input' | 'derived';
+  aggregation: string | null;
+  formula: { num: string[]; den?: string[]; scale?: number } | null;
+  decimals: number;
+  higherIsBetter: boolean | null;
+  brsrAttribute: number | null;
+  brsrRef: string | null;
+  ghgScope: number | null;
+  description: string | null;
+  source: 'seed' | 'custom' | string;
+  active: boolean;
+}
+export interface EsgPeriod { id: string; code: string; startsOn: string; endsOn: string; dueOn: string; status: 'open' | 'locked'; lockedAt?: string | null }
+export type EsgValueStatus = 'requested' | 'submitted' | 'approved' | 'rejected';
+export interface EsgValue {
+  id: string;
+  periodId: string;
+  metricId: string;
+  orgUnitId: string;
+  ownerId: string;
+  value: string | null;
+  method: string | null;
+  evidenceIds: string[];
+  comment: string | null;
+  status: EsgValueStatus;
+  submittedBy: string | null;
+  submittedAt: string | null;
+  reviewedBy: string | null;
+  reviewedAt: string | null;
+  reviewComment: string | null;
+  restatements: number;
+  version: number;
+  metricCode?: string;
+  metricName?: string;
+  unit?: string;
+  orgUnit?: string;
+  period?: string;
+  dueOn?: string;
+}
+export interface EsgValueDetail extends EsgValue {
+  periodStatus?: 'open' | 'locked';
+  history: { event: 'submitted' | 'approved' | 'rejected' | 'restated' | string; value: string | null; evidenceIds: string[]; actorId: string; comment: string | null; at: string }[];
+}
+export interface EsgSummaryMetric {
+  code: string;
+  name: string;
+  pillar: EsgPillar;
+  topic: string;
+  unit: string;
+  kind: 'input' | 'derived';
+  value: number | null;
+  previous: number | null;
+  changePct: number | null;
+  target: number | null;
+  onTrack: boolean | null;
+  brsrAttribute: number | null;
+  brsrRef: string | null;
+  coverage: { approved: number; requested: number; evidenced?: number } | null;
+}
+export interface EsgSummary { period: EsgPeriod; priorPeriod: string | null; orgUnitId: string; metrics: EsgSummaryMetric[] }
+export interface BrsrCore {
+  period: EsgPeriod;
+  priorPeriod: string | null;
+  attributes: { attribute: number; name: string; metrics: EsgSummaryMetric[]; readyForAssurance: boolean; missing: string[]; withoutEvidence: string[] }[];
+  note: string;
+}
+export type ClimateType = 'physical_acute' | 'physical_chronic' | 'transition_policy' | 'transition_technology' | 'transition_market' | 'transition_reputation';
+export interface ClimateReport {
+  matrix: { climateType: ClimateType; timeHorizon: 'short' | 'medium' | 'long'; risks: number; maxResidual: number | null; impact: number | null }[];
+  risks: { id: string; riskNo: string; title: string; climateType: ClimateType; timeHorizon: 'short' | 'medium' | 'long'; scenario: string | null; financialImpact: number | null; currency: string; residualScore: number | null }[];
+}
+
+export type TenantKeyStatus = 'registered' | 'verified' | 'active' | 'retired' | 'unavailable' | 'released';
+export interface TenantKey {
+  id: string;
+  keyArn: string;
+  managedBy: string;
+  status: TenantKeyStatus;
+  registeredBy: string;
+  verifiedAt: string | null;
+  activatedBy: string | null;
+  activatedAt: string | null;
+  retiredAt: string | null;
+  lastCheckAt: string | null;
+  lastError: string | null;
+  rekeyed: number;
+  rekeyDoneAt: string | null;
+  createdAt: string;
+}
+export interface TenantKeys { current: string | null; keys: TenantKey[]; policy: { principal: string; statements: unknown[]; requirements: string[] } }
+export type PromotionStatus = 'pending' | 'applied' | 'rejected' | 'withdrawn' | 'expired';
+export interface PromotionChange { key: string; part: string; action: 'create' | 'update' | 'unchanged' | 'skipped' }
+export interface PromotionPreview { changes: PromotionChange[]; summary: { create?: number; update?: number; unchanged?: number; skipped?: number } }
+export interface Promotion {
+  id: string;
+  promotionNo: string;
+  sourceTenantId: string;
+  sourceCode: string;
+  requestedBySubject: string;
+  requestedByName: string;
+  note: string;
+  parts: string[];
+  bundleHash: string;
+  preview: PromotionPreview;
+  status: PromotionStatus;
+  decidedBy: string | null;
+  decidedAt: string | null;
+  decisionComment: string | null;
+  result: unknown;
+  expiresAt: string;
+  createdAt: string;
+  current?: PromotionPreview;
+  changedSinceRequest?: boolean;
 }

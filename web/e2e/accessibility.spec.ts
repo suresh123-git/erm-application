@@ -83,6 +83,20 @@ const SCREENS: [Person, string][] = [
   ['auditor', '/admin/ai/calls'],
   ['cro', '/reports/narratives'],
   ['riskManager', '/work?tab=ai'],
+  ['projectMgr', '/projects'],
+  ['projectMgr', '/projects/programs'],
+  ['riskManager', '/projects/escalations'],
+  ['esgMgr', '/esg'],
+  ['esgMgr', '/esg/brsr'],
+  ['esgMgr', '/esg/collection'],
+  ['esgMgr', '/esg/review'],
+  ['esgMgr', '/esg/metrics'],
+  ['riskManager', '/esg/climate'],
+  ['itOwner', '/work?tab=esg'],
+  ['finOwner', '/work?tab=projects'],
+  ['admin', '/admin/keys'],
+  ['admin2', '/admin/promotions'],
+  ['sbxAdmin', '/admin/promotions'],
 ];
 
 interface Violation {
@@ -172,6 +186,12 @@ const DETAILS: { who: Person; list: string; to: (id: string) => string; dialog?:
   { who: 'riskManager', list: '/v1/ai-systems', to: (id) => `/ai-governance/${id}` },
   { who: 'cro', list: '/v1/ai-systems', via: (id) => `/v1/ai-systems/${id}`, pick: (s) => s.assessments?.[0]?.id, to: (id) => `/ai-governance/assessments/${id}` },
   { who: 'auditor', list: '/v1/ai/calls', to: (id) => `/admin/ai/calls/${id}` },
+  { who: 'projectMgr', list: '/v1/projects', to: (id) => `/projects/${id}`, dialog: 'Add a risk' },
+  { who: 'projectMgr', list: '/v1/programs', to: (id) => `/projects/programs/${id}` },
+  { who: 'projectMgr', list: '/v1/project-risks?minScore=10', to: (id) => `/projects/risks/${id}` },
+  { who: 'riskManager', list: '/v1/project-escalations?status=pending', to: (id) => `/projects/escalations/${id}`, dialog: 'Decide' },
+  { who: 'finOwner', list: '/v1/me/esg-values', to: (id) => `/esg/values/${id}` },
+  { who: 'admin2', list: '/v1/config/promotions', to: (id) => `/admin/promotions/${id}` },
 ];
 
 for (const theme of ['light', 'dark'] as const)

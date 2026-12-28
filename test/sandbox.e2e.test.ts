@@ -6,7 +6,7 @@ import { startApp, token, type TestApp } from './helpers.js';
 let t: TestApp;
 beforeAll(async () => {
   // The local stub model, so the sandbox seeds AI suggestions as it does for the UI suite.
-  t = await startApp({ AI_PROVIDER: 'stub' });
+  t = await startApp({ AI_PROVIDER: 'stub', KMS_DRIVER: 'stub' });
 });
 afterAll(() => t.close());
 
@@ -26,7 +26,7 @@ const call: Call = async (method, path, o = {}) => {
 describe('sandbox tenant for the frontend team', () => {
   it('seeds every role with realistic data reachable through the API', async () => {
     const s = await seedSandbox(call, { platformKey: env.platformKey, devSecret: env.devSecret });
-    expect(Object.keys(s.users)).toHaveLength(18);
+    expect(Object.keys(s.users)).toHaveLength(21);
     expect(s.vendorInvite).toMatch(/^[\w-]{40,}$/);
     const as = async (k: string) => ({ authorization: `Bearer ${await token(s.tenantId, s.users[k]!.idpSubject)}` });
     const cro = await t.http.get('/v1/dashboards/cro').set(await as('cro')).expect(200);
@@ -88,5 +88,21 @@ describe('sandbox tenant for the frontend team', () => {
     const systems = (await t.http.get('/v1/ai-systems').set(await as('cro')).expect(200)).body as { name: string; latestAssessment: string | null }[];
     expect(systems.find((x) => x.name === 'Retail credit scoring model')!.latestAssessment).toBe('submitted');
     expect(systems).toHaveLength(3);
+    // F10a: a program with a pending threshold escalation and a systemic vendor pattern; ESG with a
+    // locked year and a current one in review; a verified customer key; a sandbox promotion waiting.
+    const program = (await t.http.get('/v1/programs').set(await as('projectMgr')).expect(200)).body[0];
+    const summary = (await t.http.get(`/v1/programs/${program.id}/risk-summary`).set(await as('projectMgr')).expect(200)).body;
+    expect(summary.categories.filter((c: { systemic: boolean }) => c.systemic)).toHaveLength(1);
+    const escalations = (await t.http.get('/v1/project-escalations').set(await as('riskManager')).expect(200)).body as { status: string; triggerKind: string }[];
+    expect(escalations.map((e) => `${e.triggerKind}:${e.status}`).sort()).toEqual(['manual:accepted', 'threshold:pending']);
+    const periods = (await t.http.get('/v1/esg/periods').set(await as('esgMgr')).expect(200)).body as { id: string; code: string; status: string }[];
+    expect(periods.map((p) => `${p.code}:${p.status}`).sort()).toEqual(['FY2025-26:locked', 'FY2026-27:open']);
+    const fy27 = periods.find((p) => p.code === 'FY2026-27')!.id;
+    const values = (await t.http.get(`/v1/esg/values?periodId=${fy27}`).set(await as('esgMgr')).expect(200)).body as { status: string }[];
+    expect(values.map((v) => v.status).sort()).toEqual(['approved', 'approved', 'approved', 'approved', 'approved', 'approved', 'approved', 'rejected', 'requested', 'submitted']);
+    expect((await t.http.get('/v1/esg/reports/climate-risks').set(await as('riskManager')).expect(200)).body.risks).toHaveLength(2);
+    expect((await t.http.get('/v1/encryption/keys').set(await as('admin2')).expect(200)).body.keys).toEqual([expect.objectContaining({ status: 'verified' })]);
+    expect((await t.http.get('/v1/config/promotions?status=pending').set(await as('admin2')).expect(200)).body).toHaveLength(1);
+    expect(s.sandboxCode).toBe(`${s.code}-sbx`);
   });
 });

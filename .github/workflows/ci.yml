@@ -218,6 +218,7 @@ jobs:
       # The local, deterministic stand-in for a model: the UI suite exercises AI screens with no model
       # and no data leaving the runner.
       AI_PROVIDER: stub
+      KMS_DRIVER: stub
     steps:
       - name: Generate one-off secrets for this run
         run: |

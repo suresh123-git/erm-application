@@ -21,7 +21,7 @@ export class MeController {
     const tenantId = Context.require().tenantId;
     const [user, tenant] = await Promise.all([
       this.db.tx((q) => this.users.get(q, userId)),
-      this.db.global((q) => q.one('SELECT id, code, name, region FROM tenant WHERE id = $1', [tenantId])),
+      this.db.global((q) => q.one('SELECT id, code, name, region, kind FROM tenant WHERE id = $1', [tenantId])),
     ]);
     return { user, tenant };
   }

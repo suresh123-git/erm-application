@@ -205,7 +205,14 @@ export class EsgService {
     const v = await this.value(q, id);
     if (v.ownerId !== user && !(await this.authz.has(q, user, 'ESG', 'DISPLAY', { orgUnitId: v.orgUnitId }))) throw forbidden('Missing permission ESG/DISPLAY');
     const history = await q.query('SELECT event, value::text AS value, evidence_ids, actor_id, comment, at FROM esg_value_history WHERE value_id = $1 ORDER BY at', [id]);
-    return { ...v, history };
+    // The names the screens show, and whether the year is locked, so the owner needs no ESG/DISPLAY to read them.
+    const about = await q.one(
+      `SELECT m.code AS metric_code, m.name AS metric_name, m.unit, o.name AS org_unit, p.code AS period, p.due_on::text AS due_on, p.status AS period_status FROM esg_value v
+         JOIN esg_metric m ON m.tenant_id = v.tenant_id AND m.id = v.metric_id JOIN org_unit o ON o.tenant_id = v.tenant_id AND o.id = v.org_unit_id JOIN esg_period p ON p.tenant_id = v.tenant_id AND p.id = v.period_id
+        WHERE v.id = $1`,
+      [id],
+    );
+    return { ...v, ...about, history };
   }
 
   async list(q: Tx, user: string, f: { periodId: string; status?: string; metricCode?: string }) {

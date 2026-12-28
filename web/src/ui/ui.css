@@ -2736,3 +2736,74 @@ fieldset.checks.ai-items,
 .prose + .facts {
   margin-top: var(--space-4);
 }
+
+/* F10a: projects, ESG, keys and promotions */
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.link-button {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--accent);
+  cursor: pointer;
+}
+.link-button:hover {
+  color: var(--accent-strong);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.link-button[aria-pressed='true'] {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.esg-month + .esg-month {
+  margin-top: var(--space-6);
+}
+.sandbox-mark {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--space-2);
+  border: 1px dashed var(--accent);
+  border-radius: var(--radius-field);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--accent-strong);
+}
+.facts + .stats,
+.facts + .prose,
+.banner + .stats {
+  margin-top: var(--space-6);
+}
+.prose + .section,
+.prose + .stats {
+  margin-top: var(--space-6);
+}
+.stats + .section,
+.stats + .small {
+  margin-top: var(--space-6);
+}
+.filters + .stats,
+.panel.filters + .stats {
+  margin-top: var(--space-5);
+}
+.small + .section,
+.small + .panel {
+  margin-top: var(--space-4);
+}
+.brsr-details {
+  margin-top: var(--space-1);
+  font-size: var(--text-sm);
+}
+.brsr-details summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 600;
+}
+.banner a {
+  color: var(--accent-strong);
+}
