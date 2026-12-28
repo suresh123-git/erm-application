@@ -7,7 +7,7 @@ import { evaluate } from './analytics-eval';
  * Reads come from the captured answers; changes are kept in memory for this tab only.
  * Built only with `vite build --mode demo`; the production build never includes this file.
  */
-export type Persona = 'admin' | 'riskManager' | 'riskOwner' | 'cro' | 'compliance' | 'tester' | 'tprm' | 'bcm' | 'security' | 'cae' | 'policyMgr' | 'projectMgr' | 'esgMgr' | 'employee';
+export type Persona = 'admin' | 'riskManager' | 'riskOwner' | 'cro' | 'compliance' | 'tester' | 'tprm' | 'bcm' | 'security' | 'cae' | 'policyMgr' | 'projectMgr' | 'esgMgr' | 'employee' | 'operator';
 export const PERSONAS: { id: Persona; label: string }[] = [
   { id: 'riskManager', label: 'Arjun Menon, risk manager' },
   { id: 'riskOwner', label: 'Sanjay Pillai, risk owner (IT)' },
@@ -21,6 +21,7 @@ export const PERSONAS: { id: Persona; label: string }[] = [
   { id: 'policyMgr', label: 'Ananya Iyer, policy manager' },
   { id: 'projectMgr', label: 'Karan Malhotra, project manager' },
   { id: 'esgMgr', label: 'Shreya Kulkarni, ESG manager' },
+  { id: 'operator', label: 'Priya Natarajan, platform operator (operations console)' },
   { id: 'employee', label: 'Ravi Kumar, employee' },
   { id: 'admin', label: 'Sandbox admin, tenant administrator' },
 ];
@@ -75,7 +76,8 @@ export function installPreviewApi(who: Persona = persona) {
       return json({ items, nextCursor: null });
     }
     // ---- risk area changes that touch more than one record
-    const me = (data['/v1/me'] as { user: { id: string } }).user.id;
+    // The operator persona has no tenant user.
+    const me = (data['/v1/me'] as { user: { id: string } } | undefined)?.user.id ?? '';
     const now = new Date().toISOString();
     const at = (p: string) => (data[p] ?? (data[p] = clone(admin[p]))) as Record<string, unknown> | undefined;
     if (method === 'POST' && /^\/v1\/risks\/[^/]+\/assessments$/.test(path)) {
@@ -191,6 +193,17 @@ export function installPreviewApi(who: Persona = persona) {
       return json(((data['/v1/control-tests'] ?? []) as { status: string; period: string; controlId: string }[]).filter((x) => (!sp.get('status') || x.status === sp.get('status')) && (!sp.get('period') || x.period === sp.get('period')) && (!sp.get('controlId') || x.controlId === sp.get('controlId'))));
     }
     if (method === 'GET' && path === '/v1/documents') return json([]);
+    // ---- the operator console (F11): filters on the captured trail and job history; changes switched off
+    if (method === 'GET' && path === '/v1/platform/audit' && Array.isArray(data[path])) {
+      const sp = url.searchParams;
+      const rows = (data[path] as { targetId: string | null; actorId: string | null }[]).filter((a) => (!sp.get('targetId') || a.targetId === sp.get('targetId')) && (!sp.get('actorId') || a.actorId === sp.get('actorId')));
+      return json(rows.slice(0, Number(sp.get('limit')) || 200));
+    }
+    if (method === 'GET' && path === '/v1/platform/jobs' && Array.isArray(data[path])) {
+      const name = url.searchParams.get('name');
+      return json((data[path] as { name: string }[]).filter((j) => !name || j.name === name));
+    }
+    if (method !== 'GET' && path.startsWith('/v1/platform/')) return problem(409, 'preview', 'The preview makes no platform changes. The real console records each one in the audit trail.');
     // ---- projects, ESG, customer keys and sandbox promotions (F10a)
     if (method === 'GET' && ['/v1/projects', '/v1/project-risks', '/v1/project-escalations', '/v1/config/promotions'].includes(path) && Array.isArray(data[path])) {
       const sp = url.searchParams;

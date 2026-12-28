@@ -2807,3 +2807,59 @@ fieldset.checks.ai-items,
 .banner a {
   color: var(--accent-strong);
 }
+
+/* F11: the operator console. An inverted band says "operations", never a customer workspace. */
+.op-shell {
+  min-height: 100vh;
+  background: var(--bg);
+}
+.op-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-7);
+  background: var(--primary-bg);
+  color: var(--primary-text);
+}
+.op-bar .btn--quiet {
+  color: var(--primary-text);
+}
+.op-bar__who {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+}
+.op-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-serif);
+  font-size: var(--title-sm);
+}
+.op-shell > .area {
+  padding: var(--space-6) var(--space-7) var(--space-7);
+  max-width: 1440px;
+}
+.op-shell > .banner {
+  margin: var(--space-4) var(--space-7) 0;
+}
+.op-signin {
+  max-width: 34rem;
+  margin: 12vh auto;
+  padding: 0 var(--space-5);
+  display: grid;
+  gap: var(--space-4);
+}
+.op-signin form {
+  display: grid;
+  gap: var(--space-4);
+}
+@media (max-width: 720px) {
+  .op-bar,
+  .op-shell > .area {
+    padding-left: var(--space-4);
+    padding-right: var(--space-4);
+  }
+}

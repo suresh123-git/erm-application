@@ -51,6 +51,12 @@ locals {
     APNS_KEY_ID         = var.apns_key_id
     APNS_TEAM_ID        = var.apns_team_id
     APNS_BUNDLE_ID      = var.apns_bundle_id
+    # Operators sign in as themselves (F11, ADR-128)
+    OPERATOR_OIDC_ISSUER    = var.operator_oidc_issuer
+    OPERATOR_OIDC_AUDIENCE  = var.operator_oidc_audience
+    OPERATOR_MFA_ACR_VALUES = var.operator_mfa_acr_values
+    WEB_OPERATOR_CLIENT_ID  = var.web_operator_client_id
+    PLATFORM_KEY_ENABLED    = tostring(var.platform_key_enabled)
   }
   log_config = {
     logDriver = "awslogs"

@@ -5,21 +5,62 @@ import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 export const AUTH_FILE = resolve(dirname(fileURLToPath(import.meta.url)), '.auth/sandbox.json');
-const PEOPLE = ['admin', 'cro', 'riskManager', 'compliance', 'auditor', 'board', 'finOwner', 'itOwner', 'tester', 'employee', 'tprm', 'bcm', 'opsHead', 'security', 'cae', 'intAuditor', 'policyMgr', 'auditChair', 'extAuditor', 'projectMgr', 'esgMgr', 'admin2'];
+const PEOPLE = [
+  'admin',
+  'cro',
+  'riskManager',
+  'compliance',
+  'auditor',
+  'board',
+  'finOwner',
+  'itOwner',
+  'tester',
+  'employee',
+  'tprm',
+  'bcm',
+  'opsHead',
+  'security',
+  'cae',
+  'intAuditor',
+  'policyMgr',
+  'auditChair',
+  'extAuditor',
+  'projectMgr',
+  'esgMgr',
+  'admin2',
+];
 
 /**
  * Seeds a fresh sandbox tenant on the running API and mints a short-lived dev token for each person.
  * Keys come from the git-ignored .env (or the CI environment); tokens are written to a git-ignored file.
  */
 export default async function globalSetup() {
-  const env = { ...process.env };
+  // ERM_API_URL tells scripts/operator-add.ts where the API is.
+  const env = { ...process.env, ERM_API_URL: process.env.E2E_API_URL ?? 'http://localhost:3000' };
   const node = (args: string[]) => execFileSync('node', ['--env-file-if-exists=.env', ...args], { cwd: root, env, encoding: 'utf8' });
   const code = `e2e-${Date.now().toString(36)}`;
-  const seed = JSON.parse(node(['dist/scripts/seed-sandbox.js', code])) as { tenantId: string; code: string; users: Record<string, { id: string; email: string }>; vendorInvite?: string; sandboxTenantId?: string };
+  const seed = JSON.parse(node(['dist/scripts/seed-sandbox.js', code])) as {
+    tenantId: string;
+    code: string;
+    users: Record<string, { id: string; email: string }>;
+    vendorInvite?: string;
+    sandboxTenantId?: string;
+  };
   const tokens: Record<string, string> = {};
   for (const p of PEOPLE) tokens[p] = node(['--experimental-strip-types', '--no-warnings', 'scripts/dev-token.ts', seed.tenantId, `${p}@${seed.code}`]).trim();
   // The sandbox copy's administrator is the production administrator's sign-in in the other tenant.
   if (seed.sandboxTenantId) tokens.sbxAdmin = node(['--experimental-strip-types', '--no-warnings', 'scripts/dev-token.ts', seed.sandboxTenantId, `admin@${seed.code}`]).trim();
+  // Operators for the console (ADR-128): created with the shared key, then signed in as themselves.
+  for (const [p, role, name] of [
+    ['opAdmin', 'admin', 'Priya Natarajan'],
+    ['opOperator', 'operator', 'Arjun Mehra'],
+    ['opViewer', 'viewer', 'Leela Thomas'],
+  ] as const) {
+    const subject = `${p}@${seed.code}.ops`;
+    // The script reads the platform key from the environment or .env, so the key never passes through this file.
+    node(['--experimental-strip-types', '--no-warnings', 'scripts/operator-add.ts', subject, subject, name, role]);
+    tokens[p] = node(['--experimental-strip-types', '--no-warnings', 'scripts/operator-token.ts', subject]).trim();
+  }
   mkdirSync(dirname(AUTH_FILE), { recursive: true });
   writeFileSync(AUTH_FILE, JSON.stringify({ ...seed, tokens }), { mode: 0o600 });
 }

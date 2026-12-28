@@ -16,6 +16,16 @@ const schema = z
     OIDC_JWKS_URI: z.string().optional(),
     TENANT_CLAIM: z.string().default('tid'),
     PLATFORM_API_KEY: secret('PLATFORM_API_KEY'),
+    // Operators sign in through an identity provider with their own audience (F11, ADR-128). The issuer
+    // defaults to OIDC_ISSUER; give a separate one if operators use a different directory.
+    OPERATOR_OIDC_ISSUER: z.string().optional(),
+    OPERATOR_OIDC_AUDIENCE: z.string().default('erm-operator'),
+    OPERATOR_OIDC_JWKS_URI: z.string().optional(),
+    WEB_OPERATOR_CLIENT_ID: z.string().default('erm-operator-console'),
+    // acr values that count as a second factor for operators, comma-separated (amr values like mfa always count).
+    OPERATOR_MFA_ACR_VALUES: z.string().default(''),
+    // The shared platform key, for automation only. Set to false once every operator signs in as themselves.
+    PLATFORM_KEY_ENABLED: z.enum(['true', 'false']).default('true').transform((v) => v === 'true'),
     ANCHOR_DIR: z.string().default('./var/anchors'),
     EVIDENCE_DIR: z.string().default('./var/evidence'),
     MAX_UPLOAD_MB: z.coerce.number().int().min(1).max(500).default(25),

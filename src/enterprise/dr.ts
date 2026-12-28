@@ -18,7 +18,8 @@ export const drillInput = z.object({
   rtoSeconds: z.number().int().min(0),
   checks: z.array(z.object({ name: z.string().min(1).max(100), ok: z.boolean(), detail: z.string().max(2000).optional() })).min(1).max(100),
   notes: z.string().max(4000).optional(),
-  performedBy: z.string().trim().min(2).max(200),
+  // Taken from the sign-in when an operator records the drill; the drill script with the shared key gives it.
+  performedBy: z.string().trim().min(2).max(200).optional(),
 });
 
 /** Days after which a drill of a kind is overdue. Half-yearly, as Indian regulators expect DR drills. */
@@ -96,7 +97,7 @@ export class DrService implements OnApplicationShutdown {
     return { checked: false, reason: 'no file older than 15 minutes yet' };
   }
 
-  async recordDrill(input: z.infer<typeof drillInput>) {
+  async recordDrill(input: z.infer<typeof drillInput> & { performedBy: string }) {
     const passed = input.checks.every((c) => c.ok) && input.rtoSeconds <= this.cfg.DR_RTO_TARGET_SECONDS && (input.rpoSeconds === null ? input.kind === 'backup_restore' : input.rpoSeconds <= this.cfg.DR_RPO_TARGET_SECONDS);
     const id = newId();
     await this.db.global((g) =>

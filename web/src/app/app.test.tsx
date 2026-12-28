@@ -6,7 +6,7 @@ import { App } from './App';
 import type { AppConfig } from '../auth/config';
 import { serviceState } from '../api/service-state';
 
-const DEV: AppConfig = { authMode: 'dev', oidc: { authority: '', clientId: 'erm-web', scope: 'openid' }, productName: 'Meridian' };
+const DEV: AppConfig = { authMode: 'dev', oidc: { authority: '', clientId: 'erm-web', scope: 'openid' }, operator: { authority: '', clientId: 'erm-operator-console', scope: 'openid' }, productName: 'Meridian' };
 const b64 = (o: object) => btoa(JSON.stringify(o)).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
 const token = (exp: number) => `${b64({ alg: 'HS256' })}.${b64({ sub: 's', tid: 't1', exp })}.sig`;
 

@@ -47,6 +47,8 @@ describe('web app hosting', () => {
     expect(r.body).toEqual({
       authMode: expect.any(String),
       oidc: { authority: 'https://login.example.in/realms/erm', clientId: 'erm-web', scope: 'openid profile email', audience: expect.any(String) },
+      // The operator console signs in with its own client and audience (ADR-128).
+      operator: { authority: 'https://login.example.in/realms/erm', clientId: 'erm-operator-console', scope: 'openid profile email', audience: 'erm-operator' },
       productName: 'Meridian',
     });
     expect(r.text).not.toMatch(/secret|password|key/i);

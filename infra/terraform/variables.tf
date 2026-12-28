@@ -48,6 +48,34 @@ variable "oidc_audience" {
   default = "erm-api"
 }
 
+# Operators sign in as themselves (ADR-128): their own audience and client; the issuer defaults to oidc_issuer.
+variable "operator_oidc_issuer" {
+  type    = string
+  default = ""
+}
+
+variable "operator_oidc_audience" {
+  type    = string
+  default = "erm-operator"
+}
+
+variable "operator_mfa_acr_values" {
+  description = "acr values that count as a second factor for operators, comma-separated"
+  type        = string
+  default     = ""
+}
+
+variable "web_operator_client_id" {
+  type    = string
+  default = "erm-operator-console"
+}
+
+variable "platform_key_enabled" {
+  description = "Keep the shared platform key for automation; set false once every operator has an account"
+  type        = bool
+  default     = true
+}
+
 variable "web_oidc_client_id" {
   description = "Client id of the web app at the identity provider (public client, code flow with PKCE)"
   type        = string

@@ -33,7 +33,8 @@ test('1. an administrator switches a task off and back on; the call log shows th
   await admin.getByRole('button', { name: 'Change limits and tasks' }).click();
   await admin.getByRole('dialog').getByRole('checkbox', { name: 'Possible duplicate risks' }).check();
   await admin.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
-  await expect(admin.getByText('AI settings saved')).toBeVisible();
+  // The first save's toast may still be showing: either one will do.
+  await expect(admin.getByText('AI settings saved').last()).toBeVisible();
 
   await admin.getByRole('link', { name: 'Open the call log' }).click();
   await expect(admin.getByRole('heading', { level: 1, name: 'AI call log' })).toBeVisible();

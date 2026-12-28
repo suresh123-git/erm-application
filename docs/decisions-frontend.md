@@ -188,3 +188,15 @@ The platform endpoints (tenants, dedicated databases, DR, jobs) accept one share
 
 ## ADR-127 The UI suite runs with the KMS test stand-in
 The web-e2e job and the sandbox test start the API with `KMS_DRIVER=stub`, which checks keys locally, so customer-key screens are tested end to end without an AWS account. The setting is refused in production.
+
+## ADR-128 Operators sign in as themselves
+Platform routes accept an operator's bearer token: issued by the identity provider for the operator audience (`erm-operator`), with a second factor shown in `amr` or an accepted `acr`, for a person in `platform_operator`. Roles are viewer, operator and admin; each route names the least role it needs (reads viewer, changes admin unless marked), and closing a tenant needs admin even through the status route. The shared platform key still works for automation while `PLATFORM_KEY_ENABLED` is on, and counts as admin, but every use is recorded as "Platform key". A browser never holds the key.
+
+## ADR-129 The operator trail is chained and records refusals
+Every successful platform change and every attempt refused for lack of a role goes into `platform_audit` before the response is sent: who, what, the target, the request details with secret-looking fields removed, and a SHA-256 hash over the entry and the previous hash. The table is append-only at the database. The console can recompute the chain and names the first broken entry.
+
+## ADR-130 The console is its own app inside the web build
+`/operator` has its own session (its own OIDC client and storage keys), its own API client that only ever sends the operator token, and its own shell with an inverted band, so nobody mistakes it for a customer workspace. It calls only `/v1/platform/*`; the UI suite fails if it calls anything else. Times are shown in India Standard Time, since the console belongs to no tenant.
+
+## ADR-131 Long platform operations stay on operations hosts
+Tenant database moves and recovery drills run from scripts on an operations host and report their results to the API; the console shows them and the command to run, but doesn't start them, so a copy or failover never depends on a browser tab staying open.

@@ -103,7 +103,7 @@ export function KeysPage() {
                   </span>
                   {canChange && (
                     <span className="row-actions">
-                      {k.status === 'registered' && (
+                      {k.status === 'pending' && (
                         <Button size="small" busy={act.isPending} onClick={() => act.mutate({ id: k.id, step: 'verify' })}>
                           {t('ent.verify')}
                         </Button>

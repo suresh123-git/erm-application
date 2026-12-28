@@ -1,4 +1,6 @@
-import { Body, Controller, Get, HttpCode, Module, Param, Patch, Post, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Module, Param, Patch, Post, Req, Res, UseGuards } from '@nestjs/common';
+import { ApiError } from '../common/errors.js';
+import { NeedsOperator, OperatorService, roleAtLeast, type PlatformRequest } from './operators.js';
 import type { Response } from 'express';
 import { z } from 'zod';
 import { ApiBearerAuth } from '@nestjs/swagger';
@@ -15,7 +17,8 @@ import { PlatformGuard } from './platform.guard.js';
 import { CreateTenant, createTenantSchema, TenantService } from './tenant.service.js';
 
 @ApiTags('Platform')
-@ApiHeader({ name: 'x-platform-key', required: true })
+@ApiHeader({ name: 'x-platform-key', required: false })
+@ApiBearerAuth()
 @Public()
 @UseGuards(PlatformGuard)
 @Controller('platform/tenants')
@@ -23,6 +26,7 @@ export class TenantController {
   constructor(
     private readonly tenants: TenantService,
     private readonly life: TenantLifecycleService,
+    private readonly operators: OperatorService,
   ) {}
 
   @Post()
@@ -32,6 +36,7 @@ export class TenantController {
   }
 
   @Post(':id/seed')
+  @NeedsOperator('operator')
   @HttpCode(200)
   reseed(@Param('id', new ZodPipe(uuidParam)) id: string) {
     return this.tenants.reseed(id);
@@ -45,12 +50,19 @@ export class TenantController {
   /** Suspend (sign-ins refused, jobs skip the tenant), reactivate, or close (start of offboarding). */
   @Post(':id/status')
   @HttpCode(200)
+  @NeedsOperator('operator')
   @ApiZodBody(statusChange)
-  status(@Param('id', new ZodPipe(uuidParam)) id: string, @Body(new ZodPipe(statusChange)) body: z.infer<typeof statusChange>) {
+  async status(@Req() req: PlatformRequest, @Param('id', new ZodPipe(uuidParam)) id: string, @Body(new ZodPipe(statusChange)) body: z.infer<typeof statusChange>) {
+    // Closing starts offboarding: admins only.
+    if (body.status === 'closed' && !roleAtLeast(req.platformActor!.role, 'admin')) {
+      await this.operators.record(req.platformActor!, 'POST /v1/platform/tenants/:id/status', 'refused', id, { need: 'admin', status: 'closed' });
+      throw new ApiError(HttpStatus.FORBIDDEN, 'forbidden', 'This needs the admin role');
+    }
     return this.life.setStatus(id, body);
   }
 
   @Patch(':id/limits')
+  @NeedsOperator('operator')
   @ApiZodBody(limitsUpdate)
   limits(@Param('id', new ZodPipe(uuidParam)) id: string, @Body(new ZodPipe(limitsUpdate)) body: z.infer<typeof limitsUpdate>) {
     return this.life.setLimits(id, body);
