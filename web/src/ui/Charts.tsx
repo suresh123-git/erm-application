@@ -228,6 +228,7 @@ export function TrendChart({
   label,
   periodLabel,
   height = 260,
+  integer = false,
 }: {
   periods: string[];
   series: { key: string; label: string; values: number[] }[];
@@ -235,11 +236,14 @@ export function TrendChart({
   label: string;
   periodLabel: (p: string) => string;
   height?: number;
+  /** Counts: every gridline on a whole number. */
+  integer?: boolean;
 }) {
   const { t } = useTranslation();
   const H = height;
   const [hover, setHover] = useState<number | null>(null);
-  const max = niceMax(Math.max(0, ...series.flatMap((s) => s.values)));
+  const top = niceMax(Math.max(0, ...series.flatMap((s) => s.values)));
+  const max = integer ? Math.max(4, Math.ceil(top / 4) * 4) : top;
   const n = periods.length;
   const x = (i: number) => PAD.left + (n <= 1 ? 0.5 : i / (n - 1)) * (W - PAD.left - PAD.right);
   const y = (v: number) => PAD.top + (1 - v / max) * (H - PAD.top - PAD.bottom);

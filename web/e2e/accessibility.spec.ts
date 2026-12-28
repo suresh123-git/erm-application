@@ -74,6 +74,15 @@ const SCREENS: [Person, string][] = [
   ['riskManager', '/reports/saved'],
   ['riskManager', '/reports/trends'],
   ['riskManager', '/reports/data'],
+  ['compliance', '/regulatory'],
+  ['compliance', '/regulatory/feeds'],
+  ['riskManager', '/risks/emerging'],
+  ['riskManager', '/risks/signals'],
+  ['riskManager', '/ai-governance'],
+  ['admin', '/admin/ai'],
+  ['auditor', '/admin/ai/calls'],
+  ['cro', '/reports/narratives'],
+  ['riskManager', '/work?tab=ai'],
 ];
 
 interface Violation {
@@ -158,6 +167,11 @@ const DETAILS: { who: Person; list: string; to: (id: string) => string; dialog?:
   { who: 'riskManager', list: '/v1/risks?q=fraud&limit=1', to: (id) => `/risks/${id}`, tab: 'Bow-tie' },
   { who: 'riskManager', list: '/v1/risks?q=ransomware&limit=1', to: (id) => `/risks/${id}`, tab: 'Related risks' },
   { who: 'riskManager', list: '/v1/risks?q=fraud&limit=1', to: (id) => `/risks/${id}`, tab: 'Loss estimates' },
+  { who: 'compliance', list: '/v1/reg-changes?status=new', to: (id) => `/regulatory/${id}`, dialog: 'Assign a reviewer' },
+  { who: 'riskManager', list: '/v1/emerging-risks', to: (id) => `/risks/emerging/${id}`, dialog: 'Promote to the register' },
+  { who: 'riskManager', list: '/v1/ai-systems', to: (id) => `/ai-governance/${id}` },
+  { who: 'cro', list: '/v1/ai-systems', via: (id) => `/v1/ai-systems/${id}`, pick: (s) => s.assessments?.[0]?.id, to: (id) => `/ai-governance/assessments/${id}` },
+  { who: 'auditor', list: '/v1/ai/calls', to: (id) => `/admin/ai/calls/${id}` },
 ];
 
 for (const theme of ['light', 'dark'] as const)

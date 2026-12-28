@@ -15,6 +15,8 @@ export function RisksLayout() {
     { to: '/risks/indicators', label: t('risk.nav.indicators'), show: p.can('INDICATOR', 'DISPLAY') || p.can('INDICATOR', 'CAPTURE') },
     { to: '/risks/graph', label: t('risk.nav.graph'), show: p.can('RISK', 'DISPLAY') },
     { to: '/risks/concentration', label: t('risk.nav.concentration'), show: p.can('RISK', 'DISPLAY') },
+    { to: '/risks/emerging', label: t('risk.nav.emerging'), show: p.can('EMERGING_RISK', 'DISPLAY') },
+    { to: '/risks/signals', label: t('risk.nav.signals'), show: p.can('EMERGING_RISK', 'DISPLAY') },
   ].filter((i) => i.show);
   return (
     <div className="area">

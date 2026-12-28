@@ -21,6 +21,7 @@ import { RecordHistory } from '../admin/RecordHistory';
 import { RiskForm } from './RiskForm';
 import { BowtieTab, RelatedRisksTab } from '../graph/Graph';
 import { RiskLossTab } from '../quant/Quant';
+import { AiAssist } from '../ai/Suggestions';
 import { StatusLabel } from './Register';
 
 type Kind = 'inherent' | 'residual' | 'target';
@@ -261,6 +262,15 @@ export function RiskDetailPage() {
             content: (
               <div className="stack">
                 {r.description && <p className="prose">{r.description}</p>}
+                <AiAssist
+                  targetId={r.id}
+                  orgUnitId={r.orgUnitId}
+                  invalidate={[rk.risk(r.id), rk.aggregate(r.id)]}
+                  asks={[
+                    { task: 'risk_category', label: t('ai.askCategory'), run: async () => data(await api.POST('/v1/ai/suggest/risk-category', { body: { riskId: r.id } as never })) },
+                    { task: 'duplicate_risks', label: t('ai.askDuplicates'), run: async () => data(await api.POST('/v1/ai/suggest/duplicate-risks', { body: { riskId: r.id } as never })) },
+                  ]}
+                />
                 <div className="form-row">
                   <Section title={t('risk.drivers')}>
                     {a!.drivers.length ? (

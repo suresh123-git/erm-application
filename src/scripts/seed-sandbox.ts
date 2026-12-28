@@ -14,7 +14,15 @@ const call: Call = async (method, path, o = {}) => {
   if (o.token) headers.authorization = `Bearer ${o.token}`;
   if (o.platformKey) headers['x-platform-key'] = o.platformKey;
   if (o.ifMatch) headers['if-match'] = o.ifMatch;
-  const res = await fetch(new URL(path, base), { method, headers, body: o.body === undefined ? undefined : JSON.stringify(o.body) });
+  let body: string | FormData | undefined = o.body === undefined ? undefined : JSON.stringify(o.body);
+  if (o.file) {
+    const form = new FormData();
+    for (const [k, v] of Object.entries(o.file.fields)) form.append(k, v);
+    form.append('file', new Blob([o.file.content], { type: o.file.type }), o.file.name);
+    body = form;
+    delete (headers as Record<string, string>)['content-type'];
+  }
+  const res = await fetch(new URL(path, base), { method, headers, body });
   const text = await res.text();
   return { status: res.status, body: text ? JSON.parse(text) : null, etag: res.headers.get('etag') ?? undefined };
 };

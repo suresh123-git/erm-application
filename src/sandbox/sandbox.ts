@@ -1,7 +1,13 @@
 import { SignJWT } from 'jose';
 
 /** Minimal HTTP client so the same seeder runs against a live server (fetch) or in tests (supertest). */
-export type Call = (method: 'GET' | 'POST' | 'PATCH' | 'PUT', path: string, opts?: { token?: string; platformKey?: string; body?: unknown; ifMatch?: string }) => Promise<{ status: number; body: any; etag?: string }>;
+/** `file` sends a multipart upload: the form fields plus one file under the field name `file`. */
+export type Upload = { fields: Record<string, string>; name: string; type: string; content: string };
+export type Call = (
+  method: 'GET' | 'POST' | 'PATCH' | 'PUT',
+  path: string,
+  opts?: { token?: string; platformKey?: string; body?: unknown; ifMatch?: string; file?: Upload },
+) => Promise<{ status: number; body: any; etag?: string }>;
 
 export interface SandboxResult {
   tenantId: string;
@@ -125,8 +131,9 @@ export async function seedSandbox(call: Call, opts: { platformKey: string; devSe
   const b6 = await seedResilience(must, call, { tokens, users, units, riskIds, code });
   await seedGovernance(must, call, { admin, tok, tokens, users, units, riskIds, controlId: ctl.id, code });
   await seedAnalytics(must, call, { tokens, users, riskIds, controlId: ctl.id, incidentId: inc.id });
+  const ai = await seedAi(must, call, { admin, tokens, users, units, riskIds, controlId: ctl.id });
 
-  return { tenantId, code, users, counts: { risks: riskIds.length, controls: 1, incidents: inc?.id ? 1 : 0, indicators: 1, boardPacks: 1, vendors: 2, processes: 2, assets: 3, auditEntities: 5, engagements: 2, policies: 4, scenarios: 3, portfolios: 1, reports: 3 }, vendorInvite: b6.invite };
+  return { tenantId, code, users, counts: { risks: riskIds.length, controls: 1, incidents: inc?.id ? 1 : 0, indicators: 1, boardPacks: 1, vendors: 2, processes: 2, assets: 3, auditEntities: 5, engagements: 2, policies: 4, scenarios: 3, portfolios: 1, reports: 3, ...ai }, vendorInvite: b6.invite };
 }
 
 type Must = (label: string, p: ReturnType<Call>, ok?: number[]) => ReturnType<Call>;
@@ -406,4 +413,103 @@ const SANDBOX_POLICY = {
 
 function plusDays(n: number) {
   return new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+}
+
+/**
+ * AI assistance, regulatory change, emerging risk and AI governance (B9). AI suggestions are made
+ * only when the API runs with a model (the local stub in development and the UI suite); everything
+ * else is seeded either way. The regulatory items are sandbox samples written for testing, not
+ * texts issued by any regulator, and say so.
+ */
+async function seedAi(
+  must: Must,
+  call: Call,
+  c: { admin: string; tokens: Record<string, string>; users: SandboxResult['users']; units: Record<string, string>; riskIds: string[]; controlId: string },
+): Promise<Record<string, number>> {
+  const { tokens: t, users: u, units } = c;
+  const [supplier, fraud] = c.riskIds as [string, string];
+  const on = (await must('ai settings', call('PUT', '/v1/ai/settings', { token: c.admin, body: { enabled: true, monthlyTokenLimit: 2_000_000 } }))).body;
+  const ai = !!on.platform?.provider;
+
+  // Regulatory change: map the call-back control to a requirement so an impact reaches its owner.
+  const frameworks = (await must('frameworks', call('GET', '/v1/frameworks', { token: t.compliance }))).body as { id: string; code: string }[];
+  const fw = frameworks.find((f) => f.code === 'IN_RBI_CYBER_2026') ?? frameworks[0]!;
+  const reqs = (await must('requirements', call('GET', `/v1/frameworks/${fw.id}/requirements`, { token: t.compliance }))).body as { id: string; parentId: string | null }[];
+  const parents = new Set(reqs.map((r) => r.parentId).filter(Boolean));
+  const leaf = reqs.find((r) => !parents.has(r.id))!;
+  await must('map control', call('PUT', `/v1/controls/${c.controlId}/requirements/${leaf.id}`, { token: t.compliance, body: {} }));
+  const feeds = (await must('feeds', call('GET', '/v1/reg-feeds', { token: t.compliance }))).body as { id: string; regulator: string; kind: string }[];
+  const manual = (reg: string) => feeds.find((f) => f.regulator === reg && f.kind === 'manual')!.id;
+  const note = 'Sandbox sample written for testing; not issued by any regulator.';
+  await must('intake', call('POST', '/v1/reg-changes/intake', { token: t.compliance, body: { feedId: manual('CERT-In'), items: [
+    { title: 'Sample advisory: report cyber incidents faster and review privileged access', text: `${note} Regulated entities shall report cyber security incidents within 6 hours of detection. Access to payment and vendor master systems shall be reviewed every quarter. Effective 2027-04-01.` },
+    { title: 'Sample advisory: patch internet-facing VPN appliances', text: `${note} Organisations must patch internet-facing VPN appliances within 14 days of a vendor fix and keep logs for 180 days.` },
+  ] } }));
+  await must('intake', call('POST', '/v1/reg-changes/intake', { token: t.compliance, body: { feedId: manual('MeitY'), items: [{ title: 'Sample notice: consent records for personal data', text: `${note} Data fiduciaries shall keep a record of each consent and its withdrawal.` }] } }));
+  const changes = (await must('changes', call('GET', '/v1/reg-changes', { token: t.compliance }))).body as { id: string; title: string }[];
+  const byTitle = (s: string) => changes.find((x) => x.title.includes(s))!.id;
+  const [incidents, vpn] = [byTitle('report cyber incidents'), byTitle('VPN')];
+  for (const id of [incidents, vpn]) {
+    await must('assign', call('POST', `/v1/reg-changes/${id}/assign`, { token: t.compliance, body: { reviewerId: u.compliance!.id } }));
+    if (ai) await must('analyse', call('POST', `/v1/reg-changes/${id}/analyse`, { token: t.compliance }));
+  }
+  if (ai) {
+    const sug = (await must('summary', call('GET', `/v1/ai/suggestions?targetId=${incidents}&status=pending`, { token: t.compliance }))).body as { id: string; kind: string }[];
+    for (const s of sug.filter((x) => x.kind === 'reg_summary')) await must('accept summary', call('POST', `/v1/ai/suggestions/${s.id}/decision`, { token: t.compliance, body: { decision: 'accept' } }));
+  }
+  await must('impact', call('PUT', `/v1/reg-changes/${incidents}/impacts`, { token: t.compliance, body: { requirementId: leaf.id, note: 'Quarterly review of access to vendor master data.' } }));
+  const ch = await must('change', call('GET', `/v1/reg-changes/${incidents}`, { token: t.compliance }));
+  await must('decide', call('POST', `/v1/reg-changes/${incidents}/decision`, { token: t.compliance, ifMatch: ch.etag, body: { decision: 'impact', note: 'Changes how often we review access to vendor master data.', dueInDays: 45 } }));
+
+  // Emerging risks and external signals.
+  const day = (n: number) => new Date(Date.now() + n * 864e5);
+  const watch = async (body: Record<string, unknown>) => (await must('emerging', call('POST', '/v1/emerging-risks', { token: t.riskManager, body: { ownerId: u.riskManager!.id, ...body } }))).body.id as string;
+  const deepfake = await watch({ title: 'Deepfake voice fraud against treasury', description: 'Attackers clone executive voices to authorise urgent payments.', horizon: '0-1y', velocity: 'fast', potentialImpact: 4, reviewOn: day(60).toISOString().slice(0, 10) });
+  await watch({ title: 'Quantum computers break today’s encryption', description: 'Data captured now could be read once large quantum computers exist.', horizon: '5y+', velocity: 'slow', potentialImpact: 5, reviewOn: day(180).toISOString().slice(0, 10) });
+  await watch({ title: 'Heat waves overload the Mumbai data centre', description: 'Longer, hotter summers push cooling past its design limits.', horizon: '1-3y', velocity: 'medium', potentialImpact: 3, reviewOn: day(-5).toISOString().slice(0, 10) });
+  const sig = (i: number, days: number, title: string) => ({ externalId: `sandbox-${i}`, title, publishedAt: day(-days).toISOString(), body: `${title}. Sandbox sample signal.` });
+  await must('signals', call('POST', '/v1/signals', { token: t.riskManager, body: { source: 'news', signals: [
+    sig(1, 4, 'Deepfake voice fraud against treasury teams reported at two banks'),
+    sig(2, 18, 'Deepfake voice fraud against treasury approvals grows, insurers warn'),
+    sig(3, 45, 'Deepfake voice fraud against treasury: first case in India'),
+    sig(4, 9, 'Heat wave warning for Mumbai extended by a week'),
+  ] } }));
+  const pending = ai ? ((await must('tag suggestions', call('GET', '/v1/ai/suggestions?kind=signal_tags&status=pending', { token: t.riskManager }))).body as { id: string; payload: { emergingRiskId?: string } }[]) : [];
+  for (const s of pending.filter((x) => x.payload.emergingRiskId === deepfake).slice(0, 2)) await must('accept tags', call('POST', `/v1/ai/suggestions/${s.id}/decision`, { token: t.riskManager, body: { decision: 'accept' } }));
+
+  // AI systems: a high-tier credit model with an assessment waiting for the CRO, and a vendor chatbot.
+  const credit = (await must('ai system', call('POST', '/v1/ai-systems', { token: t.riskManager, body: {
+    name: 'Retail credit scoring model', purpose: 'Scores retail loan applications for credit approval.', ownerId: u.riskManager!.id, orgUnitId: units.FIN ?? units.ROOT,
+    deployment: 'built_in_house', lifecycle: 'production', dataCategories: ['financial'], personalData: true, automatedDecisions: true, affects: ['applicants'],
+  } }))).body;
+  await must('ai system', call('POST', '/v1/ai-systems', { token: t.riskManager, body: {
+    name: 'Customer service chatbot', purpose: 'Answers account questions on the website and hands over to staff.', ownerId: u.riskManager!.id, orgUnitId: units.ROOT,
+    provider: 'Vendor product', deployment: 'vendor_product', lifecycle: 'pilot', dataCategories: ['contact'], personalData: true, affects: ['customers'],
+  } }));
+  const items = (await must('items', call('GET', '/v1/ai-systems/assessment-items', { token: t.riskManager }))).body as { id: string }[];
+  const a = (await must('assessment', call('POST', `/v1/ai-systems/${credit.id}/assessments`, { token: t.riskManager }))).body;
+  const answers = Object.fromEntries(items.map((i, n) => [i.id, { status: n % 5 === 0 ? 'partial' : n === 7 ? 'not_implemented' : 'implemented', evidence: 'Model risk policy v3; validation report 2026' }]));
+  await must('answers', call('PUT', `/v1/ai-assessments/${a.id}/answers`, { token: t.riskManager, ifMatch: `"${a.rowVersion}"`, body: { answers } }));
+  await must('submit', call('POST', `/v1/ai-assessments/${a.id}/submit`, { token: t.riskManager }));
+
+  // Suggestions waiting for a decision, and an evaluation of the configured model.
+  if (ai) {
+    await must('category', call('POST', '/v1/ai/suggest/risk-category', { token: t.riskManager, body: { riskId: fraud } }));
+    await must('duplicates', call('POST', '/v1/ai/suggest/duplicate-risks', { token: t.riskManager, body: { riskId: supplier } }));
+    await must('requirements', call('POST', '/v1/ai/suggest/control-requirements', { token: t.compliance, body: { controlId: c.controlId, frameworkId: fw.id } }));
+    await must('narrative', call('POST', '/v1/ai/suggest/narrative', { token: t.cro, body: { kind: 'risk_profile_summary' } }));
+    const doc = (await must('document', call('POST', '/v1/documents', { token: t.finOwner, file: {
+      fields: { objectType: 'CONTROL', objectId: c.controlId, title: 'Vendor bank change call-back log, Q3' },
+      name: 'callback-log-q3.txt', type: 'text/plain',
+      content: 'Vendor bank detail change call-back log.\nPeriod covered: 1 October 2026 to 31 December 2026.\nChange requests received: 14.\nCall-backs completed before payment: 13.\nOne request was rejected as fraudulent after the call-back.\nReviewed by the Head of Finance Operations.',
+    } }))).body;
+    await must('extraction', call('POST', '/v1/ai/suggest/evidence-extraction', { token: t.finOwner, body: { documentId: doc.id, fields: [
+      { name: 'period', description: 'the period the log covers' },
+      { name: 'requests', description: 'how many change requests were received' },
+      { name: 'callbacks', description: 'how many call-backs were completed before payment' },
+      { name: 'reviewer', description: 'who reviewed the log' },
+    ] } }));
+    await must('evaluation', call('POST', '/v1/ai/evaluations', { token: c.admin }));
+  }
+  return { regChanges: 3, emergingRisks: 3, aiSystems: 3, aiSuggestions: ai ? 6 : 0 };
 }

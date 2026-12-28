@@ -149,3 +149,21 @@ Reports are built from the API’s datasets as rows or totals, with filters suit
 
 ## ADR-114 Charts follow one system
 Line charts use four validated categorical colours in fixed order, assigned to groups by name so a filter never repaints them; more than four groups draw the four largest and the table has all. Lines are 2px, points at least 8px, axes split into round steps, line-end labels are pushed apart so they never overprint, text uses text colours, and every chart has a table view and a keyboard-readable hover layer.
+
+## ADR-115 AI output is marked, explained and never applied by itself
+Every AI suggestion appears in one card style: a "Suggested by AI" badge, what it proposes, the evidence (quotes marked in the source text, the figures a draft may use), why, the confidence where the model gives one, who asked and when, and, for those who may read the call log, a link to the prompt as sent. Nothing changes until a person accepts. Accept and Reject appear only for people who hold the right the API checks for that kind of record (RISK CHANGE for a risk, COMPLIANCE CHANGE for a control, EVIDENCE UPLOAD for a document, REG_CHANGE REVIEW, EMERGING_RISK CHANGE); everyone else sees the suggestion read-only.
+
+## ADR-116 People pick which parts of a list suggestion to accept
+Suggestions made of several items (possible duplicates, requirements a control meets, requirements a regulatory change affects, facts found in a document) list each with its own tick box, all ticked to start; Accept sends only the ticked ones. Drafted summaries are edited in place before accepting; numbers that aren't in the computed figures are flagged after acceptance, as the API reports them.
+
+## ADR-117 A highlight only marks text that is really there
+Facts found in a document are marked in the viewer only when the text at the stored positions equals the quote, so a highlight never points at the wrong words (another version, a converted file). Quotes are always shown in the card as well, so nothing depends on the highlight.
+
+## ADR-118 AI stays out of the way when it's off
+The AI panels, buttons and My work tab content appear only when AI is on for the workspace and the task isn't switched off. Turning AI on asks for confirmation and states what the platform does: personal data replaced before sending, Indian regions only, a person accepts every suggestion, every call logged. When no model is set up for the installation, the settings page says so instead of offering a switch that would fail.
+
+## ADR-119 The UI suite and sandbox run on the local stub model
+The web-e2e CI job and the sandbox test start the API with `AI_PROVIDER=stub`: a deterministic stand-in that answers from the request's own context, so AI screens are tested end to end with no model account and no data leaving the runner. Production uses Amazon Bedrock in India (ADR-066). Sandbox regulatory items are labelled as samples written for testing, not as texts from any regulator.
+
+## ADR-120 Assessments read as answers once submitted
+An AI assessment being filled in shows choices for each NIST AI RMF item; once submitted or approved, each answer is shown as words (In place, Partly, Not in place, Doesn't apply) instead of disabled controls, which are hard to read. The assessor never sees an approve button for their own assessment; the screen says why. ISO/IEC 42001 objectives are shown by number only, since the standard's text is licensed.

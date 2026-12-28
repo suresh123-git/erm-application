@@ -27,6 +27,8 @@ export const MORE: NavItem[] = [
   { key: 'audit', to: '/audit', anyOf: [['AUDIT', 'DISPLAY']], milestone: 'F7' },
   { key: 'policies', to: '/policies', anyOf: [['POLICY', 'DISPLAY']], milestone: 'F7' },
   { key: 'quant', to: '/quantification', anyOf: [['QUANT', 'DISPLAY']], milestone: 'F8' },
+  { key: 'regulatory', to: '/regulatory', anyOf: [['REG_CHANGE', 'DISPLAY']], milestone: 'F9' },
+  { key: 'aiGovernance', to: '/ai-governance', anyOf: [['AI_SYSTEM', 'DISPLAY']], milestone: 'F9' },
   { key: 'projects', to: '/projects', anyOf: [['PROJECT', 'DISPLAY']], milestone: 'F10' },
   { key: 'esg', to: '/esg', anyOf: [['ESG', 'DISPLAY']], milestone: 'F10' },
   {
@@ -34,7 +36,7 @@ export const MORE: NavItem[] = [
     to: '/admin',
     icon: 'admin',
     // Only administrative permissions: many roles can display org units or workflows for their own work.
-    anyOf: [['IAM_USER', 'DISPLAY'], ['IAM_ROLE', 'DISPLAY'], ['CONFIG', 'CHANGE'], ['ORG_UNIT', 'CHANGE'], ['TENANT', 'SECURITY'], ['TENANT', 'EXPORT'], ['INTEGRATION', 'DISPLAY'], ['SECURITY_EVENT', 'DISPLAY']],
+    anyOf: [['IAM_USER', 'DISPLAY'], ['IAM_ROLE', 'DISPLAY'], ['CONFIG', 'CHANGE'], ['ORG_UNIT', 'CHANGE'], ['TENANT', 'SECURITY'], ['TENANT', 'EXPORT'], ['INTEGRATION', 'DISPLAY'], ['SECURITY_EVENT', 'DISPLAY'], ['AI', 'CONFIGURE'], ['AI', 'LOGS']],
     milestone: 'F2',
   },
 ];
