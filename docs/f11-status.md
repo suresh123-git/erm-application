@@ -24,9 +24,11 @@ Suresh chose to add per-person operator sign-in before building the console (28 
 - The console's dates called the staff settings route (refused without a staff session); the console now formats in India Standard Time without it.
 - Refused attempts read as if they happened ("Closed the tenant"); they now say "Tried to close the tenant (needs the admin role)".
 - The job history listed 200 runs at once; it shows 25 at a time.
+- The audit chain hashed missing fields as `null` while the database dropped them, so an entry with such a field would break the chain check; details are now hashed exactly as stored, with a test.
+- The preview's sample data needed a staff user for every call, which stopped the console from starting there.
 
 **Checks:**
-- Backend: new operator tests (no second factor, tenant tokens, unknown and disabled operators, roles, refusals recorded, the key recorded as the key, secrets kept out of the trail, append-only, own-account and last-admin rules, health, the key switched off).
+- Backend: 410 tests pass, 8 of them new for operators (no second factor, tenant tokens, unknown and disabled operators, roles, refusals recorded, the key recorded as the key, secrets kept out of the trail, append-only, own-account and last-admin rules, health, the key switched off).
 - Web: 198 tests (8 new for the console and one for the key fix), with axe.
-- UI suite: 3 new console workflows (create, suspend, reactivate, close by role; a viewer changes nothing; operators and the chain), the console never calling a staff route, and the accessibility audit over 7 console screens in both themes.
+- UI suite: 343 checks pass, including 3 new console workflows (create, suspend, reactivate, close by role; a viewer changes nothing; operators and the chain), the console never calling a staff route, and the accessibility audit over 7 console screens in both themes.
 - Preview updated with a platform operator persona; platform changes are switched off there.
