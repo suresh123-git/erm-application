@@ -11,6 +11,7 @@ import { TextField } from '../../ui/Field';
 import { Dialog } from '../../ui/Dialog';
 import { Empty, ErrorState, Loading } from '../../ui/States';
 import { useToast } from '../../ui/Misc';
+import { DocumentAi, MarkedText, useDocumentRanges } from '../ai/Assist';
 
 const ACCEPT = '.pdf,.png,.jpg,.jpeg,.txt,.log,.csv,.docx,.xlsx,.pptx,.eml';
 const size = (b: number) => (b < 1024 ? `${b} B` : b < 1024 ** 2 ? `${(b / 1024).toFixed(0)} KB` : `${(b / 1024 ** 2).toFixed(1)} MB`);
@@ -25,10 +26,11 @@ export function ScanStatus({ status }: { status: string }) {
  * text is shown as text. The file is fetched with the user's token and shown from a local object URL in
  * a sandboxed frame, so nothing in it can run.
  */
-export function DocumentViewer({ id, version, onClose }: { id: string; version?: number; onClose: () => void }) {
+export function DocumentViewer({ id, version, onClose, canUpload = false }: { id: string; version?: number; onClose: () => void; canUpload?: boolean }) {
   const { t } = useTranslation();
   const f = useFormat();
   const doc = useDocument(id);
+  const ranges = useDocumentRanges(id, version ?? doc.data?.currentVersion);
   const [view, setView] = useState<{ url: string; mime: string; text: string | null } | null>(null);
   const [error, setError] = useState<unknown>(null);
   const v = version ?? doc.data?.currentVersion;
@@ -73,7 +75,7 @@ export function DocumentViewer({ id, version, onClose }: { id: string; version?:
         ) : !view ? (
           <Loading lines={4} />
         ) : view.text !== null ? (
-          <pre className="viewer__text">{view.text}</pre>
+          <MarkedText text={view.text} ranges={ranges} />
         ) : view.mime.startsWith('image/') ? (
           <img src={view.url} alt={doc.data?.title ?? ''} className="viewer__img" />
         ) : (
@@ -85,6 +87,7 @@ export function DocumentViewer({ id, version, onClose }: { id: string; version?:
           SHA-256 {ver.sha256} · <ScanStatus status={ver.scanStatus} />
         </p>
       )}
+      <DocumentAi documentId={id} version={v} canUpload={canUpload} />
     </Dialog>
   );
 }
@@ -217,7 +220,7 @@ export function EvidencePanel({ objectType, objectId, canUpload }: { objectType:
           ))}
         </ul>
       )}
-      {viewing && <DocumentViewer id={viewing} onClose={() => setViewing(null)} />}
+      {viewing && <DocumentViewer id={viewing} canUpload={canUpload} onClose={() => setViewing(null)} />}
     </div>
   );
 }

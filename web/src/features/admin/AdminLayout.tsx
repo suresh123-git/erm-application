@@ -18,6 +18,7 @@ export const ADMIN_SECTIONS: { key: string; to: string; anyOf: [string, string][
   { key: 'integrations', to: '/admin/integrations', anyOf: [['INTEGRATION', 'DISPLAY']] },
   { key: 'security', to: '/admin/security', anyOf: [['SECURITY_EVENT', 'DISPLAY'], ['AUDIT_LOG', 'DISPLAY']] },
   { key: 'data', to: '/admin/data', anyOf: [['TENANT', 'EXPORT'], ['CONFIG', 'TRANSPORT'], ['EVIDENCE', 'LEGAL_HOLD']] },
+  { key: 'ai', to: '/admin/ai', anyOf: [['AI', 'CONFIGURE'], ['AI', 'LOGS']] },
 ];
 
 export function useAdminSections() {

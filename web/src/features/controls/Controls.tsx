@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { AiAssist } from '../ai/Suggestions';
 import { useQuery } from '@tanstack/react-query';
 import { Link, Outlet, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
@@ -338,6 +339,30 @@ export function PlanTest({ control, onClose }: { control: Control; onClose: () =
   );
 }
 
+/** AI suggestions of framework requirements a control meets (AIA-02), choosing among the framework's real ones. */
+function RequirementsAi({ controlId, orgUnitId }: { controlId: string; orgUnitId: string }) {
+  const { t } = useTranslation();
+  const fws = useFrameworks();
+  const [fw, setFw] = useState('');
+  const frameworkId = fw || fws.data?.[0]?.id || '';
+  return (
+    <AiAssist
+      targetId={controlId}
+      orgUnitId={orgUnitId}
+      title={t('ai.reqPanel')}
+      invalidate={[ck.links(controlId), ck.control(controlId)]}
+      extra={
+        <SelectField label={t('ai.framework')} hideLabel value={frameworkId} onChange={(e) => setFw(e.target.value)} options={(fws.data ?? []).map((f) => ({ value: f.id, label: f.name }))} />
+      }
+      asks={
+        frameworkId
+          ? [{ task: 'control_requirements', label: t('ai.askRequirements'), run: async () => data(await api.POST('/v1/ai/suggest/control-requirements', { body: { controlId, frameworkId } as never })) }]
+          : []
+      }
+    />
+  );
+}
+
 export function ControlPage() {
   const { id = '' } = useParams();
   const { t } = useTranslation();
@@ -455,6 +480,7 @@ export function ControlPage() {
             label: t('ctl.tab.requirements', { count: l?.requirements.length ?? 0 }),
             content: (
               <div className="stack" style={{ gap: 12 }}>
+                <RequirementsAi controlId={x.id} orgUnitId={x.orgUnitId} />
                 <Can object="COMPLIANCE" activity="CHANGE" orgUnitId={x.orgUnitId}>
                   <div>
                     <Button size="small" onClick={() => setDialog('req')}>

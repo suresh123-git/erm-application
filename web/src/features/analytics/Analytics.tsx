@@ -708,7 +708,7 @@ export function TrendsPage() {
             </div>
           }
         >
-          <TrendChart periods={tr.periods} series={groupBy ? drawn : drawn.map((s) => ({ ...s, label: measureLabel }))} format={fmt} label={measureLabel} periodLabel={(p) => f.shortDate(p)} />
+          <TrendChart periods={tr.periods} series={groupBy ? drawn : drawn.map((s) => ({ ...s, label: measureLabel }))} format={fmt} label={measureLabel} periodLabel={(p) => f.shortDate(p)} integer={fn === 'count'} />
         </ChartFrame>
       )}
     </>

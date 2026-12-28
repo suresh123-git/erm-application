@@ -33,6 +33,7 @@ export function ReportsLayout() {
     { to: '/reports/designer', label: t('rp.nav.designer'), show: p.can('REPORT', 'DISPLAY') },
     { to: '/reports/trends', label: t('rp.nav.trends'), show: p.can('REPORT', 'DISPLAY') },
     { to: '/reports/data', label: t('rp.nav.data'), show: p.can('REPORT', 'DISPLAY') },
+    { to: '/reports/narratives', label: t('rp.nav.narratives'), show: p.can('REPORT', 'DISPLAY') },
   ].filter((i) => i.show);
   return (
     <div className="area">

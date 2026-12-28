@@ -48,6 +48,11 @@ const policies = () => import('../features/policies/Policies');
 const quant = () => import('../features/quant/Quant');
 const graph = () => import('../features/graph/Graph');
 const analytics = () => import('../features/analytics/Analytics');
+const aiAdmin = () => import('../features/ai/AiAdmin');
+const aiAssist = () => import('../features/ai/Assist');
+const regulatory = () => import('../features/regulatory/Regulatory');
+const emerging = () => import('../features/emerging/Emerging');
+const aigov = () => import('../features/aigov/AiGovernance');
 import { ComingSoon, NotFound, RouteError } from '../pages/Placeholders';
 import { AuthCallbackPage, SignedOutPage, SignInPage } from '../pages/SignIn';
 import { PermissionProvider } from '../perm/permissions';
@@ -128,6 +133,9 @@ export function routes(config: AppConfig) {
                 { path: 'integrations', element: page(integrations, 'IntegrationsPage') },
                 { path: 'security', element: page(secdata, 'SecurityPage') },
                 { path: 'data', element: page(secdata, 'DataPage') },
+                { path: 'ai', element: page(aiAdmin, 'AiSettingsPage') },
+                { path: 'ai/calls', element: page(aiAdmin, 'AiCallsPage') },
+                { path: 'ai/calls/:id', element: page(aiAdmin, 'AiCallPage') },
                 { path: '*', element: <NotFound /> },
               ],
             },
@@ -145,6 +153,9 @@ export function routes(config: AppConfig) {
                 { path: 'indicators', element: page(monitoring, 'IndicatorsPage') },
                 { path: 'graph', element: page(graph, 'GraphPage') },
                 { path: 'concentration', element: page(graph, 'ConcentrationPage') },
+                { path: 'emerging', element: page(emerging, 'EmergingRisksPage') },
+                { path: 'emerging/:id', element: page(emerging, 'EmergingRiskPage') },
+                { path: 'signals', element: page(emerging, 'SignalsPage') },
                 { path: ':id', element: page(riskDetail, 'RiskDetailPage') },
                 { path: ':id/edit', element: page(riskDetail, 'EditRiskPage') },
               ],
@@ -199,6 +210,7 @@ export function routes(config: AppConfig) {
                 { path: 'saved/:id', element: page(analytics, 'SavedReportPage') },
                 { path: 'trends', element: page(analytics, 'TrendsPage') },
                 { path: 'data', element: page(analytics, 'DataStatusPage') },
+                { path: 'narratives', element: page(aiAssist, 'NarrativesPage') },
               ],
             },
             { path: '/import', element: page(importer, 'ImportWizard') },
@@ -245,6 +257,18 @@ export function routes(config: AppConfig) {
                 { path: 'exposure', element: page(cyber, 'ExposurePage') },
               ],
             },
+            {
+              path: '/regulatory',
+              element: page(regulatory, 'RegLayout'),
+              children: [
+                { index: true, element: page(regulatory, 'RegChangesPage') },
+                { path: 'feeds', element: page(regulatory, 'FeedsPage') },
+                { path: ':id', element: page(regulatory, 'RegChangePage') },
+              ],
+            },
+            { path: '/ai-governance', element: page(aigov, 'AiSystemsPage') },
+            { path: '/ai-governance/assessments/:id', element: page(aigov, 'AiAssessmentPage') },
+            { path: '/ai-governance/:id', element: page(aigov, 'AiSystemPage') },
             {
               path: '/quantification',
               element: page(quant, 'QuantLayout'),

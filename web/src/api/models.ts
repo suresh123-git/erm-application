@@ -1898,3 +1898,217 @@ export interface Trend {
   periods: string[];
   series: { key: string; points: { period: string; value: number; change: number | null; changePct: number | null }[] }[];
 }
+
+// ---------- AI assistance, regulatory change, emerging risk, AI governance (F9) ----------
+
+export type AiTask = 'risk_category' | 'control_requirements' | 'duplicate_risks' | 'evidence_extraction' | 'narrative' | 'reg_summary' | 'reg_impact' | 'signal_tags';
+export interface AiSettings {
+  platform: { provider: string | null; region: string; models: { standard: string; fast: string } | null; allowedRegions: string[] };
+  enabled: boolean;
+  monthlyTokenLimit: number;
+  disabledTasks: AiTask[];
+  tokensUsedThisMonth: number;
+}
+export type SuggestionStatus = 'pending' | 'accepted' | 'rejected' | 'expired' | 'superseded';
+export type SuggestionTarget = 'RISK' | 'CONTROL' | 'DOCUMENT' | 'REG_CHANGE' | 'SIGNAL' | 'REPORT' | 'ENGAGEMENT';
+export interface Suggestion {
+  id: string;
+  kind: AiTask;
+  targetType: SuggestionTarget;
+  targetId: string | null;
+  payload: Record<string, any>;
+  rationale: string | null;
+  confidence: number | null;
+  status: SuggestionStatus;
+  requestedBy: string;
+  decidedBy: string | null;
+  createdAt: string;
+  citations?: { documentId?: string; version?: number; start: number; end: number; quote: string }[];
+  callId?: string;
+  decidedAt?: string | null;
+  decisionNote?: string | null;
+  applied?: Record<string, unknown> | null;
+}
+export interface AiCall {
+  id: string;
+  task: string;
+  purposeType: string | null;
+  purposeId: string | null;
+  provider: string;
+  model: string;
+  region: string;
+  redactions: number;
+  inputTokens: number;
+  outputTokens: number;
+  latencyMs: number;
+  status: 'ok' | 'error' | 'refused' | 'invalid_output';
+  error: string | null;
+  userId: string | null;
+  createdAt: string;
+  promptRedacted?: string;
+  response?: string | null;
+}
+export interface AiEvaluation {
+  id: string;
+  provider: string;
+  model: string;
+  metrics: { byTask: Record<string, { cases: number; passed: number; accuracy: number }>; accuracy: number; thresholds: { accuracy: number; groundingViolations: number }; p50LatencyMs: number; groundingViolations: number };
+  passed: boolean;
+  createdBy: string;
+  createdAt: string;
+}
+export interface AiMonitoring {
+  acceptance: { kind: string; recentAcceptance: number | null; baselineAcceptance: number | null; dropPoints: number | null; recentDecided: number }[];
+  calls: { calls7d: number; invalid7d: number; errors7d: number; p95Latency7d: number; p95LatencyPrior: number; tokensThisMonth: number };
+  lastEvaluation: { passed: boolean; metrics: AiEvaluation['metrics']; createdAt: string } | null;
+  alerts: { kind: string; message: string; [k: string]: unknown }[];
+}
+export interface DocumentFact {
+  id: string;
+  version: number;
+  name: string;
+  value: string;
+  quote: string;
+  charStart: number;
+  charEnd: number;
+  suggestionId: string;
+  acceptedBy: string;
+  acceptedAt: string;
+}
+
+export interface RegFeed {
+  id: string;
+  regulator: string;
+  name: string;
+  kind: 'rss' | 'html_links' | 'manual';
+  url: string | null;
+  linkPattern: string | null;
+  enabled: boolean;
+  note: string | null;
+  lastPolledAt: string | null;
+  lastStatus: string | null;
+}
+export type RegChangeStatus = 'new' | 'in_review' | 'impact' | 'no_impact' | 'closed';
+export interface RegChangeRow {
+  id: string;
+  changeNo: string;
+  regulator: string;
+  title: string;
+  url: string | null;
+  publishedAt: string | null;
+  status: RegChangeStatus;
+  reviewerId: string | null;
+  createdAt: string;
+}
+export interface RegChange extends RegChangeRow {
+  feedId: string;
+  excerpt: string | null;
+  summary: string | null;
+  decisionNote: string | null;
+  decidedBy: string | null;
+  decidedAt: string | null;
+  version: number;
+  impacts: { requirementId: string; ref: string; title: string; framework: string; note: string | null; addedBy: string; addedAt: string }[];
+  issues: { id: string; issueNo: string; title: string; status: string; ownerId: string; controlId: string }[];
+  suggestions: { id: string; kind: AiTask; status: SuggestionStatus; createdAt: string }[];
+}
+
+export type Horizon = '0-1y' | '1-3y' | '3-5y' | '5y+';
+export interface EmergingRiskRow {
+  id: string;
+  erNo: string;
+  title: string;
+  description: string;
+  categoryId: string | null;
+  horizon: Horizon;
+  velocity: 'slow' | 'medium' | 'fast';
+  potentialImpact: number;
+  status: 'watch' | 'assess' | 'promoted' | 'dismissed';
+  ownerId: string;
+  reviewOn: string;
+  promotedRiskId: string | null;
+  dismissedReason: string | null;
+  createdBy: string;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+  signals: number;
+  trend: 'rising' | 'stable' | 'falling';
+}
+export interface EmergingRisk extends Omit<EmergingRiskRow, 'signals' | 'trend'> {
+  trend: { direction: 'rising' | 'stable' | 'falling'; lastThreeMonths: number; previousThreeMonths: number; months: { month: string; n: number; rising: number; falling: number }[] };
+  signals: { id: string; source: string; title: string; url: string | null; publishedAt: string; trend: string | null; taggedBy: 'ai' | 'person' | null }[];
+}
+export interface Signal {
+  id: string;
+  source: string;
+  title: string;
+  url: string | null;
+  publishedAt: string;
+  categoryId: string | null;
+  emergingRiskId: string | null;
+  trend: 'rising' | 'stable' | 'falling' | null;
+  taggedBy: 'ai' | 'person' | null;
+}
+
+export type AiTier = 'high' | 'medium' | 'low';
+export interface AiSystemRow {
+  id: string;
+  systemNo: string;
+  name: string;
+  purpose: string;
+  ownerId: string;
+  orgUnitId: string;
+  vendorId: string | null;
+  provider: string | null;
+  model: string | null;
+  deployment: 'built_in_house' | 'vendor_product' | 'embedded_in_vendor_service' | 'api_model';
+  lifecycle: 'idea' | 'development' | 'pilot' | 'production' | 'retired';
+  dataCategories: string[];
+  personalData: boolean;
+  automatedDecisions: boolean;
+  affects: string[];
+  riskTier: AiTier;
+  tierBasis: string[];
+  tierOverride: AiTier | null;
+  tierOverrideReason: string | null;
+  effectiveTier: AiTier;
+  managedByPlatform: boolean;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+  latestAssessment?: string | null;
+}
+export interface AiScores {
+  overall: number;
+  iso42001: Record<string, number | null>;
+  functions: Record<string, { score: number; gaps: string[] }>;
+}
+export interface AiSystem extends AiSystemRow {
+  assessments: { id: string; version: number; status: 'draft' | 'submitted' | 'approved' | 'returned'; scores: AiScores | null; assessorId: string; approverId: string | null; approvedAt: string | null; createdAt: string }[];
+  risks: { id: string; riskNo: string; title: string }[];
+  needsAssessment: boolean;
+}
+export interface AssessmentItem {
+  id: string;
+  fn: 'GOVERN' | 'MAP' | 'MEASURE' | 'MANAGE';
+  iso: string;
+  text: string;
+}
+export type AnswerStatus = 'implemented' | 'partial' | 'not_implemented' | 'not_applicable';
+export interface AiAssessment {
+  id: string;
+  systemId: string;
+  version: number;
+  status: 'draft' | 'submitted' | 'approved' | 'returned';
+  answers: Record<string, { status: AnswerStatus; evidence?: string }>;
+  scores: AiScores | null;
+  live: AiScores;
+  assessorId: string;
+  approverId: string | null;
+  approvedAt: string | null;
+  note: string | null;
+  createdAt: string;
+  rowVersion: number;
+  items: AssessmentItem[];
+}

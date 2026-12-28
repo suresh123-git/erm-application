@@ -189,6 +189,20 @@ export function installPreviewApi(who: Persona = persona) {
       return json(((data['/v1/control-tests'] ?? []) as { status: string; period: string; controlId: string }[]).filter((x) => (!sp.get('status') || x.status === sp.get('status')) && (!sp.get('period') || x.period === sp.get('period')) && (!sp.get('controlId') || x.controlId === sp.get('controlId'))));
     }
     if (method === 'GET' && path === '/v1/documents') return json([]);
+    // ---- AI assistance, regulatory change, emerging risk, AI governance (F9)
+    if (method === 'GET' && ['/v1/ai/suggestions', '/v1/reg-changes', '/v1/ai/calls'].includes(path) && Array.isArray(data[path])) {
+      const sp = url.searchParams;
+      const is = (k: string, v: unknown) => !sp.get(k) || sp.get(k) === v;
+      type Row = Record<string, unknown>;
+      const keep: Record<string, (r: Row) => boolean> = {
+        '/v1/ai/suggestions': (r) => is('status', r.status) && is('kind', r.kind) && is('targetType', r.targetType) && is('targetId', r.targetId),
+        '/v1/reg-changes': (r) => is('status', r.status) && is('regulator', r.regulator),
+        '/v1/ai/calls': (r) => is('task', r.task) && is('status', r.status) && is('purposeId', r.purposeId),
+      };
+      return json((data[path] as Row[]).filter(keep[path]!));
+    }
+    if (method !== 'GET' && (path.startsWith('/v1/ai/') || path.startsWith('/v1/reg-') || path.startsWith('/v1/emerging-risks') || path.startsWith('/v1/signals') || path.startsWith('/v1/ai-systems') || path.startsWith('/v1/ai-assessments')))
+      return problem(409, 'preview', 'The preview has no AI model and keeps no changes here: accepting suggestions, asking for new ones and changes to regulatory items, emerging risks and AI systems are switched off.');
     // ---- quantification, risk graph and analytics (F8)
     if (method === 'POST' && path === '/v1/analytics/query') {
       const def = body as QueryDef;

@@ -5,7 +5,8 @@ import { startApp, token, type TestApp } from './helpers.js';
 
 let t: TestApp;
 beforeAll(async () => {
-  t = await startApp();
+  // The local stub model, so the sandbox seeds AI suggestions as it does for the UI suite.
+  t = await startApp({ AI_PROVIDER: 'stub' });
 });
 afterAll(() => t.close());
 
@@ -14,6 +15,10 @@ const call: Call = async (method, path, o = {}) => {
   if (o.token) r = r.set('authorization', `Bearer ${o.token}`);
   if (o.platformKey) r = r.set('x-platform-key', o.platformKey);
   if (o.ifMatch) r = r.set('if-match', o.ifMatch);
+  if (o.file) {
+    for (const [k, v] of Object.entries(o.file.fields)) r = r.field(k, v);
+    r = r.attach('file', Buffer.from(o.file.content), { filename: o.file.name, contentType: o.file.type });
+  }
   const res = o.body === undefined ? await r : await r.send(o.body as object);
   return { status: res.status, body: res.body, etag: res.headers.etag };
 };
@@ -70,5 +75,18 @@ describe('sandbox tenant for the frontend team', () => {
     expect((await t.http.get('/v1/analytics/reports').set(await as('cro')).expect(200)).body).toHaveLength(2);
     expect((await t.http.get('/v1/analytics/reports').set(await as('riskManager')).expect(200)).body).toHaveLength(3);
     expect((await t.http.get('/v1/analytics/status').set(await as('riskManager')).expect(200)).body.snapshots).toHaveLength(3);
+    // F9: AI on with suggestions waiting, a regulatory change decided with an issue for the control
+    // owner, emerging risks with AI-tagged signals, and a credit model assessment waiting for the CRO.
+    expect((await t.http.get('/v1/ai/settings').set(await as('riskManager')).expect(200)).body).toMatchObject({ enabled: true, platform: { provider: 'stub' } });
+    const pending = (await t.http.get('/v1/ai/suggestions?status=pending').set(await as('riskManager')).expect(200)).body as { kind: string }[];
+    expect(new Set(pending.map((x) => x.kind))).toEqual(new Set(['risk_category', 'duplicate_risks', 'control_requirements', 'narrative', 'evidence_extraction', 'reg_summary', 'reg_impact', 'signal_tags']));
+    const changes = (await t.http.get('/v1/reg-changes').set(await as('compliance')).expect(200)).body as { id: string; status: string }[];
+    expect(changes.map((x) => x.status).sort()).toEqual(['impact', 'in_review', 'new']);
+    const decided = (await t.http.get(`/v1/reg-changes/${changes.find((x) => x.status === 'impact')!.id}`).set(await as('compliance')).expect(200)).body;
+    expect(decided.issues).toHaveLength(1);
+    expect(((await t.http.get('/v1/emerging-risks').set(await as('riskManager')).expect(200)).body as unknown[]).length).toBe(3);
+    const systems = (await t.http.get('/v1/ai-systems').set(await as('cro')).expect(200)).body as { name: string; latestAssessment: string | null }[];
+    expect(systems.find((x) => x.name === 'Retail credit scoring model')!.latestAssessment).toBe('submitted');
+    expect(systems).toHaveLength(3);
   });
 });
