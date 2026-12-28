@@ -30,6 +30,11 @@ export function screenFor(n: NotificationItem): string | null {
   if (n.templateCode.startsWith('work.')) return typeof p.userId === 'string' ? `/admin/people/${p.userId}` : '/work?tab=held';
   if (n.templateCode.startsWith('delegation.')) return '/work?tab=away';
   if (n.templateCode.startsWith('webhook.')) return '/admin/integrations';
+  if (n.templateCode.startsWith('project.escalation_') && typeof p.id === 'string') return `/projects/escalations/${p.id}`;
+  if (n.templateCode === 'esg.data_requested') return '/work?tab=esg';
+  if (n.templateCode.startsWith('esg.value_') && typeof p.id === 'string') return `/esg/values/${p.id}`;
+  if (n.templateCode.startsWith('tenant.key_')) return '/admin/keys';
+  if (n.templateCode.startsWith('config.promotion_')) return typeof p.id === 'string' ? `/admin/promotions/${p.id}` : '/admin/promotions';
   if (n.path?.startsWith('/')) return null;
   return null;
 }

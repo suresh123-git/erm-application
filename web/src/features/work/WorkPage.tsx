@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { MySuggestions } from '../ai/Assist';
+import { MyEsgData } from '../esg/Esg';
+import { MyProjects } from '../projects/Projects';
 import { Link, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { api, data } from '../../api/client';
@@ -375,6 +377,8 @@ export function WorkPage() {
           { id: 'governance', label: asks ? t('work.toAnswerN', { count: asks }) : t('work.toAnswer'), content: <Governance /> },
           { id: 'requests', label: t('work.myRequests'), content: <MyRequests /> },
           { id: 'ai', label: t('work.aiSuggestions'), content: <MySuggestions /> },
+          { id: 'projects', label: t('work.myProjects'), content: <MyProjects /> },
+          { id: 'esg', label: t('work.esgData'), content: <MyEsgData /> },
           { id: 'held', label: t('work.held'), content: <Held /> },
           { id: 'away', label: t('work.away'), content: <Away /> },
         ]}

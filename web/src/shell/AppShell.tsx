@@ -119,6 +119,11 @@ export function AppShell() {
             <span className="visually-hidden">{navOpen ? t('nav.closeMenu') : t('nav.openMenu')}</span>
           </Button>
           <SearchBox />
+          {me.data?.tenant.kind === 'sandbox' && (
+            <Link to="/admin/promotions" className="sandbox-mark" title={t('ent.sandboxMarkHint')}>
+              {t('ent.sandboxMark')}
+            </Link>
+          )}
           <Link to="/notifications" className="bell" aria-label={unread ? t('notif.bellUnread', { count: unread }) : t('notif.bell')}>
             <Icon name="bell" size={20} />
             {unread > 0 && (

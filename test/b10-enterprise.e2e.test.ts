@@ -29,6 +29,10 @@ const call: Call = async (method, path, o = {}) => {
   if (o.token) r = r.set('authorization', `Bearer ${o.token}`);
   if (o.platformKey) r = r.set('x-platform-key', o.platformKey);
   if (o.ifMatch) r = r.set('if-match', o.ifMatch);
+  if (o.file) {
+    for (const [k, v] of Object.entries(o.file.fields)) r = r.field(k, v);
+    r = r.attach('file', Buffer.from(o.file.content), { filename: o.file.name, contentType: o.file.type });
+  }
   const res = o.body === undefined ? await r : await r.send(o.body as object);
   return { status: res.status, body: res.body, etag: res.headers.etag };
 };
@@ -91,7 +95,7 @@ describe('dedicated databases (ENT-01)', () => {
     await t.http.post('/v1/risks').set(await as('riskManager')).send({ title: 'Written after the move', orgUnitId: unit, categoryId: cats[0].id, ownerId: owner }).expect(201);
     expect(await rows(ded, tenantId, 'change_log')).toBeGreaterThan(before);
     const stale = await rows(t.owner, tenantId, 'risk');
-    expect(stale).toBe(6); // the shared database still holds the copy taken at the move
+    expect(stale).toBe(8); // the shared database still holds the copy taken at the move
 
     // The dedicated database refuses to evict the tenant it serves.
     await expect(mover.evict(tenantId, 'ded')).rejects.toThrow(/lives in "ded"/);

@@ -36,7 +36,6 @@ describe('app shell and sign-in', () => {
     await userEvent.type(screen.getByRole('textbox', { name: /Development token/ }), token(Math.floor(Date.now() / 1000) + 3600));
     await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Projects' })).toBeInTheDocument();
-    expect(screen.getByText('Projects comes next')).toBeInTheDocument();
   });
 
   it('rejects an expired development token', async () => {

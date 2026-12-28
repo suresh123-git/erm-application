@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { test as base, expect, type Page } from '@playwright/test';
 import { AUTH_FILE } from './global-setup';
 
-export type Person = 'admin' | 'cro' | 'riskManager' | 'compliance' | 'auditor' | 'board' | 'finOwner' | 'itOwner' | 'tester' | 'employee' | 'tprm' | 'bcm' | 'opsHead' | 'security' | 'cae' | 'intAuditor' | 'policyMgr' | 'auditChair' | 'extAuditor';
+export type Person = 'admin' | 'cro' | 'riskManager' | 'compliance' | 'auditor' | 'board' | 'finOwner' | 'itOwner' | 'tester' | 'employee' | 'tprm' | 'bcm' | 'opsHead' | 'security' | 'cae' | 'intAuditor' | 'policyMgr' | 'auditChair' | 'extAuditor' | 'projectMgr' | 'esgMgr' | 'admin2' | 'sbxAdmin';
 interface Sandbox {
   tenantId: string;
   code: string;

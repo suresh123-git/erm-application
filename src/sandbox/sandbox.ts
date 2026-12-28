@@ -16,6 +16,9 @@ export interface SandboxResult {
   counts: Record<string, number>;
   /** One-time vendor portal invite for the sandbox's sample vendor contact (sandbox only). */
   vendorInvite?: string;
+  /** Code of the sandbox copy that has a configuration promotion waiting in this tenant. */
+  sandboxCode?: string;
+  sandboxTenantId?: string;
 }
 
 const PEOPLE: [key: string, name: string, unit: string, role: string][] = [
@@ -35,6 +38,9 @@ const PEOPLE: [key: string, name: string, unit: string, role: string][] = [
   ['cae', 'Lakshmi Narayan (Chief audit executive)', 'ROOT', 'CHIEF_AUDIT_EXECUTIVE'],
   ['intAuditor', 'Rohan Mehta (Internal auditor)', 'ROOT', 'INTERNAL_AUDITOR'],
   ['policyMgr', 'Ananya Iyer (Policy manager)', 'ROOT', 'POLICY_MANAGER'],
+  ['projectMgr', 'Karan Malhotra (Project manager)', 'FIN', 'PROJECT_MANAGER'],
+  ['esgMgr', 'Shreya Kulkarni (ESG manager)', 'ROOT', 'ESG_MANAGER'],
+  ['admin2', 'Nikhil Rao (Second administrator)', 'ROOT', 'TENANT_ADMIN'],
 ];
 
 const RISKS: [title: string, unit: 'FIN' | 'IT', category: string, owner: 'finOwner' | 'itOwner', inh: [number, number], res: [number, number]][] = [
@@ -60,8 +66,9 @@ export async function seedSandbox(call: Call, opts: { platformKey: string; devSe
   };
   const tenant = (await must('tenant', call('POST', '/v1/platform/tenants', { platformKey: opts.platformKey, body: { code, name: `Sandbox ${code}`, admin: { idpSubject: `admin@${code}`, email: `admin@${code}.example`, name: 'Sandbox admin' } } }))).body;
   const tenantId: string = tenant.tenant.id;
-  const tok = (sub: string) =>
-    new SignJWT({ tid: tenantId }).setProtectedHeader({ alg: 'HS256' }).setSubject(sub).setIssuer('erm-dev').setAudience(opts.audience ?? 'erm-api').setIssuedAt().setExpirationTime('8h').sign(new TextEncoder().encode(opts.devSecret));
+  const tokFor = (tid: string, sub: string) =>
+    new SignJWT({ tid }).setProtectedHeader({ alg: 'HS256' }).setSubject(sub).setIssuer('erm-dev').setAudience(opts.audience ?? 'erm-api').setIssuedAt().setExpirationTime('8h').sign(new TextEncoder().encode(opts.devSecret));
+  const tok = (sub: string) => tokFor(tenantId, sub);
   const admin = await tok(`admin@${code}`);
   const units: Record<string, string> = { ROOT: tenant.rootOrgUnitId };
   for (const [c, name] of [['FIN', 'Finance'], ['IT', 'Technology']]) {
@@ -132,8 +139,9 @@ export async function seedSandbox(call: Call, opts: { platformKey: string; devSe
   await seedGovernance(must, call, { admin, tok, tokens, users, units, riskIds, controlId: ctl.id, code });
   await seedAnalytics(must, call, { tokens, users, riskIds, controlId: ctl.id, incidentId: inc.id });
   const ai = await seedAi(must, call, { admin, tokens, users, units, riskIds, controlId: ctl.id });
+  const ent = await seedEnterprise(must, call, { admin, tokens, users, units, riskIds, cats, approve, tenantId, code, platformKey: opts.platformKey, tokFor });
 
-  return { tenantId, code, users, counts: { risks: riskIds.length, controls: 1, incidents: inc?.id ? 1 : 0, indicators: 1, boardPacks: 1, vendors: 2, processes: 2, assets: 3, auditEntities: 5, engagements: 2, policies: 4, scenarios: 3, portfolios: 1, reports: 3, ...ai }, vendorInvite: b6.invite };
+  return { tenantId, code, users, counts: { risks: riskIds.length, controls: 1, incidents: inc?.id ? 1 : 0, indicators: 1, boardPacks: 1, vendors: 2, processes: 2, assets: 3, auditEntities: 5, engagements: 2, policies: 4, scenarios: 3, portfolios: 1, reports: 3, ...ai, ...ent.counts }, vendorInvite: b6.invite, sandboxCode: ent.sandboxCode, sandboxTenantId: ent.sandboxTenantId };
 }
 
 type Must = (label: string, p: ReturnType<Call>, ok?: number[]) => ReturnType<Call>;
@@ -512,4 +520,125 @@ async function seedAi(
     await must('evaluation', call('POST', '/v1/ai/evaluations', { token: c.admin }));
   }
   return { regChanges: 3, emergingRisks: 3, aiSystems: 3, aiSuggestions: ai ? 6 : 0 };
+}
+
+/**
+ * Project, ESG and enterprise sample data (B10): a program of three projects with risk registers,
+ * one risk escalated at the threshold and waiting for the risk team, one escalation already linked,
+ * and a vendor risk that recurs across all three projects; two ESG reporting years, the earlier one
+ * approved and locked, the current one part way through collection and review with a restatement and
+ * a rejected figure; two climate risks; a customer key registered and verified, waiting for a second
+ * administrator; and a sandbox copy whose configuration promotion waits in this tenant.
+ */
+async function seedEnterprise(
+  must: Must,
+  call: Call,
+  c: {
+    admin: string;
+    tokens: Record<string, string>;
+    users: SandboxResult['users'];
+    units: Record<string, string>;
+    riskIds: string[];
+    cats: Record<string, string>;
+    approve: (objectId: string, approver: string) => Promise<void>;
+    tenantId: string;
+    code: string;
+    platformKey: string;
+    tokFor: (tid: string, sub: string) => Promise<string>;
+  },
+) {
+  const t = c.tokens;
+  const u = (k: string) => c.users[k]!.id;
+  // Projects (PRJ-01, PRJ-02)
+  const program = (await must('program', call('POST', '/v1/programs', { token: t.projectMgr, body: { name: 'Finance systems renewal', description: 'Replaces the ledger, treasury and supplier systems by mid-2027.', orgUnitId: c.units.FIN, managerId: u('projectMgr') } }))).body;
+  const projects: string[] = [];
+  for (const [name, phase, budget] of [
+    ['ERP migration', 'execution', 45_000_000],
+    ['Treasury platform rollout', 'planning', 18_000_000],
+    ['Supplier portal rebuild', 'initiation', 9_500_000],
+  ] as const) {
+    projects.push((await must(`project ${name}`, call('POST', '/v1/projects', { token: t.projectMgr, body: { name, programId: program.id, orgUnitId: c.units.FIN, managerId: u('projectMgr'), sponsorId: u('cro'), memberIds: [u('finOwner')], phase, budget, startDate: '2026-07-01', endDate: '2027-06-30' } }))).body.id);
+  }
+  const prisk = async (p: number, title: string, owner: string, l: number, i: number, cat: string, extra: Record<string, unknown> = {}) =>
+    (await must(`project risk ${title}`, call('POST', `/v1/projects/${projects[p]}/risks`, { token: t[owner], body: { title, ownerId: u(owner), likelihood: l, impact: i, categoryId: c.cats[cat], ...extra } }))).body;
+  const ledger = await prisk(0, 'Legacy ledger balances fail reconciliation', 'finOwner', 3, 4, 'TECHNOLOGY', { cause: 'Chart of accounts mapping is incomplete', consequence: 'Cut-over is delayed and the close slips', response: 'reduce', responsePlan: 'Three trial migrations with sign-off on each reconciliation' });
+  await prisk(0, 'Cut-over weekend overruns', 'projectMgr', 2, 3, 'OP_EXECUTION', { response: 'reduce' });
+  await prisk(1, 'Bank connectivity testing slips', 'projectMgr', 3, 3, 'TECHNOLOGY');
+  const portal = await prisk(2, 'Supplier portal shows bank details to the wrong supplier', 'projectMgr', 2, 5, 'OP_EXTERNAL_FRAUD');
+  // The same partner exposure in every project: systemic for the program, not yet escalated.
+  for (const p of [0, 1, 2]) await prisk(p, 'Implementation partner staff leave mid-project', 'projectMgr', 3, 4, 'THIRD_PARTY', { response: 'transfer' });
+  // Raising the ledger risk to 16 passes the threshold of 15: an escalation waits for the risk team.
+  const raised = (await must('raise risk', call('PATCH', `/v1/project-risks/${ledger.id}`, { token: t.finOwner, ifMatch: `"${ledger.version}"`, body: { likelihood: 4 } }))).body;
+  if (!raised.escalatedNow) throw new Error('ledger risk did not escalate');
+  // An earlier escalation, linked to the enterprise payment fraud risk.
+  const manual = (await must('escalate', call('POST', '/v1/project-escalations', { token: t.projectMgr, body: { projectRiskIds: [portal.id], reason: 'Wrong bank details on the portal would feed straight into vendor payments' } }))).body;
+  await must('link escalation', call('POST', `/v1/project-escalations/${manual.id}/decision`, { token: t.riskManager, body: { decision: 'link', enterpriseRiskId: c.riskIds[1], comment: 'Covered by the payment fraud risk; its controls apply' } }));
+
+  // ESG (ESG-01, ESG-02)
+  const period = async (code: string, startsOn: string, endsOn: string, dueOn: string) => (await must(`esg period ${code}`, call('POST', '/v1/esg/periods', { token: t.esgMgr, body: { code, startsOn, endsOn, dueOn } }))).body.id as string;
+  const fy26 = await period('FY2025-26', '2025-04-01', '2026-03-31', '2026-05-15');
+  const fy27 = await period('FY2026-27', '2026-04-01', '2027-03-31', '2027-05-15');
+  const plan: [owner: string, unit: string, values: Record<string, [number, number]>][] = [
+    ['finOwner', 'FIN', { SCOPE1_EMISSIONS: [1310, 1240], SCOPE2_EMISSIONS: [905, 860], TURNOVER_CR: [588, 640], EMPLOYEES_TOTAL: [412, 436], EMPLOYEES_WOMEN: [118, 139] }],
+    ['itOwner', 'IT', { SCOPE1_EMISSIONS: [290, 310], SCOPE2_EMISSIONS: [1520, 1420], EMPLOYEES_TOTAL: [188, 204], EMPLOYEES_WOMEN: [47, 58], WATER_CONSUMPTION: [6200, 5900] }],
+  ];
+  for (const [owner, unit, values] of plan) {
+    for (const p of [fy26, fy27]) await must('esg request', call('POST', '/v1/esg/requests', { token: t.esgMgr, body: { periodId: p, metricCodes: Object.keys(values), orgUnitIds: [c.units[unit]], ownerId: u(owner) } }));
+  }
+  type Val = { id: string; metricCode: string; periodId: string; version: number };
+  const mine = async (owner: string) => (await must('my esg values', call('GET', '/v1/me/esg-values', { token: t[owner] }))).body as Val[];
+  const submit = async (owner: string, v: Val, value: number, extra: Record<string, unknown> = {}) =>
+    (await must(`submit ${v.metricCode}`, call('POST', `/v1/esg/values/${v.id}/submit`, { token: t[owner], ifMatch: `"${v.version}"`, body: { value, method: 'Meter readings, fuel invoices and HR records', ...extra } }))).body as Val;
+  const review = async (v: Val, decision: 'approve' | 'reject', comment?: string) =>
+    (await must(`review ${v.metricCode}`, call('POST', `/v1/esg/values/${v.id}/review`, { token: t.esgMgr, ifMatch: `"${v.version}"`, body: { decision, comment } }))).body as Val;
+  // Last year: everything approved, then the year is locked.
+  for (const [owner, , values] of plan) for (const v of (await mine(owner)).filter((x) => x.periodId === fy26)) await review(await submit(owner, v, values[v.metricCode]![0]), 'approve');
+  await must('lock year', call('POST', `/v1/esg/periods/${fy26}/lock`, { token: t.esgMgr }));
+  // This year: finance submits everything with fuel invoices as Scope 1 evidence, and restates Scope 2 after approval.
+  for (const v of (await mine('finOwner')).filter((x) => x.periodId === fy27)) {
+    let evidenceIds: string[] = [];
+    if (v.metricCode === 'SCOPE1_EMISSIONS') {
+      const doc = (await must('esg evidence', call('POST', '/v1/documents', { token: t.finOwner, file: {
+        fields: { objectType: 'ESG_VALUE', objectId: v.id, title: 'Diesel and LPG invoices, April to November 2026' },
+        name: 'fuel-invoices-fy27.txt', type: 'text/plain',
+        content: 'Sandbox sample written for testing.\nDiesel for generators: 182,400 litres.\nLPG for the canteen: 9,600 kg.\nEmission factors: India GHG Program, 2024 edition.',
+      } }))).body;
+      evidenceIds = [doc.id];
+    }
+    const done = await review(await submit('finOwner', v, plan[0]![2][v.metricCode]![1], { evidenceIds }), 'approve');
+    if (v.metricCode === 'SCOPE2_EMISSIONS') await submit('finOwner', done, 884, { restatementReason: 'The November electricity bill for the Pune office arrived after approval' });
+  }
+  // Technology has sent four of five figures; one was sent back.
+  for (const v of (await mine('itOwner')).filter((x) => x.periodId === fy27)) {
+    const value = plan[1]![2][v.metricCode]![1];
+    if (['SCOPE1_EMISSIONS', 'SCOPE2_EMISSIONS', 'EMPLOYEES_TOTAL'].includes(v.metricCode)) await review(await submit('itOwner', v, value), 'approve');
+    if (v.metricCode === 'EMPLOYEES_WOMEN') await review(await submit('itOwner', v, 85), 'reject', 'This looks like the total for the whole of technology; give the women employees only');
+  }
+  for (const [metricCode, value] of [['WOMEN_SHARE', 33], ['SCOPE1_EMISSIONS', 1400]] as const) await must('esg target', call('PUT', '/v1/esg/targets', { token: t.esgMgr, body: { metricCode, periodId: fy27, value } }));
+  // Climate risks on the register.
+  for (const [title, cat, climateType, timeHorizon, scenario, financialImpact] of [
+    ['Monsoon flooding at the Chennai warehouse', 'ESG_CLIMATE_PHYSICAL_ACUTE', 'physical_acute', 'medium', 'NGFS current policies', 120_000_000],
+    ['Carbon pricing raises freight costs', 'ESG_CLIMATE_TRANSITION_POLICY', 'transition_policy', 'long', 'NGFS net zero 2050', 65_000_000],
+  ] as const) {
+    const r = (await must('climate risk', call('POST', '/v1/risks', { token: t.finOwner, body: { title, orgUnitId: c.units.FIN, categoryId: c.cats[cat], ownerId: u('finOwner') } }))).body;
+    await must('submit climate risk', call('POST', `/v1/risks/${r.id}/submit`, { token: t.finOwner }));
+    await c.approve(r.id, 'riskManager');
+    await must('climate', call('PUT', `/v1/risks/${r.id}/climate`, { token: t.riskManager, body: { climateType, timeHorizon, scenario, financialImpact } }));
+  }
+
+  // Customer key (ENT-02): registered and verified, waiting for a second administrator. Skipped where KMS is off.
+  let keys = 0;
+  const key = await must('key', call('POST', '/v1/encryption/keys', { token: c.admin, body: { keyArn: 'arn:aws:kms:ap-south-1:111122223333:key/1b2c3d4e-0000-4000-8000-00000000f10a' } }), [201, 409]);
+  if (key.status === 201) {
+    await must('verify key', call('POST', `/v1/encryption/keys/${key.body.id}/verify`, { token: c.admin }));
+    keys = 1;
+  }
+
+  // Sandbox (ENT-04): a copy of this tenant proposes a new risk category.
+  const sandbox = (await must('sandbox', call('POST', `/v1/platform/tenants/${c.tenantId}/sandboxes`, { platformKey: c.platformKey, body: { code: `${c.code}-sbx` } }))).body;
+  const sbAdmin = await c.tokFor(sandbox.sandbox.id, `admin@${c.code}`);
+  await must('sandbox category', call('POST', '/v1/risk-categories', { token: sbAdmin, body: { code: 'ESG_SUPPLY_CHAIN', name: 'Supply chain emissions' } }));
+  await must('promotion', call('POST', '/v1/config/promotions', { token: sbAdmin, body: { parts: ['riskCategories'], note: 'Adds the supply chain emissions category for the 2027 taxonomy' } }));
+
+  return { sandboxCode: sandbox.sandbox.code as string, sandboxTenantId: sandbox.sandbox.id as string, counts: { programs: 1, projects: 3, esgPeriods: 2, climateRisks: 2, keys, promotions: 1 } };
 }

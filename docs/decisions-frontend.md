@@ -167,3 +167,24 @@ The web-e2e CI job and the sandbox test start the API with `AI_PROVIDER=stub`: a
 
 ## ADR-120 Assessments read as answers once submitted
 An AI assessment being filled in shows choices for each NIST AI RMF item; once submitted or approved, each answer is shown as words (In place, Partly, Not in place, Doesn't apply) instead of disabled controls, which are hard to read. The assessor never sees an approve button for their own assessment; the screen says why. ISO/IEC 42001 objectives are shown by number only, since the standard's text is licensed.
+
+## ADR-121 People see before saving that a project risk will escalate
+The risk dialog shows the score as likelihood and impact change and says plainly when it reaches the project's threshold, because saving it sends the risk to the risk team. Project risks use the same risk terrain as the register, with contours at 5, 10 and the project's threshold; a score at the threshold is shown as critical. Only holders of PROJECT ESCALATE see the decision on an escalation; creating an enterprise risk asks for a category and owner, and a rejection needs a reason the project manager reads.
+
+## ADR-122 Project members and ESG data owners work from My work
+Most people who keep a project register or supply an ESG figure hold no project or ESG role. Their part lives under My work (My projects, ESG data), not in areas whose navigation depends on roles; the project and figure pages open for them as the API allows, without links to screens that would refuse them.
+
+## ADR-123 ESG evidence attaches to the figure
+Evidence for a figure is uploaded on the figure itself, so the person asked for it can attach it under the normal evidence permission and the BRSR Core readiness check sees it. The submit dialog lists the figure's documents to send with it and uploads new ones in place.
+
+## ADR-124 Separation of duties is shown, not just enforced
+Where the API refuses one person both steps, the screen does not offer the second: no review on a figure you sent, no activation of a key you registered, no apply or reject on a promotion you requested. Each says in one line who does it instead.
+
+## ADR-125 The app knows when it is in a sandbox
+`/v1/me` carries the tenant's kind. A sandbox shows a "Sandbox" marker in the top bar, and the promotions page changes with it: a sandbox asks and sees outcomes, production previews and decides. When production changed after a request, the page shows what would change now and the person applying confirms they checked it.
+
+## ADR-126 No operator console until operators sign in as themselves
+The platform endpoints (tenants, dedicated databases, DR, jobs) accept one shared platform key. A browser console would put that key in a web page and record no person against an action, so UPL-01..04 wait for per-person operator sign-in with MFA and an audit trail; operations keep using the runbooks and scripts meanwhile.
+
+## ADR-127 The UI suite runs with the KMS test stand-in
+The web-e2e job and the sandbox test start the API with `KMS_DRIVER=stub`, which checks keys locally, so customer-key screens are tested end to end without an AWS account. The setting is refused in production.

@@ -53,6 +53,9 @@ const aiAssist = () => import('../features/ai/Assist');
 const regulatory = () => import('../features/regulatory/Regulatory');
 const emerging = () => import('../features/emerging/Emerging');
 const aigov = () => import('../features/aigov/AiGovernance');
+const projects = () => import('../features/projects/Projects');
+const esg = () => import('../features/esg/Esg');
+const enterprise = () => import('../features/admin/Enterprise');
 import { ComingSoon, NotFound, RouteError } from '../pages/Placeholders';
 import { AuthCallbackPage, SignedOutPage, SignInPage } from '../pages/SignIn';
 import { PermissionProvider } from '../perm/permissions';
@@ -136,6 +139,9 @@ export function routes(config: AppConfig) {
                 { path: 'ai', element: page(aiAdmin, 'AiSettingsPage') },
                 { path: 'ai/calls', element: page(aiAdmin, 'AiCallsPage') },
                 { path: 'ai/calls/:id', element: page(aiAdmin, 'AiCallPage') },
+                { path: 'keys', element: page(enterprise, 'KeysPage') },
+                { path: 'promotions', element: page(enterprise, 'PromotionsPage') },
+                { path: 'promotions/:id', element: page(enterprise, 'PromotionPage') },
                 { path: '*', element: <NotFound /> },
               ],
             },
@@ -270,6 +276,32 @@ export function routes(config: AppConfig) {
             { path: '/ai-governance/assessments/:id', element: page(aigov, 'AiAssessmentPage') },
             { path: '/ai-governance/:id', element: page(aigov, 'AiSystemPage') },
             {
+              path: '/projects',
+              element: page(projects, 'ProjectsLayout'),
+              children: [
+                { index: true, element: page(projects, 'ProjectsPage') },
+                { path: 'programs', element: page(projects, 'ProgramsPage') },
+                { path: 'programs/:id', element: page(projects, 'ProgramPage') },
+                { path: 'risks/:id', element: page(projects, 'ProjectRiskPage') },
+                { path: 'escalations', element: page(projects, 'EscalationsPage') },
+                { path: 'escalations/:id', element: page(projects, 'EscalationPage') },
+                { path: ':id', element: page(projects, 'ProjectPage') },
+              ],
+            },
+            {
+              path: '/esg',
+              element: page(esg, 'EsgLayout'),
+              children: [
+                { index: true, element: page(esg, 'EsgSummaryPage') },
+                { path: 'brsr', element: page(esg, 'BrsrPage') },
+                { path: 'collection', element: page(esg, 'CollectionPage') },
+                { path: 'review', element: page(esg, 'ReviewPage') },
+                { path: 'metrics', element: page(esg, 'MetricsPage') },
+                { path: 'climate', element: page(esg, 'ClimatePage') },
+                { path: 'values/:id', element: page(esg, 'EsgValuePage') },
+              ],
+            },
+            {
               path: '/quantification',
               element: page(quant, 'QuantLayout'),
               children: [
@@ -310,7 +342,7 @@ export function routes(config: AppConfig) {
                 { path: ':id', element: page(policies, 'PolicyPage') },
               ],
             },
-            ...ALL_NAV.filter((n) => !['/', '/work', '/admin', '/risks', '/controls', '/compliance', '/events', '/reports', '/vendors', '/continuity', '/cyber', '/audit', '/policies'].includes(n.to)).flatMap((n) => [
+            ...ALL_NAV.filter((n) => !['/', '/work', '/admin', '/risks', '/controls', '/compliance', '/events', '/reports', '/vendors', '/continuity', '/cyber', '/audit', '/policies', '/projects', '/esg'].includes(n.to)).flatMap((n) => [
               { path: n.to, element: <ComingSoon /> },
               { path: `${n.to}/*`, element: <ComingSoon /> },
             ]),

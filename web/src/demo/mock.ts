@@ -7,7 +7,7 @@ import { evaluate } from './analytics-eval';
  * Reads come from the captured answers; changes are kept in memory for this tab only.
  * Built only with `vite build --mode demo`; the production build never includes this file.
  */
-export type Persona = 'admin' | 'riskManager' | 'riskOwner' | 'cro' | 'compliance' | 'tester' | 'tprm' | 'bcm' | 'security' | 'cae' | 'policyMgr' | 'employee';
+export type Persona = 'admin' | 'riskManager' | 'riskOwner' | 'cro' | 'compliance' | 'tester' | 'tprm' | 'bcm' | 'security' | 'cae' | 'policyMgr' | 'projectMgr' | 'esgMgr' | 'employee';
 export const PERSONAS: { id: Persona; label: string }[] = [
   { id: 'riskManager', label: 'Arjun Menon, risk manager' },
   { id: 'riskOwner', label: 'Sanjay Pillai, risk owner (IT)' },
@@ -19,6 +19,8 @@ export const PERSONAS: { id: Persona; label: string }[] = [
   { id: 'security', label: 'Aditya Bose, security analyst' },
   { id: 'cae', label: 'Lakshmi Narayan, chief audit executive' },
   { id: 'policyMgr', label: 'Ananya Iyer, policy manager' },
+  { id: 'projectMgr', label: 'Karan Malhotra, project manager' },
+  { id: 'esgMgr', label: 'Shreya Kulkarni, ESG manager' },
   { id: 'employee', label: 'Ravi Kumar, employee' },
   { id: 'admin', label: 'Sandbox admin, tenant administrator' },
 ];
@@ -189,6 +191,32 @@ export function installPreviewApi(who: Persona = persona) {
       return json(((data['/v1/control-tests'] ?? []) as { status: string; period: string; controlId: string }[]).filter((x) => (!sp.get('status') || x.status === sp.get('status')) && (!sp.get('period') || x.period === sp.get('period')) && (!sp.get('controlId') || x.controlId === sp.get('controlId'))));
     }
     if (method === 'GET' && path === '/v1/documents') return json([]);
+    // ---- projects, ESG, customer keys and sandbox promotions (F10a)
+    if (method === 'GET' && ['/v1/projects', '/v1/project-risks', '/v1/project-escalations', '/v1/config/promotions'].includes(path) && Array.isArray(data[path])) {
+      const sp = url.searchParams;
+      const is = (k: string, v: unknown) => !sp.get(k) || sp.get(k) === v;
+      type Row = Record<string, unknown>;
+      const keep: Record<string, (r: Row) => boolean> = {
+        '/v1/projects': (r) => is('status', r.status) && is('programId', r.programId),
+        '/v1/project-risks': (r) => is('enterpriseRiskId', r.enterpriseRiskId) && (!sp.get('minScore') || Number(r.score) >= Number(sp.get('minScore'))),
+        '/v1/project-escalations': (r) => is('status', r.status),
+        '/v1/config/promotions': (r) => is('status', r.status),
+      };
+      return json((data[path] as Row[]).filter(keep[path]!));
+    }
+    if (method === 'GET' && path === '/v1/esg/values') {
+      const sp = url.searchParams;
+      const rows = (data[`esgvalues:${sp.get('periodId')}`] ?? []) as { status: string; metricCode?: string }[];
+      return json(rows.filter((r) => (!sp.get('status') || r.status === sp.get('status')) && (!sp.get('metricCode') || r.metricCode === sp.get('metricCode'))));
+    }
+    if (method === 'GET' && path === '/v1/esg/reports/summary' && url.searchParams.get('format') === 'csv') return problem(409, 'preview', 'Downloads are switched off in the preview.');
+    if (method === 'GET' && (path === '/v1/esg/reports/summary' || path === '/v1/esg/reports/brsr-core')) {
+      const k = `${path}?periodId=${url.searchParams.get('periodId')}`;
+      if (k in data) return json(data[k]);
+    }
+    if (method !== 'GET' && ['/v1/programs', '/v1/projects', '/v1/project-risks', '/v1/project-escalations', '/v1/esg/', '/v1/encryption/keys', '/v1/config/promotions'].some((x) => path.startsWith(x)))
+      return problem(409, 'preview', 'The preview keeps no changes to projects, ESG figures, encryption keys or promotions. Open the sandbox to try them.');
+    if (method !== 'GET' && /^\/v1\/risks\/[^/]+\/climate$/.test(path)) return problem(409, 'preview', 'The preview keeps no changes to climate attributes.');
     // ---- AI assistance, regulatory change, emerging risk, AI governance (F9)
     if (method === 'GET' && ['/v1/ai/suggestions', '/v1/reg-changes', '/v1/ai/calls'].includes(path) && Array.isArray(data[path])) {
       const sp = url.searchParams;

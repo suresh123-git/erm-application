@@ -21,6 +21,8 @@ const OBJECTS: Record<string, { table: string; owner: string }> = {
   ISSUE: { table: 'issue', owner: 'owner_id' },
   AUDIT_WORKPAPER: { table: 'audit_workpaper', owner: 'preparer_id' },
   POLICY: { table: 'policy', owner: 'owner_id' },
+  // ESG figures (ESG-02): the person asked for the value attaches its evidence.
+  ESG_VALUE: { table: 'esg_value', owner: 'owner_id' },
 };
 export const EVIDENCE_OBJECTS = Object.keys(OBJECTS) as [string, ...string[]];
 
