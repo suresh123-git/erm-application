@@ -1,6 +1,6 @@
 import { createRequire } from 'node:module';
 import { appendFileSync, readFileSync } from 'node:fs';
-import { apiAs, expect, sandbox, test, type Person } from './fixtures';
+import { apiAs, expect, sandbox, test, type OperatorPerson, type Person } from './fixtures';
 
 /**
  * Accessibility audit in a real browser (ULV-02): every main screen, as the person who uses it,
@@ -194,8 +194,31 @@ const DETAILS: { who: Person; list: string; to: (id: string) => string; dialog?:
   { who: 'admin2', list: '/v1/config/promotions', to: (id) => `/admin/promotions/${id}` },
 ];
 
+// The operator console (F11): its own session, so each page is opened as an operator.
+const OPERATOR_SCREENS: [OperatorPerson, string][] = [
+  ['opAdmin', '/operator'],
+  ['opViewer', '/operator/databases'],
+  ['opViewer', '/operator/dr'],
+  ['opViewer', '/operator/jobs'],
+  ['opAdmin', '/operator/operators'],
+  ['opAdmin', '/operator/audit'],
+];
+
 for (const theme of ['light', 'dark'] as const)
   test.describe(`${theme} theme`, () => {
+    for (const [who, path] of OPERATOR_SCREENS)
+      test(`${path} as ${who}`, async ({ asOperator }) => {
+        const page = await open(asOperator as never, who as never, path, theme);
+        await audit(page, path, theme);
+      });
+    test('/operator/tenants/:id with Suspend open as opOperator', async ({ asOperator }) => {
+      const page = await open(asOperator as never, 'opOperator' as never, '/operator', theme);
+      await page.getByRole('main').getByRole('table').getByRole('link').first().click();
+      await page.getByRole('button', { name: 'Suspend', exact: true }).click();
+      await expect(page.getByRole('dialog')).toBeVisible();
+      await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'));
+      await audit(page, '/operator/tenants/:id (Suspend)', theme);
+    });
     for (const [who, path] of SCREENS)
       test(`${path} as ${who}`, async ({ as }) => {
         const page = await open(as, who, path, theme);

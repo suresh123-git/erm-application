@@ -2269,7 +2269,7 @@ export interface ClimateReport {
   risks: { id: string; riskNo: string; title: string; climateType: ClimateType; timeHorizon: 'short' | 'medium' | 'long'; scenario: string | null; financialImpact: number | null; currency: string; residualScore: number | null }[];
 }
 
-export type TenantKeyStatus = 'registered' | 'verified' | 'active' | 'retired' | 'unavailable' | 'released';
+export type TenantKeyStatus = 'pending' | 'verified' | 'active' | 'retired' | 'unavailable' | 'released';
 export interface TenantKey {
   id: string;
   keyArn: string;

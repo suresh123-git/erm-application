@@ -24,7 +24,7 @@ export default defineConfig({
   },
   // The audit runs after the workflows so every kind of record exists to look at.
   projects: [
-    { name: 'workflows', testMatch: /(core-workflows|resilience-workflows|governance-workflows|analytics-workflows|ai-workflows|f10-workflows)\.spec\.ts/ },
+    { name: 'workflows', testMatch: /(core-workflows|resilience-workflows|governance-workflows|analytics-workflows|ai-workflows|f10-workflows|operator-workflows)\.spec\.ts/ },
     { name: 'accessibility', testMatch: /accessibility\.spec\.ts/, dependencies: ['workflows'] },
   ],
 });

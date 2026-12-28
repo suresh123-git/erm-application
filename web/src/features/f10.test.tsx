@@ -218,6 +218,13 @@ const KEYS = (registeredBy: string) => ({
 });
 
 describe('customer keys', () => {
+  it('offer Verify on a newly registered key', async () => {
+    mockApi({ ...base([perm('TENANT_KEY', 'DISPLAY'), perm('TENANT_KEY', 'CHANGE')]), '/v1/encryption/keys': { ...KEYS('u2'), keys: [{ ...KEYS('u2').keys[0], status: 'pending', verifiedAt: null }] } });
+    renderWithApp(<KeysPage />);
+    expect(await screen.findByRole('button', { name: 'Verify' })).toBeInTheDocument();
+    expect(screen.getByText('Registered')).toBeInTheDocument();
+  });
+
   it('are activated by a second administrator, never the one who registered them', async () => {
     const perms = [perm('TENANT_KEY', 'DISPLAY'), perm('TENANT_KEY', 'CHANGE')];
     mockApi({ ...base(perms), '/v1/encryption/keys': KEYS('u1') });

@@ -16,6 +16,7 @@
     "db:migrate": "node --env-file-if-exists=.env --experimental-strip-types scripts/migrate.ts",
     "openapi": "npm run build && node dist/scripts/export-openapi.js",
     "token:dev": "node --env-file-if-exists=.env --experimental-strip-types scripts/dev-token.ts",
+    "operator:token": "node --env-file-if-exists=.env --experimental-strip-types scripts/operator-token.ts",
     "test": "vitest run",
     "test:unit": "vitest run --project unit",
     "test:e2e": "vitest run --project e2e",

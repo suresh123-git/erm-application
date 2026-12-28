@@ -388,6 +388,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/platform/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["OperatorController_me"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/operators": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["OperatorController_list"];
+        put?: never;
+        post: operations["OperatorController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/operators/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["OperatorController_update"];
+        trace?: never;
+    };
+    "/v1/platform/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["OperatorController_audit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/audit/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["OperatorController_verify"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["OperatorController_health"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/platform/tenants": {
         parameters: {
             query?: never;
@@ -7396,11 +7492,153 @@ export interface operations {
             };
         };
     };
+    OperatorController_me: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OperatorController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OperatorController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    subject: string;
+                    /** Format: email */
+                    email: string;
+                    name: string;
+                    /** @enum {string} */
+                    role: "viewer" | "operator" | "admin";
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OperatorController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    role?: "viewer" | "operator" | "admin";
+                    /** @enum {string} */
+                    status?: "active" | "disabled";
+                    name?: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OperatorController_audit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OperatorController_verify: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OperatorController_health: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     TenantController_list: {
         parameters: {
             query?: never;
-            header: {
-                "x-platform-key": string;
+            header?: {
+                "x-platform-key"?: string;
             };
             path?: never;
             cookie?: never;
@@ -7418,8 +7656,8 @@ export interface operations {
     TenantController_create: {
         parameters: {
             query?: never;
-            header: {
-                "x-platform-key": string;
+            header?: {
+                "x-platform-key"?: string;
             };
             path?: never;
             cookie?: never;
@@ -7454,8 +7692,8 @@ export interface operations {
     TenantController_reseed: {
         parameters: {
             query?: never;
-            header: {
-                "x-platform-key": string;
+            header?: {
+                "x-platform-key"?: string;
             };
             path: {
                 id: string;
@@ -7475,8 +7713,8 @@ export interface operations {
     TenantController_status: {
         parameters: {
             query?: never;
-            header: {
-                "x-platform-key": string;
+            header?: {
+                "x-platform-key"?: string;
             };
             path: {
                 id: string;
@@ -7504,8 +7742,8 @@ export interface operations {
     TenantController_limits: {
         parameters: {
             query?: never;
-            header: {
-                "x-platform-key": string;
+            header?: {
+                "x-platform-key"?: string;
             };
             path: {
                 id: string;
@@ -7533,8 +7771,8 @@ export interface operations {
     TenantController_purge: {
         parameters: {
             query?: never;
-            header: {
-                "x-platform-key": string;
+            header?: {
+                "x-platform-key"?: string;
             };
             path: {
                 id: string;
@@ -10194,7 +10432,7 @@ export interface operations {
             content: {
                 "application/json": {
                     /** @enum {string} */
-                    objectType: "RISK" | "CONTROL" | "CONTROL_TEST" | "ACTION_PLAN" | "ISSUE" | "AUDIT_WORKPAPER" | "POLICY";
+                    objectType: "RISK" | "CONTROL" | "CONTROL_TEST" | "ACTION_PLAN" | "ISSUE" | "AUDIT_WORKPAPER" | "POLICY" | "ESG_VALUE";
                     /** Format: uuid */
                     objectId: string;
                     title: string;
@@ -18216,8 +18454,8 @@ export interface operations {
     EnterprisePlatformController_sandbox: {
         parameters: {
             query?: never;
-            header: {
-                "x-platform-key": string;
+            header?: {
+                "x-platform-key"?: string;
             };
             path: {
                 id: string;
@@ -18246,8 +18484,8 @@ export interface operations {
     EnterprisePlatformController_moves: {
         parameters: {
             query?: never;
-            header: {
-                "x-platform-key": string;
+            header?: {
+                "x-platform-key"?: string;
             };
             path: {
                 id: string;
@@ -18267,8 +18505,8 @@ export interface operations {
     EnterprisePlatformController_databases: {
         parameters: {
             query?: never;
-            header: {
-                "x-platform-key": string;
+            header?: {
+                "x-platform-key"?: string;
             };
             path?: never;
             cookie?: never;
@@ -18286,8 +18524,8 @@ export interface operations {
     EnterprisePlatformController_status: {
         parameters: {
             query?: never;
-            header: {
-                "x-platform-key": string;
+            header?: {
+                "x-platform-key"?: string;
             };
             path?: never;
             cookie?: never;
@@ -18305,8 +18543,8 @@ export interface operations {
     EnterprisePlatformController_drills: {
         parameters: {
             query?: never;
-            header: {
-                "x-platform-key": string;
+            header?: {
+                "x-platform-key"?: string;
             };
             path?: never;
             cookie?: never;
@@ -18324,8 +18562,8 @@ export interface operations {
     EnterprisePlatformController_record: {
         parameters: {
             query?: never;
-            header: {
-                "x-platform-key": string;
+            header?: {
+                "x-platform-key"?: string;
             };
             path?: never;
             cookie?: never;

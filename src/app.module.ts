@@ -39,6 +39,7 @@ import { ControlsModule } from './controls/controls.module.js';
 import { EvidenceModule } from './evidence/evidence.module.js';
 import { IssuesModule } from './issues/issues.js';
 import { TenancyModule } from './tenancy/tenancy.module.js';
+import { OperatorModule } from './tenancy/operator.controller.js';
 import { WorkflowModule } from './workflow/workflow.module.js';
 
 @Module({})
@@ -54,6 +55,7 @@ export class AppModule implements NestModule {
         OpsModule,
         AuditModule,
         IamModule,
+        OperatorModule,
         TenancyModule,
         CustomizingModule,
         NotificationsModule,

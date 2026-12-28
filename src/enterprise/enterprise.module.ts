@@ -1,9 +1,9 @@
-import { Body, Controller, Get, HttpCode, Inject, Injectable, Module, Param, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Inject, Injectable, Module, Param, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { ApiBearerAuth, ApiHeader, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import { APP_CONFIG, AppConfig } from '../common/config.js';
-import { notFound } from '../common/errors.js';
+import { ApiError, notFound } from '../common/errors.js';
 import { ApiZodBody, uuidParam, ZodPipe } from '../common/zod.js';
 import { CustomizingModule } from '../customizing/customizing.js';
 import { Context } from '../common/context.js';
@@ -13,6 +13,7 @@ import { CurrentUser, Public, RequirePermission } from '../iam/decorators.js';
 import { IamModule } from '../iam/iam.module.js';
 import { NotificationsModule } from '../notifications/notifications.js';
 import { JobRunner } from '../ops/jobs.js';
+import { NeedsOperator, type PlatformRequest } from '../tenancy/operators.js';
 import { PlatformGuard } from '../tenancy/platform.guard.js';
 import { TenancyModule } from '../tenancy/tenancy.module.js';
 import { TransportModule } from '../transport/transport.module.js';
@@ -23,7 +24,8 @@ import { promotionDecision, promotionRequest, PromotionService, sandboxCreate } 
 const id = new ZodPipe(uuidParam);
 
 @ApiTags('Platform')
-@ApiHeader({ name: 'x-platform-key', required: true })
+@ApiHeader({ name: 'x-platform-key', required: false })
+@ApiBearerAuth()
 @Public()
 @UseGuards(PlatformGuard)
 @Controller('platform')
@@ -36,6 +38,7 @@ export class EnterprisePlatformController {
 
   /** Creates a sandbox for a production tenant, with its administrators and a copy of its configuration. */
   @Post('tenants/:id/sandboxes')
+  @NeedsOperator('operator')
   @ApiZodBody(sandboxCreate)
   sandbox(@Param('id', id) tenantId: string, @Body(new ZodPipe(sandboxCreate)) body: z.infer<typeof sandboxCreate>) {
     return this.promotions.createSandbox(tenantId, body);
@@ -69,9 +72,14 @@ export class EnterprisePlatformController {
 
   /** Records a failover or restore drill (ops/dr-failover-drill.sh posts here). */
   @Post('dr/drills')
+  @NeedsOperator('operator')
   @ApiZodBody(drillInput)
-  record(@Body(new ZodPipe(drillInput)) body: z.infer<typeof drillInput>) {
-    return this.dr.recordDrill(body);
+  record(@Req() req: PlatformRequest, @Body(new ZodPipe(drillInput)) body: z.infer<typeof drillInput>) {
+    const actor = req.platformActor!;
+    // A signed-in operator is who ran it; with the shared key the script says who.
+    const performedBy = actor.kind === 'operator' ? `${actor.name} (${actor.email})` : body.performedBy;
+    if (!performedBy) throw new ApiError(HttpStatus.BAD_REQUEST, 'validation_failed', 'Say who ran the drill (performedBy)');
+    return this.dr.recordDrill({ ...body, performedBy });
   }
 }
 

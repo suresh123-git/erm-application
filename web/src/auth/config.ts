@@ -5,12 +5,15 @@
 export interface AppConfig {
   authMode: 'oidc' | 'dev';
   oidc: { authority: string; clientId: string; scope: string; audience?: string; extraQuery?: Record<string, string> };
+  /** The operator console's own sign-in (ADR-128): a separate client and audience. */
+  operator: { authority: string; clientId: string; scope: string; audience?: string };
   productName: string;
 }
 
 const DEFAULTS: AppConfig = {
   authMode: 'oidc',
   oidc: { authority: '', clientId: 'erm-web', scope: 'openid profile email' },
+  operator: { authority: '', clientId: 'erm-operator-console', scope: 'openid profile email', audience: 'erm-operator' },
   productName: 'Meridian',
 };
 
@@ -19,7 +22,7 @@ export async function loadConfig(): Promise<AppConfig> {
     const res = await fetch('/config.json', { cache: 'no-store' });
     if (!res.ok) return DEFAULTS;
     const c = (await res.json()) as Partial<AppConfig>;
-    return { ...DEFAULTS, ...c, oidc: { ...DEFAULTS.oidc, ...c.oidc } };
+    return { ...DEFAULTS, ...c, oidc: { ...DEFAULTS.oidc, ...c.oidc }, operator: { ...DEFAULTS.operator, ...c.operator } };
   } catch {
     return DEFAULTS;
   }

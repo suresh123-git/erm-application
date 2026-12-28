@@ -7,11 +7,11 @@ import { HomePage } from '../pages/Home';
 import { lazy, Suspense, useState, type ComponentType } from 'react';
 
 /** Screens load on first visit, so signing in and Home stay quick as the app grows. */
-function page<M extends Record<string, unknown>>(load: () => Promise<M>, name: keyof M) {
-  const C = lazy(async () => ({ default: (await load())[name] as ComponentType }));
+function page<M extends Record<string, unknown>>(load: () => Promise<M>, name: keyof M, props: Record<string, unknown> = {}) {
+  const C = lazy(async () => ({ default: (await load())[name] as ComponentType<Record<string, unknown>> }));
   return (
     <Suspense fallback={<Loading />}>
-      <C />
+      <C {...props} />
     </Suspense>
   );
 }
@@ -43,6 +43,7 @@ const vassess = () => import('../features/vendors/Assessments');
 const continuity = () => import('../features/continuity/Continuity');
 const cyber = () => import('../features/cyber/Cyber');
 const vportal = () => import('../features/vendor-portal/VendorPortal');
+const operator = () => import('../features/operator/Operator');
 const audit = () => import('../features/audit/Audit');
 const policies = () => import('../features/policies/Policies');
 const quant = () => import('../features/quant/Quant');
@@ -96,6 +97,22 @@ export function routes(config: AppConfig) {
     { path: '/signin', element: <SignInPage config={config} /> },
     { path: '/auth/callback', element: <AuthCallbackPage /> },
     { path: '/signed-out', element: <SignedOutPage /> },
+    // The operator console (UPL): operators sign in as themselves with MFA, never with the staff sign-in (ADR-128).
+    { path: '/operator/callback', element: page(operator, 'OperatorCallbackPage', { config }) },
+    {
+      path: '/operator',
+      element: page(operator, 'OperatorRoot', { config }),
+      errorElement: <RouteError />,
+      children: [
+        { index: true, element: page(operator, 'TenantsPage') },
+        { path: 'tenants/:id', element: page(operator, 'TenantPage') },
+        { path: 'databases', element: page(operator, 'DatabasesPage') },
+        { path: 'dr', element: page(operator, 'DrPage') },
+        { path: 'jobs', element: page(operator, 'JobsPage') },
+        { path: 'operators', element: page(operator, 'OperatorsPage') },
+        { path: 'audit', element: page(operator, 'AuditPage') },
+      ],
+    },
     // The vendor portal: its own short session from the API, never the staff sign-in.
     {
       path: '/vendor',

@@ -36,6 +36,8 @@ export function webConfig(config: AppConfig) {
     authMode: config.AUTH_MODE,
     oidc: { authority: config.OIDC_ISSUER ?? '', clientId: config.WEB_OIDC_CLIENT_ID, scope: config.WEB_OIDC_SCOPE, audience: config.OIDC_AUDIENCE },
     productName: config.WEB_PRODUCT_NAME,
+    // The operator console signs in with its own client and audience (ADR-128).
+    operator: { authority: config.OPERATOR_OIDC_ISSUER ?? config.OIDC_ISSUER ?? '', clientId: config.WEB_OPERATOR_CLIENT_ID, scope: config.WEB_OIDC_SCOPE, audience: config.OPERATOR_OIDC_AUDIENCE },
   };
 }
 
