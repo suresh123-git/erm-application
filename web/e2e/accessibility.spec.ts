@@ -65,6 +65,15 @@ const SCREENS: [Person, string][] = [
   ['employee', '/policies'],
   ['employee', '/policies/confirm'],
   ['finOwner', '/work?tab=governance'],
+  ['riskManager', '/quantification'],
+  ['riskManager', '/quantification/portfolios'],
+  ['auditor', '/quantification/model'],
+  ['riskManager', '/risks/graph'],
+  ['riskManager', '/risks/concentration'],
+  ['riskManager', '/reports/designer'],
+  ['riskManager', '/reports/saved'],
+  ['riskManager', '/reports/trends'],
+  ['riskManager', '/reports/data'],
 ];
 
 interface Violation {
@@ -113,7 +122,7 @@ async function open(as: (who: Person) => Promise<import('@playwright/test').Page
 
 /** Record pages (first record of each kind in the sandbox), optionally with a dialog open. */
 /** `via` + `pick` reach records with no list of their own: open each listed record and take an id from it. */
-const DETAILS: { who: Person; list: string; to: (id: string) => string; dialog?: string; via?: (id: string) => string; pick?: (body: any) => string | undefined }[] = [
+const DETAILS: { who: Person; list: string; to: (id: string) => string; dialog?: string; tab?: string; via?: (id: string) => string; pick?: (body: any) => string | undefined }[] = [
   { who: 'riskManager', list: '/v1/risks?limit=1', to: (id) => `/risks/${id}` },
   { who: 'riskManager', list: '/v1/risks?limit=1', to: (id) => `/risks/${id}/edit` },
   { who: 'admin', list: '/v1/controls?limit=1', to: (id) => `/controls/${id}`, dialog: 'Attest' },
@@ -142,6 +151,13 @@ const DETAILS: { who: Person; list: string; to: (id: string) => string; dialog?:
   { who: 'policyMgr', list: '/v1/attestation-campaigns', to: (id) => `/policies/campaigns/${id}` },
   { who: 'intAuditor', list: '/v1/audit-engagements', via: (id) => `/v1/audit-engagements/${id}`, pick: (e) => e.workpapers?.[0]?.id, to: (id) => `/audit/workpapers/${id}` },
   { who: 'policyMgr', list: '/v1/policies', via: (id) => `/v1/policies/${id}`, pick: (p) => p.versions?.[0]?.id, to: (id) => `/policies/versions/${id}` },
+  { who: 'riskManager', list: '/v1/quant/scenarios', to: (id) => `/quantification/scenarios/${id}`, dialog: 'Run simulation' },
+  { who: 'cro', list: '/v1/quant/scenarios', to: (id) => `/quantification/scenarios/${id}` },
+  { who: 'riskManager', list: '/v1/quant/portfolios', to: (id) => `/quantification/portfolios/${id}` },
+  { who: 'riskManager', list: '/v1/analytics/reports', to: (id) => `/reports/saved/${id}` },
+  { who: 'riskManager', list: '/v1/risks?q=fraud&limit=1', to: (id) => `/risks/${id}`, tab: 'Bow-tie' },
+  { who: 'riskManager', list: '/v1/risks?q=ransomware&limit=1', to: (id) => `/risks/${id}`, tab: 'Related risks' },
+  { who: 'riskManager', list: '/v1/risks?q=fraud&limit=1', to: (id) => `/risks/${id}`, tab: 'Loss estimates' },
 ];
 
 for (const theme of ['light', 'dark'] as const)
@@ -152,7 +168,7 @@ for (const theme of ['light', 'dark'] as const)
         await audit(page, path, theme);
       });
     for (const d of DETAILS)
-      test(`${d.to(':id')}${d.dialog ? ` with ${d.dialog} open` : ''} as ${d.who}`, async ({ as }) => {
+      test(`${d.to(':id')}${d.tab ? ` (${d.tab} tab)` : ''}${d.dialog ? ` with ${d.dialog} open` : ''} as ${d.who}`, async ({ as }) => {
         const res = await apiAs(d.who, 'GET', d.list);
         const items = (Array.isArray(res.body) ? res.body : res.body?.items ?? []) as { id: string }[];
         let id = items[0]?.id;
@@ -162,12 +178,16 @@ for (const theme of ['light', 'dark'] as const)
         }
         test.skip(!id, 'no record of this kind in the sandbox yet');
         const page = await open(as, d.who, d.to(id!), theme);
+        if (d.tab) {
+          await page.getByRole('tab', { name: d.tab, exact: true }).click();
+          await page.waitForLoadState('networkidle');
+        }
         if (d.dialog) {
           await page.getByRole('button', { name: d.dialog, exact: true }).first().click();
           await expect(page.getByRole('dialog')).toBeVisible();
           // Let the opening fade finish, or contrast is measured on half-faded text.
           await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'));
         }
-        await audit(page, d.to(':id') + (d.dialog ? ` (${d.dialog})` : ''), theme);
+        await audit(page, d.to(':id') + (d.tab ? ` [${d.tab}]` : '') + (d.dialog ? ` (${d.dialog})` : ''), theme);
       });
   });

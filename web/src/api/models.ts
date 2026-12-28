@@ -1664,3 +1664,237 @@ export interface PolicyCoverage {
   summary: Record<'covered' | 'control_only' | 'gap' | 'not_applicable', number>;
   items: { requirementId: string; ref: string; title: string; applicable: boolean; policyStatus: 'covered' | 'control_only' | 'gap' | 'not_applicable'; policies: { policyId: string; policyNo: string; title: string; via: 'direct' | 'control' }[]; controls: number }[];
 }
+
+// ---------- Quantification, risk graph and analytics (F8) ----------
+
+export interface Range3 {
+  min: number;
+  mostLikely: number;
+  max: number;
+}
+export type Magnitude = ({ distribution: 'lognormal'; p05: number; p95: number } | ({ distribution: 'pert' } & Range3)) & { cap?: number };
+export type Percentiles = Record<'p50' | 'p75' | 'p90' | 'p95' | 'p99' | 'p995' | 'p999', number>;
+export interface LossSummary {
+  iterations: number;
+  mean: number;
+  stdDev: number;
+  probabilityOfAnyLoss: number;
+  percentiles: Percentiles;
+  tailMean99: number;
+  exceedance: { loss: number; probability: number }[];
+}
+export type ScenarioStatus = 'draft' | 'approved' | 'retired';
+export interface ScenarioRow {
+  id: string;
+  scenarioNo: string;
+  riskId: string;
+  riskNo: string;
+  name: string;
+  kind: 'inherent' | 'residual';
+  currency: string;
+  status: ScenarioStatus;
+  updatedAt: string;
+  lastMean: number | null;
+  lastP99: number | null;
+}
+export interface QuantScenario {
+  id: string;
+  scenarioNo: string;
+  riskId: string;
+  name: string;
+  kind: 'inherent' | 'residual';
+  currency: string;
+  frequency: Range3;
+  magnitude: Magnitude;
+  rationale: string;
+  dataSources: string | null;
+  status: ScenarioStatus;
+  ownerId: string;
+  createdBy: string;
+  approvedBy: string | null;
+  approvedAt: string | null;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+  risk: { riskNo: string; title: string; orgUnitId: string };
+  lastRun: { id: string; iterations: number; seed: string; engineVersion: string; results: { summary: LossSummary; currency: string }; createdAt: string } | null;
+}
+export interface QuantRunRow {
+  id: string;
+  iterations: number;
+  seed: string;
+  engineVersion: string;
+  inputsSha256: string;
+  durationMs: number;
+  percentiles: Percentiles;
+  mean: number;
+  createdBy: string;
+  createdAt: string;
+}
+export interface Correlation {
+  a: string;
+  b: string;
+  rho: number;
+  rationale: string;
+}
+export interface PortfolioRow {
+  id: string;
+  name: string;
+  currency: string;
+  scenarios: number;
+  createdAt: string;
+}
+export interface PortfolioResults {
+  currency: string;
+  summary: LossSummary;
+  standalone: { scenarioId: string; scenarioNo: string; name: string; mean: number; p99: number; p995: number }[];
+  diversification: { p99: number; p995: number; p99Pct: number };
+  assumptions: { dependence: string; correlations: Correlation[]; unlistedPairs: string };
+}
+export interface Portfolio {
+  id: string;
+  name: string;
+  currency: string;
+  scenarioIds: string[];
+  correlations: Correlation[];
+  createdBy: string;
+  createdAt: string;
+  version: number;
+  lastRun: { id: string; iterations: number; seed: string; results: PortfolioResults; createdAt: string } | null;
+}
+export interface Backtest {
+  scenarioId: string;
+  currency: string;
+  confidence: number;
+  threshold: number;
+  years: { year: number; net: number; events: number; percentile: number; exceeds: boolean }[];
+  exceedances: number;
+  expectedExceedances: number;
+  kupiec: { lr: number; reject: boolean };
+  observedEventsPerYear: number;
+  frequencyRange: Range3;
+  frequencyCheck: 'below_range' | 'within_range' | 'above_range';
+  verdict: 'consistent' | 'underestimates' | 'overestimates';
+  caveat: string | null;
+}
+export interface ModelCard {
+  engineVersion: string;
+  purpose: string;
+  method: string[];
+  assumptions: string[];
+  limitations: string[];
+  reproducibility: string;
+  validation: string;
+}
+
+export type RelationKind = 'causes' | 'amplifies' | 'correlates';
+export type Strength = 'weak' | 'moderate' | 'strong';
+export interface RiskGraph {
+  centre: string | null;
+  nodes: { id: string; riskNo: string; title: string; status: string; orgUnitId: string; residualBand: string | null; residualScore: number | null; influence: number }[];
+  edges: { fromRiskId: string; toRiskId: string; kind: RelationKind; strength: Strength; note: string | null; directed: boolean }[];
+  hiddenNodes: number;
+}
+export interface BowtieBarrier {
+  controlId: string;
+  controlNo: string;
+  title: string;
+  type: string;
+  designRating: string | null;
+  lastResult: string | null;
+}
+export interface BowtieItem {
+  id: string;
+  side: 'cause' | 'consequence';
+  title: string;
+  description: string | null;
+  sortOrder: number;
+  barriers: BowtieBarrier[];
+  gap: 'no_barrier' | 'all_barriers_failing' | null;
+}
+export interface Bowtie {
+  risk: { id: string; riskNo: string; title: string };
+  causes: BowtieItem[];
+  consequences: BowtieItem[];
+  upstreamRisks: { id: string; riskNo: string; title: string; kind: RelationKind; strength: Strength }[];
+  downstreamRisks: { id: string; riskNo: string; title: string; kind: RelationKind; strength: Strength }[];
+  unplacedControls: { controlId: string; controlNo: string; title: string; type: string }[];
+  indicators: { id: string; code: string; name: string; kind: string; latestStatus: string | null }[];
+  gaps: { itemId: string; side: 'cause' | 'consequence'; title: string; gap: 'no_barrier' | 'all_barriers_failing' }[];
+}
+export interface ConcentrationGroup<T> {
+  total: number;
+  hhi: number;
+  items: (T & { id: string; ref: string; title: string; risks: number; share: number })[];
+}
+export interface Concentration {
+  controls: ConcentrationGroup<{ keyControl: boolean; highRisks: number; lastResult: string | null; singlePointOfFailure: boolean }>;
+  vendors: ConcentrationGroup<{ tier: string; criticalProcesses: number }>;
+  assets: ConcentrationGroup<{ criticalProcesses: number; openFindings: number }>;
+}
+
+export type FieldType = 'text' | 'number' | 'boolean' | 'date' | 'timestamp';
+export interface DatasetField {
+  name: string;
+  type: FieldType;
+  label: string;
+  derived?: boolean;
+}
+export interface DatasetInfo {
+  key: string;
+  label: string;
+  available: boolean;
+  fields: DatasetField[];
+}
+export type FilterOp = 'eq' | 'ne' | 'in' | 'not_in' | 'gt' | 'gte' | 'lt' | 'lte' | 'contains' | 'is_null' | 'not_null' | 'within_days' | 'older_than_days';
+export interface QueryFilter {
+  field: string;
+  op: FilterOp;
+  value?: string | number | boolean | (string | number | boolean)[];
+}
+export type MeasureFn = 'count' | 'sum' | 'avg' | 'min' | 'max' | 'count_distinct';
+export interface QueryDef {
+  dataset: string;
+  columns: string[];
+  filters: QueryFilter[];
+  groupBy: string[];
+  measures: { fn: MeasureFn; field?: string; as?: string }[];
+  orderBy: { field: string; dir: 'asc' | 'desc' }[];
+  limit: number;
+}
+export interface QueryResult {
+  dataset: string;
+  rows: Record<string, unknown>[];
+  truncated: boolean;
+  ms: number;
+  asOf: { dataset: string; rows: number; lastRefreshed: string } | null;
+}
+export interface SavedReportRow {
+  id: string;
+  name: string;
+  description: string | null;
+  dataset: string;
+  ownerId: string;
+  shared: boolean;
+  updatedAt: string;
+}
+export interface SavedReport extends SavedReportRow {
+  definition: QueryDef;
+  version: number;
+  createdAt: string;
+}
+export interface AnalyticsStatus {
+  cursor: string;
+  head: string;
+  lag: number;
+  lastFullRefresh: string | null;
+  datasets: { dataset: string; rows: number; lastRefreshed: string }[];
+  snapshots: { period: string; rows: number }[];
+}
+export interface Trend {
+  dataset: string;
+  measure: { fn: 'count' | 'sum' | 'avg'; field?: string };
+  groupBy: string | null;
+  periods: string[];
+  series: { key: string; points: { period: string; value: number; change: number | null; changePct: number | null }[] }[];
+}

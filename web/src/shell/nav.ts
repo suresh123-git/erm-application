@@ -26,6 +26,7 @@ export const MORE: NavItem[] = [
   { key: 'cyber', to: '/cyber', anyOf: [['SECURITY_FINDING', 'DISPLAY'], ['ASSET', 'DISPLAY']], milestone: 'F6' },
   { key: 'audit', to: '/audit', anyOf: [['AUDIT', 'DISPLAY']], milestone: 'F7' },
   { key: 'policies', to: '/policies', anyOf: [['POLICY', 'DISPLAY']], milestone: 'F7' },
+  { key: 'quant', to: '/quantification', anyOf: [['QUANT', 'DISPLAY']], milestone: 'F8' },
   { key: 'projects', to: '/projects', anyOf: [['PROJECT', 'DISPLAY']], milestone: 'F10' },
   { key: 'esg', to: '/esg', anyOf: [['ESG', 'DISPLAY']], milestone: 'F10' },
   {
