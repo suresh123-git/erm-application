@@ -393,6 +393,40 @@
         ]
       }
     },
+    "/v1/people": {
+      "get": {
+        "operationId": "PeopleController_find",
+        "parameters": [
+          {
+            "name": "ids",
+            "required": false,
+            "in": "query",
+            "description": "Comma-separated user ids (up to 100), to show names",
+            "schema": {}
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Part of a name or email, at least 2 characters",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Users"
+        ]
+      }
+    },
     "/v1/roles": {
       "get": {
         "operationId": "RoleController_list",
@@ -2108,6 +2142,25 @@
         ],
         "tags": [
           "Notifications"
+        ]
+      }
+    },
+    "/v1/workflow-definitions": {
+      "get": {
+        "operationId": "WorkflowController_definitions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Workflow"
         ]
       }
     },
@@ -4299,6 +4352,23 @@
         "tags": [
           "Risks"
         ]
+      },
+      "get": {
+        "operationId": "RiskController_campaigns",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Risks"
+        ]
       }
     },
     "/v1/assessment-campaigns/{id}": {
@@ -6423,6 +6493,34 @@
         ]
       }
     },
+    "/v1/controls/{id}/links": {
+      "get": {
+        "operationId": "ControlsController_links",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Controls and compliance"
+        ]
+      }
+    },
     "/v1/controls/{id}/attestations": {
       "post": {
         "operationId": "ControlsController_attest",
@@ -7409,6 +7507,25 @@
     "/v1/incidents": {
       "get": {
         "operationId": "IncidentController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Incidents"
+        ]
+      }
+    },
+    "/v1/loss-register": {
+      "get": {
+        "operationId": "IncidentController_lossRegister",
         "parameters": [],
         "responses": {
           "200": {
@@ -11478,6 +11595,193 @@
         "tags": [
           "Third-party risk"
         ]
+      },
+      "put": {
+        "operationId": "VendorController_updateQuestionnaire",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 200
+                  },
+                  "definition": {
+                    "type": "object",
+                    "properties": {
+                      "sections": {
+                        "minItems": 1,
+                        "maxItems": 30,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "pattern": "^[a-z][a-z0-9_]{0,39}$"
+                            },
+                            "title": {
+                              "type": "string",
+                              "minLength": 2,
+                              "maxLength": 200
+                            },
+                            "weight": {
+                              "default": 1,
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 10
+                            },
+                            "questions": {
+                              "minItems": 1,
+                              "maxItems": 100,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "pattern": "^[a-z][a-z0-9_]{0,39}$"
+                                  },
+                                  "text": {
+                                    "type": "string",
+                                    "minLength": 3,
+                                    "maxLength": 1000
+                                  },
+                                  "type": {
+                                    "type": "string",
+                                    "enum": [
+                                      "yes_no",
+                                      "choice",
+                                      "multi",
+                                      "text",
+                                      "number",
+                                      "date"
+                                    ]
+                                  },
+                                  "required": {
+                                    "default": true,
+                                    "type": "boolean"
+                                  },
+                                  "weight": {
+                                    "default": 1,
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 10
+                                  },
+                                  "options": {
+                                    "maxItems": 20,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "value": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 100
+                                        },
+                                        "label": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 300
+                                        },
+                                        "score": {
+                                          "type": "number",
+                                          "minimum": 0,
+                                          "maximum": 100
+                                        }
+                                      },
+                                      "required": [
+                                        "value",
+                                        "label",
+                                        "score"
+                                      ]
+                                    }
+                                  },
+                                  "yesScore": {
+                                    "default": 100,
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 100
+                                  },
+                                  "guidance": {
+                                    "type": "string",
+                                    "maxLength": 2000
+                                  },
+                                  "showIf": {
+                                    "type": "object",
+                                    "properties": {
+                                      "question": {
+                                        "type": "string"
+                                      },
+                                      "equals": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "boolean"
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "question",
+                                      "equals"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "text",
+                                  "type"
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "title",
+                            "questions"
+                          ]
+                        }
+                      }
+                    },
+                    "required": [
+                      "sections"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Third-party risk"
+        ]
       }
     },
     "/v1/questionnaires/{id}/publish": {
@@ -11548,6 +11852,25 @@
         },
         "responses": {
           "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Third-party risk"
+        ]
+      }
+    },
+    "/v1/vendor-assessments": {
+      "get": {
+        "operationId": "VendorController_assessmentList",
+        "parameters": [],
+        "responses": {
+          "200": {
             "description": ""
           }
         },

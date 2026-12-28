@@ -7,3 +7,10 @@ coverage
 !.env.example
 var
 openapi.json
+web/node_modules
+web/dist
+web/dist-preview
+web/storybook-static
+web/e2e
+web/test-results
+web/playwright-report

@@ -14,6 +14,7 @@ import { clockNotRequired, clockSubmit, IncidentService, intakeInput, linkInput,
 
 const issueFromIncident = z.object({ title: z.string().trim().min(3).max(300), severity: z.enum(['low', 'medium', 'high', 'critical']), ownerId: z.string().uuid() });
 const ruleUpdate = z.object({ hours: z.number().int().min(1).max(2160).optional(), active: z.boolean().optional(), entityTypes: z.array(z.string().regex(/^[a-z_]{2,40}$/)).max(10).optional() });
+const lossQuery = z.object({ from: z.iso.date().optional(), to: z.iso.date().optional() });
 const listQuery = z.object({ status: z.enum(['reported', 'triaged', 'investigating', 'closed']).optional(), open: z.enum(['true', 'false']).optional() });
 
 @ApiTags('Incidents')
@@ -41,6 +42,12 @@ export class IncidentController {
   @RequirePermission('INCIDENT', 'DISPLAY', 'any')
   list(@CurrentUser() u: string, @Query(new ZodPipe(listQuery)) f: z.infer<typeof listQuery>) {
     return this.db.tx((q) => this.svc.list(q, u, { status: f.status, open: f.open === 'true' }));
+  }
+
+  @Get('loss-register')
+  @RequirePermission('INCIDENT', 'DISPLAY', 'any')
+  lossRegister(@CurrentUser() u: string, @Query(new ZodPipe(lossQuery)) f: z.infer<typeof lossQuery>) {
+    return this.db.tx((q) => this.svc.losses(q, u, f));
   }
 
   @Get('regulator-rules')

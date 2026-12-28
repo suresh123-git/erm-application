@@ -19,6 +19,8 @@ locals {
     AUTH_MODE             = "oidc"
     OIDC_ISSUER           = var.oidc_issuer
     OIDC_AUDIENCE         = var.oidc_audience
+    WEB_OIDC_CLIENT_ID    = var.web_oidc_client_id
+    WEB_PRODUCT_NAME      = var.web_product_name
     APP_BASE_URL          = var.app_base_url
     PUBLIC_API_URL        = "https://${var.domain_name}"
     CORS_ORIGINS          = var.app_base_url

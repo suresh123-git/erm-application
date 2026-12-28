@@ -284,6 +284,18 @@ export class AssessmentService {
     return this.campaign(q, id);
   }
 
+  /** Campaigns with their progress counts, newest first (UAS-02). */
+  campaigns(q: Tx) {
+    return q.query(
+      `SELECT c.id, c.name, c.kind, c.scope_org_id, c.include_children, c.due_date, c.status, c.launched_at,
+              count(a.id)::int AS total,
+              count(a.id) FILTER (WHERE a.status IN ('approved', 'rejected'))::int AS done,
+              count(a.id) FILTER (WHERE a.status IN ('draft', 'in_review') AND a.due_date < current_date)::int AS overdue
+         FROM assessment_campaign c LEFT JOIN assessment a ON a.tenant_id = c.tenant_id AND a.campaign_id = c.id
+        GROUP BY c.tenant_id, c.id ORDER BY c.due_date DESC, c.name LIMIT 200`,
+    );
+  }
+
   campaign(q: Tx, id: string) {
     return q.one('SELECT id, name, kind, scope_org_id, include_children, due_date, status, launched_at FROM assessment_campaign WHERE id = $1', [id]);
   }

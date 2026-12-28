@@ -12,6 +12,12 @@
   3. Readiness stays 503 on a server whose schema doesn't match.
 - **Shutdown:** on SIGTERM, readiness turns 503 at once. The server keeps serving for `SHUTDOWN_GRACE_MS` (default 10 s), then finishes in-flight requests and closes the database pool. Set the orchestrator's termination grace above this, for example 30 s.
 
+## Web app
+- The image contains the web app and the API serves it from the same address (ADR-096): pages and assets at `/`, the API at `/v1`. There is no separate web hosting or CDN, so traffic stays in the region behind the load balancer and WAF.
+- `/config.json` is built from the environment: `AUTH_MODE`, `OIDC_ISSUER`, `OIDC_AUDIENCE`, `WEB_OIDC_CLIENT_ID` (default `erm-web`), `WEB_OIDC_SCOPE`, `WEB_PRODUCT_NAME`. It holds no secret.
+- The page carries a strict content security policy (`src/web-hosting.ts`). The identity provider's origin is added to it from `OIDC_ISSUER`. Hashed files under `/assets` are cached for a year; the page and `config.json` are never cached, so a deploy shows up on the next load.
+- Going live: `docs/go-live-runbook.md`.
+
 ## Secrets
 
 Every key and password reaches the API only as an environment variable. The repository holds none.

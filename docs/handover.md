@@ -37,6 +37,7 @@ The sandbox includes:
 | Paging | Lists take `limit` and `cursor` and return `{ items, nextCursor }` where paged |
 | Approvals | `GET /v1/inbox` lists the user's open approval steps, including ones they cover as a delegate (`onBehalfOf`); decide with `POST /v1/approvals/{stepId}/decision`. Out-of-office: `POST /v1/delegations` |
 | Settings and dates | `GET /v1/tenant/settings` gives the tenant's time zone, fiscal year and current periods (`calendar.quarter`, …). Show dates in that zone and build period pickers from it |
+| People | `GET /v1/people?q=` (2+ characters, 20 results) or `?ids=a,b` for names: any signed-in user, for pickers and showing who did what |
 | My work | `GET /v1/me/work` lists everything the user holds; admins use `/v1/users/{id}/work`, `/handover` and `/v1/admin/orphaned-work` |
 | Notification settings | `GET/PUT /v1/me/notification-preferences`; template list at `/v1/notification-templates` |
 | Notifications | `GET /v1/notifications`; each item has a `templateCode` and `payload` for building the message and link |
@@ -61,7 +62,7 @@ The sandbox includes:
 | Admin | `/v1/users`, `/v1/roles`, `/v1/role-assignments`, `/v1/org-units`, `/v1/config/*`, `/v1/webhooks`, `/v1/connectors`, `/v1/imports` |
 
 ## 5. Sign-off checklist (QAP-05)
-- [ ] Frontend leads have generated a client from the contract and built one screen against the sandbox
+- [x] Frontend leads have generated a client from the contract and built one screen against the sandbox (F1, 23 Dec 2026: web/ Home screen; docs/f1-status.md)
 - [ ] Design partner has loaded their register through the import API (QAP-04)
 - [ ] Legal has reviewed the regulator rules and framework labels (CMP-06)
 - [ ] The external penetration test is booked (SEC-01)

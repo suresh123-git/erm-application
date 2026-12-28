@@ -8,7 +8,7 @@ import { ApiError, badRequest, conflict, notFound, preconditionFailed } from '..
 import { newId } from '../common/ids.js';
 import { NumberRangeService } from '../customizing/customizing.js';
 import { Db, Tx } from '../database/db.service.js';
-import { assertDifferentActors, AuthzService } from '../iam/authz.service.js';
+import { assertDifferentActors, AuthzService, coversOrg } from '../iam/authz.service.js';
 import { IssueService } from '../issues/issues.js';
 import { MAILER, Mailer } from '../notifications/mailer.js';
 import { NotificationService } from '../notifications/notifications.js';
@@ -21,6 +21,7 @@ const esc = (t: string) => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 const mail = (to: string, subject: string, text: string) => ({ to, subject, text, html: `<p>${esc(text).replace(/\n/g, '<br>')}</p>` });
 
 export const questionnaireCreate = z.object({ code: z.string().regex(/^[A-Z][A-Z0-9_]{1,39}$/), name: z.string().trim().min(3).max(200), definition: questionnaireDefinition });
+export const questionnaireUpdate = z.object({ name: z.string().trim().min(3).max(200).optional(), definition: questionnaireDefinition.optional() });
 export const assessmentCreate = z.object({ questionnaireCode: z.string().regex(/^[A-Z][A-Z0-9_]{1,39}$/), dueDate: z.iso.date() });
 export const reviewInput = z.object({
   decision: z.enum(['complete', 'return']),
@@ -69,6 +70,17 @@ export class VendorAssessmentService {
     return this.questionnaire(q, id);
   }
 
+  /** Changes a draft in place; published versions are frozen. */
+  async updateQuestionnaire(q: Tx, actor: string, id: string, input: { name?: string; definition?: QuestionnaireDefinition }) {
+    await this.authz.assert(q, actor, 'VENDOR', 'ASSESS');
+    const qn = await q.one<{ status: string; name: string }>('SELECT status, name FROM questionnaire WHERE id = $1', [id]);
+    if (!qn) throw notFound('Questionnaire');
+    if (qn.status !== 'draft') throw conflict('invalid_status', `Only drafts can be changed (this one is ${qn.status}); start a new version instead`);
+    await q.query('UPDATE questionnaire SET name = coalesce($2, name), definition = coalesce($3, definition) WHERE id = $1', [id, input.name ?? null, input.definition ? JSON.stringify(input.definition) : null]);
+    await this.audit.record(q, { objectType: 'QUESTIONNAIRE', objectId: id, action: 'update', before: { name: qn.name }, after: { name: input.name ?? qn.name, definitionChanged: !!input.definition } });
+    return this.questionnaire(q, id);
+  }
+
   /** Publishing freezes a version and retires the previous one; open assessments keep their version. */
   async publishQuestionnaire(q: Tx, actor: string, id: string) {
     await this.authz.assert(q, actor, 'VENDOR', 'ASSESS');
@@ -96,6 +108,22 @@ export class VendorAssessmentService {
     return q.one<{ id: string; assessmentNo: string; vendorId: string; questionnaireId: string; status: string; answers: Answers; version: number; requestedBy: string; inherentRating: Tier | null; score: string | null; dueDate: string }>(
       'SELECT id, assessment_no, vendor_id, questionnaire_id, status, answers, version, requested_by, inherent_rating, score, due_date::text FROM vendor_assessment WHERE id = $1',
       [id],
+    );
+  }
+
+  /** Assessments across the vendors this user can see: the reviewer's queue and the overdue list. */
+  list(q: Tx, user: string, f: { status?: string; overdue?: boolean }) {
+    return q.query(
+      `SELECT a.id, a.assessment_no, a.vendor_id, v.vendor_no, v.name AS vendor_name, v.owner_id AS vendor_owner_id, a.status, a.score::float8,
+              a.inherent_rating, a.residual_rating, a.due_date::text, a.submitted_at, a.reviewed_at, qn.name AS questionnaire
+         FROM vendor_assessment a
+         JOIN vendor v ON v.tenant_id = a.tenant_id AND v.id = a.vendor_id
+         JOIN questionnaire qn ON qn.tenant_id = a.tenant_id AND qn.id = a.questionnaire_id
+        WHERE ${coversOrg('VENDOR', 'DISPLAY', 'v.org_unit_id', '$1')}
+          AND ($2::text IS NULL OR a.status = $2)
+          AND (NOT $3::boolean OR (a.due_date < current_date AND a.status IN ('draft', 'sent')))
+        ORDER BY a.due_date, a.assessment_no LIMIT 1000`,
+      [user, f.status ?? null, f.overdue ?? false],
     );
   }
 

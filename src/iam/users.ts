@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Headers, Injectable, Param, Patch, Post, Query, Res } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { z } from 'zod';
 import { AuditService } from '../audit/audit.service.js';
@@ -133,5 +133,44 @@ export class UserController {
     const row = await this.db.tx((q) => this.svc.update(q, actor, id, version, body));
     setEtag(res, row.version);
     return row;
+  }
+}
+
+export const peopleQuery = z
+  .object({
+    q: z.string().trim().min(2).max(100).optional(),
+    ids: z
+      .string()
+      .max(37 * 100)
+      .transform((v) => v.split(',').filter(Boolean))
+      .pipe(z.array(z.string().uuid()).max(100))
+      .optional(),
+  })
+  .refine((v) => v.q || v.ids?.length, 'Give q (at least 2 characters) or ids');
+
+/**
+ * People directory: names and emails of active colleagues, for pickers (delegate, owner, recipient) and for
+ * showing who did what. Any signed-in user; never more than 20 search results, so it can't be used to page through everyone.
+ */
+@ApiTags('Users')
+@ApiBearerAuth()
+@Controller('people')
+export class PeopleController {
+  constructor(private readonly db: Db) {}
+
+  @Get()
+  @ApiQuery({ name: 'q', required: false, description: 'Part of a name or email, at least 2 characters' })
+  @ApiQuery({ name: 'ids', required: false, description: 'Comma-separated user ids (up to 100), to show names' })
+  find(@Query(new ZodPipe(peopleQuery)) f: z.infer<typeof peopleQuery>) {
+    return this.db.tx((q) =>
+      f.ids?.length
+        ? q.query<{ id: string; name: string; email: string; status: string }>('SELECT id, name, email, status FROM app_user WHERE id = ANY($1::uuid[]) ORDER BY name', [f.ids])
+        : q.query<{ id: string; name: string; email: string; status: string }>(
+            `SELECT id, name, email, status FROM app_user
+              WHERE status = 'active' AND erased_at IS NULL AND (name ILIKE $1 OR email ILIKE $1)
+              ORDER BY name LIMIT 20`,
+            [`%${f.q!.replace(/[\\%_]/g, (c) => `\\${c}`)}%`],
+          ),
+    );
   }
 }

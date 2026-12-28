@@ -1,6 +1,6 @@
 environment     = "staging"
 region          = "ap-south-1"
-domain_name     = "api.staging.erm.example.com"
+domain_name     = "staging.erm.example.com" # the web app and the API share this address (ADR-096)
 certificate_arn = "arn:aws:acm:ap-south-1:111122223333:certificate/00000000-0000-0000-0000-000000000000"
 app_base_url    = "https://staging.erm.example.com"
 image           = "111122223333.dkr.ecr.ap-south-1.amazonaws.com/erm-api:GIT_SHA"

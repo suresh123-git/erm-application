@@ -121,6 +121,11 @@ describe('assessment campaigns', () => {
     const mine = await t.http.get('/v1/assessments/mine').set(w.ten.auth(w.owner.token)).expect(200);
     expect(mine.body.filter((x: { campaignId: string }) => x.campaignId === c.body.id)).toHaveLength(res.body.launched);
     const prog = await t.http.get(`/v1/assessment-campaigns/${c.body.id}`).set(w.ten.auth(w.manager.token)).expect(200);
+    const list = await t.http.get('/v1/assessment-campaigns').set(w.ten.auth(w.manager.token)).expect(200);
+    const row = list.body.find((x: { id: string }) => x.id === c.body.id);
+    expect(row.status).toBe('launched');
+    expect(row.total).toBeGreaterThan(0);
+    expect(row.done).toBe(0);
     expect(prog.body.progress).toEqual([{ status: 'draft', count: res.body.launched, overdue: 0 }]);
     await t.http.post('/v1/assessment-campaigns').set(w.ten.auth(w.owner.token)).send({ name: 'Not allowed', scopeOrgId: w.fin, dueDate: '2027-01-15' }).expect(403);
   });

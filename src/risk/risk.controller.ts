@@ -262,6 +262,12 @@ export class RiskController {
     return this.db.tx((q) => this.assessments.createCampaign(q, u, body));
   }
 
+  @Get('assessment-campaigns')
+  @RequirePermission('RISK_ASSESSMENT', 'DISPLAY', 'any')
+  campaigns() {
+    return this.db.tx((q) => this.assessments.campaigns(q));
+  }
+
   @Get('assessment-campaigns/:id')
   @RequirePermission('RISK_ASSESSMENT', 'DISPLAY', 'any')
   async campaign(@Param('id', new ZodPipe(uuidParam)) id: string) {

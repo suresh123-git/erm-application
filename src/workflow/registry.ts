@@ -41,4 +41,9 @@ export class WorkflowRegistry {
   get(objectType: string): WorkflowDefinition | undefined {
     return this.defs.get(objectType);
   }
+
+  /** Every registered definition, for the read-only viewer (UAD-04). */
+  list(): WorkflowDefinition[] {
+    return [...this.defs.values()].sort((a, b) => a.objectType.localeCompare(b.objectType));
+  }
 }

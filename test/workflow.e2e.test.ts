@@ -47,7 +47,10 @@ describe('approval workflow', () => {
     const other = await t.http.get('/v1/inbox').set(ten.auth(outsider.token)).expect(200);
     expect(other.body.approvals.map((s: { instanceId: string }) => s.instanceId)).not.toContain(id);
     const notes = await t.http.get('/v1/notifications').set(ten.auth(reviewer.token)).expect(200);
-    expect(notes.body.items.some((n: { templateCode: string }) => n.templateCode === 'approval.requested')).toBe(true);
+    const note = notes.body.items.find((n: { templateCode: string }) => n.templateCode === 'approval.requested');
+    expect(note).toBeTruthy();
+    expect(note.subject).toBe('Approval needed'); // same wording as the email
+    expect(note.text).toMatch(/waiting for your approval/);
   });
 
   it('enforces segregation of duties and approver scope, then completes on approval', async () => {
@@ -87,5 +90,17 @@ describe('approval workflow', () => {
     expect(overdue).toBeTruthy();
     await t.http.post(`/v1/notifications/${overdue.id}/read`).set(ten.auth(requester.token)).expect(204);
     await t.http.post(`/v1/notifications/${overdue.id}/read`).set(ten.auth(reviewer.token)).expect(404);
+  });
+});
+
+describe('workflow definitions viewer', () => {
+  it('lists the registered definitions read-only to people with workflow display, and refuses others', async () => {
+    const res = await t.http.get('/v1/workflow-definitions').set(ten.auth(reviewer.token)).expect(200);
+    const risk = res.body.find((d: { objectType: string }) => d.objectType === 'RISK');
+    expect(risk.initial).toBeTruthy();
+    expect(Object.values(risk.states).some((s) => (s as { approval?: { approverRole: string } }).approval?.approverRole)).toBe(true);
+    expect(res.body.map((d: { objectType: string }) => d.objectType)).toEqual([...res.body.map((d: { objectType: string }) => d.objectType)].sort());
+    const nobody = await newUser(t, ten, finance, 'Nina');
+    await t.http.get('/v1/workflow-definitions').set(ten.auth(nobody.token)).expect(403);
   });
 });

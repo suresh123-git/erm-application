@@ -16,11 +16,12 @@ import { IamModule } from '../iam/iam.module.js';
 import { IssuesModule } from '../issues/issues.js';
 import { NotificationService, NotificationsModule } from '../notifications/notifications.js';
 import { JobRunner } from '../ops/jobs.js';
-import { answersInput, assessmentCreate, portalUserInput, questionnaireCreate, reviewInput, VENDOR_ISSUER, VendorAssessmentService, VendorSession } from './assessments.service.js';
+import { answersInput, assessmentCreate, portalUserInput, questionnaireCreate, questionnaireUpdate, reviewInput, VENDOR_ISSUER, VendorAssessmentService, VendorSession } from './assessments.service.js';
 import { signalIngest, VendorMonitoringService } from './monitoring.service.js';
 import { contractInput, contractUpdate, serviceInput, subcontractorDecision, subcontractorInput, vendorCreate, VendorService, vendorUpdate } from './vendors.service.js';
 
 const listQuery = z.object({ tier: z.enum(['critical', 'high', 'medium', 'low']).optional(), status: z.enum(['prospective', 'active', 'offboarding', 'exited']).optional(), search: z.string().max(200).optional() });
+const assessmentQuery = z.object({ status: z.enum(['draft', 'sent', 'submitted', 'in_review', 'completed']).optional(), overdue: z.stringbool().optional() });
 const riskLink = z.object({ riskId: z.string().uuid(), linked: z.boolean().default(true) });
 const xlsx = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
@@ -187,6 +188,13 @@ export class VendorController {
     return this.db.tx((q) => this.assessments.createQuestionnaire(q, u, body));
   }
 
+  @Put('questionnaires/:id')
+  @ApiZodBody(questionnaireUpdate)
+  @RequirePermission('VENDOR', 'ASSESS', 'any')
+  updateQuestionnaire(@CurrentUser() u: string, @Param('id', new ZodPipe(uuidParam)) id: string, @Body(new ZodPipe(questionnaireUpdate)) body: z.infer<typeof questionnaireUpdate>) {
+    return this.db.tx((q) => this.assessments.updateQuestionnaire(q, u, id, body));
+  }
+
   @Post('questionnaires/:id/publish')
   @HttpCode(200)
   @RequirePermission('VENDOR', 'ASSESS', 'any')
@@ -202,6 +210,12 @@ export class VendorController {
       await this.assessments.seedStarter(q);
       return this.assessments.create(q, u, id, body);
     });
+  }
+
+  @Get('vendor-assessments')
+  @RequirePermission('VENDOR', 'DISPLAY', 'any')
+  assessmentList(@CurrentUser() u: string, @Query(new ZodPipe(assessmentQuery)) f: z.infer<typeof assessmentQuery>) {
+    return this.db.tx((q) => this.assessments.list(q, u, f));
   }
 
   @Get('vendor-assessments/:id')

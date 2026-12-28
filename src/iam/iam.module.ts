@@ -9,10 +9,10 @@ import { RoleController, RoleService } from './roles.js';
 import { TenantStateCache } from './tenant-state.js';
 import { TokenVerifier } from './token-verifier.js';
 import { SamlController, SamlService, TenantSecurityController } from './saml.js';
-import { UserController, UserService } from './users.js';
+import { PeopleController, UserController, UserService } from './users.js';
 
 @Module({
-  controllers: [MeController, UserController, RoleController, AssignmentController, OrgUnitController, SamlController, TenantSecurityController],
+  controllers: [MeController, UserController, PeopleController, RoleController, AssignmentController, OrgUnitController, SamlController, TenantSecurityController],
   providers: [
     TokenVerifier,
     AuthzService,

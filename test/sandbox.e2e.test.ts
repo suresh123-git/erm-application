@@ -5,7 +5,8 @@ import { startApp, token, type TestApp } from './helpers.js';
 
 let t: TestApp;
 beforeAll(async () => {
-  t = await startApp();
+  // The local stub model, so the sandbox seeds AI suggestions as it does for the UI suite.
+  t = await startApp({ AI_PROVIDER: 'stub' });
 });
 afterAll(() => t.close());
 
@@ -14,6 +15,10 @@ const call: Call = async (method, path, o = {}) => {
   if (o.token) r = r.set('authorization', `Bearer ${o.token}`);
   if (o.platformKey) r = r.set('x-platform-key', o.platformKey);
   if (o.ifMatch) r = r.set('if-match', o.ifMatch);
+  if (o.file) {
+    for (const [k, v] of Object.entries(o.file.fields)) r = r.field(k, v);
+    r = r.attach('file', Buffer.from(o.file.content), { filename: o.file.name, contentType: o.file.type });
+  }
   const res = o.body === undefined ? await r : await r.send(o.body as object);
   return { status: res.status, body: res.body, etag: res.headers.etag };
 };
@@ -21,7 +26,8 @@ const call: Call = async (method, path, o = {}) => {
 describe('sandbox tenant for the frontend team', () => {
   it('seeds every role with realistic data reachable through the API', async () => {
     const s = await seedSandbox(call, { platformKey: env.platformKey, devSecret: env.devSecret });
-    expect(Object.keys(s.users)).toHaveLength(9);
+    expect(Object.keys(s.users)).toHaveLength(18);
+    expect(s.vendorInvite).toMatch(/^[\w-]{40,}$/);
     const as = async (k: string) => ({ authorization: `Bearer ${await token(s.tenantId, s.users[k]!.idpSubject)}` });
     const cro = await t.http.get('/v1/dashboards/cro').set(await as('cro')).expect(200);
     expect(cro.body.topRisks).toHaveLength(6);
@@ -31,6 +37,56 @@ describe('sandbox tenant for the frontend team', () => {
     const packs = await t.http.get('/v1/board-packs').set(await as('board')).expect(200);
     expect(packs.body).toEqual([expect.objectContaining({ status: 'released' })]);
     const issues = await t.http.get('/v1/issues').set(await as('finOwner')).expect(200);
-    expect(issues.body).toEqual([expect.objectContaining({ title: 'Call-back check skipped for urgent requests', status: 'open' })]);
+    expect(issues.body).toEqual(expect.arrayContaining([expect.objectContaining({ title: 'Call-back check skipped for urgent requests', status: 'open' })]));
+    // Third-party, continuity and cyber samples (F6).
+    expect((await t.http.get('/v1/vendors/outsourcing-register').set(await as('tprm')).expect(200)).body).toHaveLength(2);
+    expect((await t.http.get('/v1/vendor-assessments?status=sent').set(await as('tprm')).expect(200)).body).toEqual([expect.objectContaining({ vendorName: 'Paytrail Payments' })]);
+    expect((await t.http.get('/v1/bcm/metrics').set(await as('bcm')).expect(200)).body).toMatchObject({ keyProcesses: 1, keyWithPlan: 1, keyMissedRtoLastExercise: 1 });
+    const cyber = (await t.http.get('/v1/cyber/summary').set(await as('security')).expect(200)).body;
+    expect(cyber.bySeverity[0]).toMatchObject({ severity: 'critical', open: 1, knownExploited: 1 });
+    // Internal audit and policy samples (F7).
+    const universe = (await t.http.get('/v1/audit-universe').set(await as('cae')).expect(200)).body as { name: string; priority: { due: boolean } }[];
+    expect(universe).toHaveLength(5);
+    expect(universe[0]).toMatchObject({ name: 'Vendor payments', priority: { due: true } });
+    expect((await t.http.get('/v1/audit-plans').set(await as('cae')).expect(200)).body).toEqual([expect.objectContaining({ status: 'approved', version: 1 })]);
+    expect((await t.http.get('/v1/audit-findings/awaiting-my-response').set(await as('finOwner')).expect(200)).body).toEqual([expect.objectContaining({ rating: 'high', engagementNo: 'AE-000001' })]);
+    expect((await t.http.get('/v1/audit-access-grants').set(await as('cae')).expect(200)).body).toEqual([expect.objectContaining({ active: true, requests: expect.any(Number) })]);
+    const policies = (await t.http.get('/v1/policies').set(await as('policyMgr')).expect(200)).body as { status: string }[];
+    expect(policies.map((p) => p.status).sort()).toEqual(['active', 'active', 'active', 'draft']);
+    expect((await t.http.get('/v1/policies').set(await as('employee')).expect(200)).body).toHaveLength(3);
+    expect((await t.http.get('/v1/me/attestations').set(await as('employee')).expect(200)).body).toEqual([expect.objectContaining({ title: 'Annual policy confirmation' })]);
+    // F8: loss scenarios (two approved by the CRO, one left in draft), a correlated portfolio,
+    // a causal network with no loops, a bow-tie with gaps, saved reports and month-end snapshots
+    const scenarios = (await t.http.get('/v1/quant/scenarios').set(await as('riskManager')).expect(200)).body as { status: string; lastMean: number | null }[];
+    expect(scenarios.map((x) => x.status).sort()).toEqual(['approved', 'approved', 'draft']);
+    expect(scenarios.every((x) => (x.lastMean ?? 0) > 0)).toBe(true);
+    const [portfolio] = (await t.http.get('/v1/quant/portfolios').set(await as('riskManager')).expect(200)).body as { id: string }[];
+    const pf = (await t.http.get(`/v1/quant/portfolios/${portfolio!.id}`).set(await as('auditor')).expect(200)).body;
+    expect(pf.correlations).toHaveLength(2);
+    expect(pf.lastRun.results.diversification.p99).toBeGreaterThan(0);
+    const graph = (await t.http.get('/v1/risk-graph').set(await as('riskManager')).expect(200)).body;
+    expect(graph.edges).toHaveLength(4);
+    const fraud = (await t.http.get('/v1/risks?q=fraud&limit=1').set(await as('riskManager')).expect(200)).body.items[0];
+    expect((await t.http.get(`/v1/risks/${fraud.id}/bowtie`).set(await as('riskManager')).expect(200)).body.gaps).toHaveLength(2);
+    const fraudScenario = (await t.http.get(`/v1/quant/scenarios?riskId=${fraud.id}`).set(await as('riskManager')).expect(200)).body[0];
+    const year = new Date().getFullYear();
+    const back = (await t.http.post(`/v1/quant/scenarios/${fraudScenario.id}/backtest`).set(await as('riskManager')).send({ fromYear: year - 2, toYear: year }).expect(200)).body;
+    expect(back.verdict).toBe('consistent');
+    expect((await t.http.get('/v1/analytics/reports').set(await as('cro')).expect(200)).body).toHaveLength(2);
+    expect((await t.http.get('/v1/analytics/reports').set(await as('riskManager')).expect(200)).body).toHaveLength(3);
+    expect((await t.http.get('/v1/analytics/status').set(await as('riskManager')).expect(200)).body.snapshots).toHaveLength(3);
+    // F9: AI on with suggestions waiting, a regulatory change decided with an issue for the control
+    // owner, emerging risks with AI-tagged signals, and a credit model assessment waiting for the CRO.
+    expect((await t.http.get('/v1/ai/settings').set(await as('riskManager')).expect(200)).body).toMatchObject({ enabled: true, platform: { provider: 'stub' } });
+    const pending = (await t.http.get('/v1/ai/suggestions?status=pending').set(await as('riskManager')).expect(200)).body as { kind: string }[];
+    expect(new Set(pending.map((x) => x.kind))).toEqual(new Set(['risk_category', 'duplicate_risks', 'control_requirements', 'narrative', 'evidence_extraction', 'reg_summary', 'reg_impact', 'signal_tags']));
+    const changes = (await t.http.get('/v1/reg-changes').set(await as('compliance')).expect(200)).body as { id: string; status: string }[];
+    expect(changes.map((x) => x.status).sort()).toEqual(['impact', 'in_review', 'new']);
+    const decided = (await t.http.get(`/v1/reg-changes/${changes.find((x) => x.status === 'impact')!.id}`).set(await as('compliance')).expect(200)).body;
+    expect(decided.issues).toHaveLength(1);
+    expect(((await t.http.get('/v1/emerging-risks').set(await as('riskManager')).expect(200)).body as unknown[]).length).toBe(3);
+    const systems = (await t.http.get('/v1/ai-systems').set(await as('cro')).expect(200)).body as { name: string; latestAssessment: string | null }[];
+    expect(systems.find((x) => x.name === 'Retail credit scoring model')!.latestAssessment).toBe('submitted');
+    expect(systems).toHaveLength(3);
   });
 });
