@@ -111,6 +111,12 @@ export class OperatorService {
   }
 
   /** The operator behind a bearer token, or a refusal: no MFA, unknown, or disabled. */
+  /** The operator behind an Authorization header, or undefined when it carries no bearer token. */
+  async fromAuthorization(header: string | undefined): Promise<PlatformActor | undefined> {
+    const token = /^Bearer\s+(\S+)$/i.exec(header ?? '')?.[1];
+    return token === undefined ? undefined : this.authenticate(token);
+  }
+
   async authenticate(token: string): Promise<PlatformActor> {
     let claims: JWTPayload & { sub: string };
     try {

@@ -31,9 +31,8 @@ export class PlatformGuard implements CanActivate {
 
   async canActivate(ctx: ExecutionContext): Promise<boolean> {
     const req = ctx.switchToHttp().getRequest<PlatformRequest>();
-    const bearer = /^Bearer\s+(\S+)$/i.exec(req.header('authorization') ?? '')?.[1];
-    // A bearer token is an operator's own sign-in. Anything else must be the shared key, while it is switched on.
-    const actor: PlatformActor = bearer ? await this.operators.authenticate(bearer) : this.sharedKey(req.header('x-platform-key'));
+    // An operator's own sign-in when a bearer token is sent; otherwise the shared key, while it is switched on.
+    const actor = (await this.operators.fromAuthorization(req.header('authorization'))) ?? this.sharedKey(req.header('x-platform-key'));
     const need = this.reflector.getAllAndOverride<OperatorRole>(OPERATOR_ROLE_KEY, [ctx.getHandler(), ctx.getClass()]) ?? (req.method === 'GET' ? 'viewer' : 'admin');
     if (!roleAtLeast(actor.role, need)) {
       await this.operators.record(actor, `${req.method} ${(req.route as { path?: string } | undefined)?.path ?? req.path}`, 'refused', (req.params as Record<string, string>)?.id ?? null, { need });
