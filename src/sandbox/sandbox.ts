@@ -629,9 +629,10 @@ async function seedEnterprise(
   // Customer key (ENT-02): registered and verified, waiting for a second administrator. Skipped where KMS is off.
   let keys = 0;
   const key = await must('key', call('POST', '/v1/encryption/keys', { token: c.admin, body: { keyArn: 'arn:aws:kms:ap-south-1:111122223333:key/1b2c3d4e-0000-4000-8000-00000000f10a' } }), [201, 409]);
+  // Registering needs no KMS; verifying does, so without it the key stays registered.
   if (key.status === 201) {
-    await must('verify key', call('POST', `/v1/encryption/keys/${key.body.id}/verify`, { token: c.admin }));
-    keys = 1;
+    const v = await must('verify key', call('POST', `/v1/encryption/keys/${key.body.id}/verify`, { token: c.admin }), [200, 409]);
+    keys = v.status === 200 ? 1 : 0;
   }
 
   // Sandbox (ENT-04): a copy of this tenant proposes a new risk category.
