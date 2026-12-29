@@ -27,7 +27,7 @@
     "dr:verify": "node --env-file-if-exists=.env dist/scripts/dr-verify.js"
   },
   "dependencies": {
-    "@aws-sdk/client-bedrock-runtime": "3.1186.0",
+    "@aws-sdk/client-bedrock-runtime": "3.1197.0",
     "@aws-sdk/client-kms": "3.1186.0",
     "@aws-sdk/client-s3": "3.1186.0",
     "@nestjs/common": "^12.7.4",
