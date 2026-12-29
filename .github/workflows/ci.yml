@@ -39,7 +39,7 @@ jobs:
         run: node dist/scripts/check-contract.js
       - name: Export the API contract
         run: node dist/scripts/export-openapi.js
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: openapi
           path: openapi.json
@@ -190,7 +190,7 @@ jobs:
           allow_issue_writing: false
           cmd_options: -a
       - if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: dast
           path: |
@@ -254,7 +254,7 @@ jobs:
       - run: npx playwright test
         working-directory: web
       - if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: web-e2e
           path: |
