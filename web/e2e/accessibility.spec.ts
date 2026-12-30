@@ -219,6 +219,21 @@ for (const theme of ['light', 'dark'] as const)
       await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'));
       await audit(page, '/operator/tenants/:id (Suspend)', theme);
     });
+    // Signed-out screens (ADR-136): no session, so a fresh page in the chosen theme.
+    for (const path of ['/signin', '/signin?reason=expired', '/signed-out'])
+      test(`${path} signed out`, async ({ page }) => {
+        await page.addInitScript((t) => {
+          try {
+            localStorage.setItem('erm.theme', t);
+          } catch {
+            /* storage blocked */
+          }
+        }, theme);
+        await page.goto(path);
+        await expect(page.locator('main h1').first()).toBeVisible();
+        await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+        await audit(page, path, theme);
+      });
     for (const [who, path] of SCREENS)
       test(`${path} as ${who}`, async ({ as }) => {
         const page = await open(as, who, path, theme);

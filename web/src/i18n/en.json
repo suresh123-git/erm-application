@@ -57,12 +57,12 @@
     "signOut": "Sign out"
   },
   "signin": {
-    "title": "Sign in to {{product}}",
-    "intro": "Use your organisation’s account. You’ll come back here afterwards.",
-    "button": "Sign in with your organisation",
+    "title": "Sign in to {{workspace}}",
+    "intro": "Use your {{provider}} account. You’ll come straight back here afterwards.",
+    "button": "Continue with {{provider}}",
     "notConfigured": "Sign-in isn’t set up for this site yet. An administrator needs to add the identity provider to config.json (oidc.authority).",
     "devTitle": "Development sign-in",
-    "devIntro": "This site runs against a local API in development mode. Paste a token from npm run token:dev.",
+    "devIntro": "This site runs against a local API. Paste a token made with npm run token:dev.",
     "devToken": "Development token",
     "devTokenHint": "It starts with eyJ and lasts eight hours.",
     "devButton": "Sign in",
@@ -75,7 +75,39 @@
     "signedOutBody": "You can close this tab, or sign in again.",
     "again": "Sign in again",
     "expiredTitle": "Your session has ended",
-    "expiredBody": "For your security, sign in again to carry on. Anything you haven’t saved on this page is kept until you leave it."
+    "expiredBody": "For your security, sign in again to carry on. Anything you haven’t saved on this page is kept until you leave it.",
+    "titlePlain": "Sign in",
+    "introPlain": "Use your organisation’s account. You’ll come straight back here afterwards.",
+    "buttonPlain": "Continue with your organisation",
+    "passwordStays": "Your password and second factor are checked by {{provider}}. Meridian never sees them.",
+    "passwordStaysPlain": "Your password and second factor are checked by your organisation. Meridian never sees them.",
+    "residency": "Your workspace’s data is held in India.",
+    "help": "Trouble signing in? Contact {{help}}.",
+    "helpPlain": "Trouble signing in? Ask your administrator.",
+    "operatorLink": "Platform staff use the operations console",
+    "devBadge": "Development only",
+    "expiredNotice": "Your session ended, so you’ve been signed out. Sign in again to carry on.",
+    "theme": "Appearance",
+    "access": {
+      "user_not_provisioned": {
+        "title": "You don’t have access to this workspace yet",
+        "body": "You signed in, but no one has added your account to this workspace. Ask your administrator to add you, or sign out and use another account."
+      },
+      "user_inactive": {
+        "title": "Your access has been turned off",
+        "body": "An administrator turned off your account in this workspace. If you still need access, ask them to turn it on again."
+      },
+      "mfa_required": {
+        "title": "A second factor is needed",
+        "body": "This workspace requires a second factor. Sign in again and complete the check with your authenticator or security key."
+      },
+      "tenant_inactive": {
+        "title": "This workspace isn’t available",
+        "body": "The workspace is paused or closed, so no one can sign in right now. Contact your administrator."
+      },
+      "signOut": "Sign out",
+      "signInAgain": "Sign in again"
+    }
   },
   "service": {
     "busy": "<b>The service is busy.</b> Your request will be retried automatically.",

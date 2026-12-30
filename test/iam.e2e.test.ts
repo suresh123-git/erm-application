@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { assign, newTenant, newUser, roleId, startApp, type TestApp, type TestTenant } from './helpers.js';
+import { assign, newTenant, newUser, roleId, startApp, token, type TestApp, type TestTenant } from './helpers.js';
 
 let t: TestApp;
 let ten: TestTenant;
@@ -90,7 +90,14 @@ describe('users and optimistic locking', () => {
   it('blocks a deactivated user immediately', async () => {
     const cur = await t.http.get(`/v1/users/${bob.id}`).set(ten.auth()).expect(200);
     await t.http.patch(`/v1/users/${bob.id}`).set(ten.auth()).set('if-match', String(cur.headers.etag)).send({ status: 'inactive' }).expect(200);
-    await t.http.get('/v1/me').set(ten.auth(bob.token)).expect(403);
+    const res = await t.http.get('/v1/me').set(ten.auth(bob.token)).expect(403);
+    expect(res.body.code).toBe('user_inactive');
+  });
+
+  it('says when no user is set up for a signed-in identity', async () => {
+    const stranger = await token(ten.tenantId, 'nobody-here@iam');
+    const res = await t.http.get('/v1/me').set(ten.auth(stranger)).expect(403);
+    expect(res.body.code).toBe('user_not_provisioned');
   });
 
   it('pages through users with a cursor', async () => {

@@ -53,12 +53,13 @@ export class AuthGuard implements CanActivate {
       throw unauthorized('The token is not valid');
     }
     const tenant = isUuid(tenantId) ? await this.tenants.get(tenantId) : null;
-    if (!tenant?.active) throw unauthorized('The tenant is not active');
+    // Distinct codes so the sign-in screen can say what happened (ADR-136).
+    if (!tenant?.active) throw new ApiError(HttpStatus.UNAUTHORIZED, 'tenant_inactive', 'The tenant is not active');
 
     const user = await this.db.txAs(tenantId, null, (q) =>
       q.one<{ id: string; status: string }>('SELECT id, status FROM app_user WHERE idp_subject = $1', [subject]),
     );
-    if (!user) throw forbidden('No user is provisioned for this identity in the tenant');
+    if (!user) throw new ApiError(HttpStatus.FORBIDDEN, 'user_not_provisioned', 'No user is provisioned for this identity in the tenant');
     const tokenHash = createHash('sha256').update(match[1]!).digest('hex');
     // IAM-01: a tenant can require a second factor for every API call.
     if (tenant.requireMfa && !tokenHasMfa(claims, tenant.acr)) {
@@ -68,7 +69,7 @@ export class AuthGuard implements CanActivate {
     (req as Request & { tokenClaims?: Record<string, unknown> }).tokenClaims = claims;
     if (user.status !== 'active') {
       if (this.remember(`x:${tokenHash}`)) await this.db.txAs(tenantId, user.id, (q) => this.events.record(q, 'auth.refused_inactive', { userId: user.id }));
-      throw forbidden('This user is inactive');
+      throw new ApiError(HttpStatus.FORBIDDEN, 'user_inactive', 'This user is inactive');
     }
     // First use of a token = a sign-in (AUD-04). Recorded once across servers via user_session.
     if (this.remember(tokenHash)) {

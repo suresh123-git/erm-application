@@ -19,3 +19,10 @@ Suresh asked to apply the review's fixes, redesign the application and then buil
 **Not in R1:** "Next review" dates in the register (the API has no review date per risk); a column chooser; a "Due this week" list on Home (Needs you already lists items due within 14 days).
 
 **Checks:** web unit tests 206; UI workflows and accessibility audit (WCAG 2.2 AA, both themes) pass; backend tests for the new endpoints (summary visibility, field names without values, snapshot trend) and the permission matrix.
+
+## Sign-in redesign (follow-up)
+- **Screens:** sign in, finishing sign-in, sign-in failed, signed out, session ended, and four "can't open the workspace" screens (not added yet, turned off, second factor needed, workspace paused), all on one glass panel; development sign-in uses it too.
+- **Says where you're going:** workspace name, "Continue with <provider>", and that the password and second factor stay with the provider. Set in `config.json`: `"workspace": { "name": "...", "provider": "Microsoft Entra ID", "help": "it-help@..." }` (all optional, public values only).
+- **Backend:** the auth guard returns `user_not_provisioned`, `user_inactive`, `tenant_inactive` and `mfa_required` instead of generic codes; permission refusals still return `forbidden`.
+- **Also:** the sidebar's scrollbar shows only on hover, with a fade at the end of the list.
+- **Checks:** 2 new backend tests, 2 new web tests (208 pass), axe clean on every sign-in screen in both themes on desktop and phone; the CI accessibility audit now includes `/signin`, `/signin?reason=expired` and `/signed-out`.

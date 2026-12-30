@@ -8,6 +8,11 @@ export interface AppConfig {
   /** The operator console's own sign-in (ADR-128): a separate client and audience. */
   operator: { authority: string; clientId: string; scope: string; audience?: string };
   productName: string;
+  /**
+   * What the sign-in screen tells people before they leave for the identity provider (ADR-136). All optional and
+   * public: the workspace's name, the provider's name as people know it ("Microsoft Entra ID"), and who to ask for help.
+   */
+  workspace?: { name?: string; provider?: string; help?: string };
 }
 
 const DEFAULTS: AppConfig = {
