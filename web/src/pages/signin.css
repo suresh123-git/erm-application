@@ -1,0 +1,200 @@
+/* Sign-in screens (ADR-136): a glass panel on the terrain backdrop, with the meridian from the logo drawn large
+   beside it on wide screens. The panel is the only thing that asks for attention. */
+.auth {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  padding: 24px;
+}
+@media (min-width: 1000px) {
+  .auth {
+    grid-template-columns: minmax(440px, 560px) minmax(0, 1fr);
+    padding: 32px 48px;
+  }
+}
+
+.auth__side {
+  display: grid;
+  gap: 16px;
+  justify-items: center;
+}
+
+.auth__card {
+  width: min(440px, 100%);
+  display: grid;
+  gap: 18px;
+  padding: 32px 32px 24px;
+  border: 1px solid var(--glass-line);
+  border-radius: 16px;
+  background: var(--glass);
+  box-shadow: var(--edge);
+  -webkit-backdrop-filter: blur(20px) saturate(1.2);
+  backdrop-filter: blur(20px) saturate(1.2);
+}
+@media (max-width: 520px) {
+  .auth {
+    padding: 16px;
+  }
+  .auth__card {
+    padding: 24px 20px 20px;
+  }
+}
+
+.auth__brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  font-family: var(--font-serif);
+  font-size: 24px;
+  line-height: 1;
+  color: var(--text);
+}
+
+.auth__title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: 34px;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  color: var(--text);
+  text-wrap: balance;
+}
+.auth__intro {
+  margin: -6px 0 0;
+  color: var(--text-2);
+  max-width: 44ch;
+}
+.auth__badge {
+  justify-self: start;
+  margin-bottom: -6px;
+}
+
+.auth__go {
+  width: 100%;
+  min-height: 46px;
+  justify-content: center;
+  gap: 10px;
+  font-size: 15px;
+}
+
+.auth__form {
+  display: grid;
+  gap: 16px;
+}
+.auth__form textarea {
+  min-height: 96px;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 13px;
+}
+
+.auth__facts {
+  list-style: none;
+  margin: 2px 0 0;
+  padding: 16px 0 0;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 10px;
+  font-size: var(--text-sm);
+  color: var(--text-2);
+}
+.auth__facts li {
+  display: grid;
+  grid-template-columns: 16px 1fr;
+  gap: 10px;
+  align-items: start;
+}
+.auth__facts svg {
+  margin-top: 2px;
+  color: var(--text-3);
+}
+
+.auth__notice {
+  display: grid;
+  grid-template-columns: 16px 1fr;
+  gap: 10px;
+  align-items: start;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: var(--text-sm);
+  color: var(--text);
+  background: var(--info-bg);
+  border-left: 3px solid var(--info);
+}
+.auth__notice svg {
+  margin-top: 2px;
+  color: var(--info);
+}
+.auth__notice--critical {
+  background: var(--sev-critical-bg);
+  border-left-color: var(--sev-critical);
+}
+.auth__notice--critical svg {
+  color: var(--sev-critical);
+}
+
+.auth__help {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-3);
+}
+
+.auth__below {
+  width: min(440px, 100%);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  font-size: var(--text-sm);
+}
+.auth__below a {
+  color: var(--text-2);
+}
+.auth__seg {
+  margin: 0;
+  background: var(--glass);
+  border: 1px solid var(--glass-line);
+}
+.auth__seg button {
+  min-height: 32px;
+  font-size: var(--text-xs);
+}
+
+/* The meridian: hairline, brass for the one curve, everything else in the line colour. */
+.auth__view {
+  display: none;
+}
+@media (min-width: 1000px) {
+  .auth__view {
+    display: grid;
+    place-items: center;
+    height: 100%;
+    min-height: 0;
+  }
+}
+.auth__art {
+  width: min(560px, 90%);
+  height: auto;
+  fill: none;
+  stroke: var(--line-strong);
+  stroke-width: 1;
+}
+.auth__art-faint {
+  stroke: var(--line);
+}
+.auth__art-line {
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .auth__card,
+  .auth__seg {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
