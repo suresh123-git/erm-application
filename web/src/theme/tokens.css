@@ -1,5 +1,5 @@
 /*
- * Ink and brass design tokens (UFN-02, UFN-12).
+ * Ink and brass design tokens (UFN-02, UFN-12; refined in R1).
  * Components use only these variables, never raw colours, so light and dark are one switch of values.
  * Every text/background pair below was checked for WCAG 2.2 AA (4.5:1 for text, 3:1 for large text and UI parts).
  */
@@ -18,9 +18,9 @@
   --text-sm: 13px;
   --text-md: 14px;
   --text-body: 16px;
-  --title-sm: 26px;
+  --title-sm: 24px;
   --title-md: 32px;
-  --title-lg: 44px;
+  --title-lg: 40px;
   --title-xl: 60px;
 
   --space-1: 4px;
@@ -31,83 +31,136 @@
   --space-6: 32px;
   --space-7: 48px;
 
-  /* Radius follows hierarchy: pills for actions and chips, softer corners for surfaces. */
+  /* Radius follows hierarchy (R1): 14px surfaces, 8px buttons and fields, 6px chips; pills only for filters. */
+  --radius-button: 8px;
+  --radius-chip: 6px;
   --radius-pill: 999px;
-  --radius-panel: 16px;
-  --radius-field: 12px;
-  --radius-nav: 10px;
+  --radius-panel: 14px;
+  --radius-field: 8px;
+  --radius-nav: 8px;
 
   --target: 44px; /* minimum touch target */
-  --rail-width: 240px;
+  --rail-width: 248px;
+  --rail-collapsed: 68px;
   --ease: cubic-bezier(0.2, 0, 0, 1);
 }
 
-/* Light is the default. */
+/* Light is the default. R1: glass shell over a quiet contour backdrop; content on near-solid surfaces. */
 :root,
 [data-theme='light'] {
   color-scheme: light;
-  --bg: #f3f5f7;
-  --rail: #e8ecf0;
+  --bg: #edf1f5;
+  --backdrop: repeating-radial-gradient(circle at 88% 4%, transparent 0 54px, rgba(138, 100, 24, 0.06) 54px 55px),
+    radial-gradient(60% 50% at 92% 0%, rgba(226, 201, 146, 0.45), transparent 70%), radial-gradient(55% 60% at 0% 100%, rgba(160, 190, 222, 0.45), transparent 70%);
+  --rail: #f3f6f9;
+  --glass: rgba(255, 255, 255, 0.62);
+  --glass-line: rgba(20, 33, 45, 0.1);
+  --edge: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 10px 30px rgba(20, 33, 45, 0.07);
   --panel: #ffffff;
-  --raised: #e6ebf0;
+  --raised: #eef2f6;
   --mark-bg: #f3e2b5;
-  --line: #d5dde5;
+  --line: #dbe2e9;
+  --line-strong: #c5ced8;
   --text: #14212d;
-  --text-2: #4e5f70;
-  --text-3: #5b6c7d;
+  --text-2: #40516a;
+  --text-3: #56677a;
   --accent: #8a6418;
   --accent-strong: #6e4f12;
   --on-accent: #f3f5f7;
   --primary-bg: #14212d;
   --primary-text: #f3f5f7;
-  --hover-row: rgba(20, 33, 45, 0.035);
+  --hover-row: rgba(20, 33, 45, 0.04);
   --plane: #ffffff;
-  --halo: #f3f5f7;
-  --danger: #bf2d2b;
+  --halo: #edf1f5;
+  --danger: #b42625;
   --danger-text: #ffffff;
+  --info: #2f5f8f;
+  --info-bg: rgba(143, 184, 224, 0.22);
+  /* Severity steps in weight as well as colour: Low outline, Medium light amber, High stronger orange, Critical solid. */
   --sev-low: #1c6e5f;
-  --sev-low-bg: rgba(127, 194, 180, 0.16);
-  --sev-medium: #8f530a;
-  --sev-medium-bg: rgba(230, 174, 111, 0.16);
-  --sev-high: #ae4210;
-  --sev-high-bg: rgba(244, 132, 79, 0.15);
-  --sev-critical: #bf2d2b;
-  --sev-critical-bg: rgba(255, 107, 107, 0.15);
+  --sev-low-bg: rgba(127, 194, 180, 0.12);
+  --sev-medium: #7d5c00;
+  --sev-medium-bg: #fbeed0;
+  --sev-high: #8f3608;
+  --sev-high-bg: #f8d5bf;
+  --sev-critical: #b42625;
+  --sev-critical-bg: rgba(255, 107, 107, 0.14);
+  --sev-critical-solid: #b42625;
+  --on-critical: #ffffff;
   --glow-strength: 4px;
   --shadow-pop: 0 12px 32px rgba(20, 33, 45, 0.14);
   --scrim: rgba(20, 33, 45, 0.4);
+  /* Map dots: lightness differs per step so dots read without colour vision. */
+  --dot-critical: #a51f1f;
+  --dot-critical-ink: #ffffff;
+  --dot-high: #ec7a3c;
+  --dot-high-ink: #1f0d03;
+  --dot-medium: #f0c55a;
+  --dot-medium-ink: #2a1f03;
+  --dot-low: #7cc3b2;
+  --dot-low-ink: #05221c;
 }
 
 [data-theme='dark'] {
   color-scheme: dark;
-  --bg: #101c27;
-  --rail: #0b151e;
-  --panel: #15232f;
-  --raised: #1b2b39;
+  --bg: #0e1924;
+  --backdrop: repeating-radial-gradient(circle at 88% 4%, transparent 0 54px, rgba(214, 179, 106, 0.05) 54px 55px),
+    radial-gradient(55% 45% at 92% 0%, rgba(214, 179, 106, 0.16), transparent 70%), radial-gradient(60% 60% at 0% 100%, rgba(64, 118, 178, 0.24), transparent 70%);
+  --rail: #0f1b26;
+  --glass: rgba(16, 28, 40, 0.58);
+  --glass-line: rgba(255, 255, 255, 0.09);
+  --edge: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 12px 34px rgba(0, 0, 0, 0.28);
+  --panel: #162431;
+  --raised: #1c2c3a;
   --mark-bg: #5a4515;
-  --line: #263646;
-  --text: #e8edf2;
-  --text-2: #9aaab9;
-  --text-3: #8496a8;
-  --accent: #d6b36a;
+  --line: #2a3b4c;
+  --line-strong: #3a4d60;
+  --text: #eaf0f5;
+  --text-2: #b0bfcc;
+  --text-3: #94a6b7;
+  --accent: #d9b870;
   --accent-strong: #ebcf8f;
-  --on-accent: #101c27;
-  --primary-bg: #e8edf2;
-  --primary-text: #101c27;
-  --hover-row: rgba(255, 255, 255, 0.03);
+  --on-accent: #0e1924;
+  --primary-bg: #eaf0f5;
+  --primary-text: #0e1924;
+  --hover-row: rgba(255, 255, 255, 0.04);
   --plane: #13212c;
-  --halo: #101c27;
-  --danger: #ff6b6b;
-  --danger-text: #101c27;
-  --sev-low: #7fc2b4;
-  --sev-low-bg: rgba(127, 194, 180, 0.13);
-  --sev-medium: #e6ae6f;
-  --sev-medium-bg: rgba(230, 174, 111, 0.13);
-  --sev-high: #f4844f;
-  --sev-high-bg: rgba(244, 132, 79, 0.14);
-  --sev-critical: #ff6b6b;
+  --halo: #0e1924;
+  --danger: #ff8080;
+  --danger-text: #0e1924;
+  --info: #93bce3;
+  --info-bg: rgba(143, 184, 224, 0.14);
+  --sev-low: #83c7b8;
+  --sev-low-bg: rgba(127, 194, 180, 0.08);
+  --sev-medium: #ecc86a;
+  --sev-medium-bg: rgba(236, 200, 106, 0.14);
+  --sev-high: #ffad85;
+  --sev-high-bg: rgba(246, 139, 88, 0.2);
+  --sev-critical: #ff8080;
   --sev-critical-bg: rgba(255, 107, 107, 0.15);
+  --sev-critical-solid: #c43c3c;
+  --on-critical: #ffffff;
   --glow-strength: 8px;
   --shadow-pop: 0 16px 40px rgba(0, 0, 0, 0.45);
   --scrim: rgba(5, 10, 15, 0.6);
+  /* Map dots: lightness differs per step so dots read without colour vision. */
+  --dot-critical: #d23d3d;
+  --dot-critical-ink: #ffffff;
+  --dot-high: #f08a4f;
+  --dot-high-ink: #1f0d03;
+  --dot-medium: #f0c55a;
+  --dot-medium-ink: #2a1f03;
+  --dot-low: #7cc3b2;
+  --dot-low-ink: #05221c;
+}
+
+/* People who ask for less transparency get solid chrome. */
+@media (prefers-reduced-transparency: reduce) {
+  :root,
+  [data-theme='light'] {
+    --glass: #f3f6f9;
+  }
+  [data-theme='dark'] {
+    --glass: #0f1b26;
+  }
 }

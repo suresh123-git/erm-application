@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createBrowserRouter, createHashRouter, Navigate, Outlet, RouterProvider, useLocation } from 'react-router';
 import { ApiProblem } from '../api/problem';
+import { useMe } from '../api/queries';
 import { AuthProvider, useAuth } from '../auth/AuthProvider';
 import type { AppConfig } from '../auth/config';
 import { HomePage } from '../pages/Home';
@@ -58,7 +59,7 @@ const projects = () => import('../features/projects/Projects');
 const esg = () => import('../features/esg/Esg');
 const enterprise = () => import('../features/admin/Enterprise');
 import { ComingSoon, NotFound, RouteError } from '../pages/Placeholders';
-import { AuthCallbackPage, SignedOutPage, SignInPage } from '../pages/SignIn';
+import { ACCESS_CODES, AccessProblemPage, AuthCallbackPage, SignedOutPage, SignInPage, type AccessCode } from '../pages/SignIn';
 import { PermissionProvider } from '../perm/permissions';
 import { AppShell } from '../shell/AppShell';
 import { ALL_NAV } from '../shell/nav';
@@ -80,11 +81,18 @@ export function makeQueryClient() {
   });
 }
 
-function RequireAuth() {
+function RequireAuth({ config }: { config: AppConfig }) {
   const auth = useAuth();
   const loc = useLocation();
   if (auth.status === 'loading') return <Loading />;
   if (auth.status === 'signedOut') return <Navigate to={`/signin?returnTo=${encodeURIComponent(loc.pathname + loc.search)}`} replace />;
+  return <AccessGate config={config} />;
+}
+
+/** Signed in at the identity provider but refused by the workspace: show why, instead of an empty shell (ADR-136). */
+function AccessGate({ config }: { config: AppConfig }) {
+  const err = useMe().error;
+  if (err instanceof ApiProblem && (ACCESS_CODES as readonly string[]).includes(err.code)) return <AccessProblemPage code={err.code as AccessCode} config={config} />;
   return (
     <PermissionProvider>
       <Outlet />
@@ -124,7 +132,7 @@ export function routes(config: AppConfig) {
       ],
     },
     {
-      element: <RequireAuth />,
+      element: <RequireAuth config={config} />,
       errorElement: <RouteError />,
       children: [
         {

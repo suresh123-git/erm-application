@@ -97,7 +97,7 @@ describe('component library', () => {
   });
 
   it('severity always carries a word, never colour alone', () => {
-    render(<SeverityChip band="CRITICAL" score={20} />);
+    render(<SeverityChip status band="CRITICAL" score={20} />);
     expect(screen.getByText(/Critical/)).toHaveTextContent('Critical 20');
     expect(severityOf('VERY_HIGH')).toBe('critical');
     expect(severityOf('MEDIUM')).toBe('medium');

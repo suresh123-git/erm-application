@@ -1186,9 +1186,9 @@ export function CampaignPage() {
                     <td>{r.orgUnit}</td>
                     <td>
                       {r.status === 'attested' ? (
-                        <SeverityChip band="LOW" label={t('po.st.attested')} />
+                        <SeverityChip status band="LOW" label={t('po.st.attested')} />
                       ) : r.status === 'declined' ? (
-                        <SeverityChip band="HIGH" label={t('po.st.declined')} />
+                        <SeverityChip status band="HIGH" label={t('po.st.declined')} />
                       ) : (
                         t(`po.st.${r.status}`)
                       )}

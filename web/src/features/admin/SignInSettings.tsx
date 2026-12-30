@@ -77,7 +77,7 @@ function Saml() {
       <div className="panel" style={{ display: 'grid', gap: 20 }}>
         <Facts
           items={[
-            [t('admin.samlState'), s ? <SeverityChip key="s" band="LOW" label={t('admin.samlOn')} /> : <SeverityChip key="s" band={null} label={t('admin.samlOff')} />],
+            [t('admin.samlState'), s ? <SeverityChip key="s" status band="LOW" label={t('admin.samlOn')} /> : <SeverityChip key="s" status band={null} label={t('admin.samlOff')} />],
             ...(s
               ? ([
                   [t('admin.samlIdp'), s.idpEntityId],

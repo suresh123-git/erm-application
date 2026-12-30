@@ -1,3 +1,4 @@
+import { AdminSummaryController } from './admin-summary.controller.js';
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { AssignmentController, AssignmentService } from './assignments.js';
@@ -12,7 +13,7 @@ import { SamlController, SamlService, TenantSecurityController } from './saml.js
 import { PeopleController, UserController, UserService } from './users.js';
 
 @Module({
-  controllers: [MeController, UserController, PeopleController, RoleController, AssignmentController, OrgUnitController, SamlController, TenantSecurityController],
+  controllers: [AdminSummaryController, MeController, UserController, PeopleController, RoleController, AssignmentController, OrgUnitController, SamlController, TenantSecurityController],
   providers: [
     TokenVerifier,
     AuthzService,

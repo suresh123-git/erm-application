@@ -20,6 +20,27 @@ const snapshotInput = z.object({ period: z.iso.date().optional() });
 export class AnalyticsController {
   constructor(private readonly db: Db, private readonly analytics: AnalyticsService) {}
 
+  /**
+   * How many risks the person owned at the last month-end snapshot, for Home's "since" line (R1).
+   * Null when there is no snapshot that records owners, so Home shows no trend rather than a guess.
+   */
+  @Get('my-trend')
+  @RequirePermission('RISK', 'DISPLAY', 'any')
+  myTrend(@CurrentUser() user: string) {
+    return this.db.tx(async (q) => {
+      const r = await q.one<{ period: string; risksOwned: number; recordsOwners: boolean }>(
+        `SELECT period::text AS period,
+                count(*) FILTER (WHERE attrs->>'owner_id' = $1 AND attrs->>'status' <> 'retired')::int AS risks_owned,
+                bool_or(attrs ? 'owner_id') AS records_owners
+           FROM an_snapshot
+          WHERE dataset = 'risks' AND period = (SELECT max(period) FROM an_snapshot WHERE dataset = 'risks')
+          GROUP BY period`,
+        [user],
+      );
+      return r && r.recordsOwners ? { period: r.period, risksOwned: r.risksOwned } : { period: null, risksOwned: null };
+    });
+  }
+
   @Get('datasets')
   @RequirePermission('REPORT', 'DISPLAY', 'any')
   datasets(@CurrentUser() u: string) {

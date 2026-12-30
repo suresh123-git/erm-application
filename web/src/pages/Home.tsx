@@ -1,7 +1,7 @@
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { Heatmap, Inbox, RiskOwnerDashboard } from '../api/models';
-import { useHeatmap, useInbox, useMe, useRiskOwnerDashboard } from '../api/queries';
+import { useHeatmap, useInbox, useMe, useMyTrend, useRiskOwnerDashboard } from '../api/queries';
 import { useFormat, type Format } from '../lib/format';
 import { usePermissions } from '../perm/permissions';
 import { DataTable, type Column } from '../ui/DataTable';
@@ -83,6 +83,7 @@ export function HomePage() {
   const inbox = useInbox();
   const canSeeRisks = perms.can('RISK', 'DISPLAY');
   const heat = useHeatmap('residual');
+  const trend = useMyTrend(canSeeRisks);
 
   const first = me.data?.user.name.split(/\s+/)[0] ?? '';
   const h = f.hourOf();
@@ -96,6 +97,15 @@ export function HomePage() {
   const highOrWorse = d?.risks.filter((r) => severityRank(severityOf(r.residualBand)) >= 2).length ?? 0;
   const overdue = d?.actions.filter((a) => a.overdue).length ?? 0;
   const outside = d?.indicators.filter((k) => k.status === 'red' || k.status === 'amber').length ?? 0;
+  const myId = me.data?.user.id;
+  // Only when a month-end snapshot recorded owners: otherwise no trend rather than a guess.
+  const was = trend.data?.risksOwned;
+  const trendText =
+    d && was != null && trend.data?.period
+      ? d.risks.length === was
+        ? t('home.trendSame', { date: f.shortDate(trend.data.period) })
+        : t('home.trendDiff', { diff: `${d.risks.length > was ? '+' : '−'}${Math.abs(d.risks.length - was)}`, date: f.shortDate(trend.data.period) })
+      : undefined;
 
   const columns: Column<Task>[] = [
     {
@@ -126,7 +136,7 @@ export function HomePage() {
   return (
     <div style={{ display: 'grid', gap: 40 }}>
       <header style={{ display: 'grid', gap: 12 }}>
-        <h1 style={{ fontSize: 'var(--title-xl)' }}>{me.isPending ? <span className="skeleton" style={{ display: 'inline-block', height: 48, width: 420 }} /> : greeting}</h1>
+        <h1>{me.isPending ? <span className="skeleton" style={{ display: 'inline-block', height: 48, width: 420 }} /> : greeting}</h1>
         {d && (
           <p style={{ color: 'var(--text-2)', maxWidth: '62ch' }}>
             {t('home.summary', { count: tasks.length })}
@@ -139,10 +149,37 @@ export function HomePage() {
         <Loading lines={2} />
       ) : (
         <section className="stats" aria-label={t('home.statRisks')}>
-          <Stat value={d!.risks.length} label={t('home.statRisks')} note={t('home.statRisksNote', { high: highOrWorse })} />
-          <Stat value={d!.actions.length} label={t('home.statActions')} note={t('home.statActionsNote', { count: overdue })} tone={overdue ? 'high' : undefined} />
-          <Stat value={outside} label={t('home.statIndicators')} note={t('home.statIndicatorsNote', { total: d!.indicators.length })} tone={outside ? 'critical' : undefined} />
-          <Stat value={inbox.data?.approvals.length ?? d!.approvalsWaiting} label={t('home.statApprovals')} note={t('home.statApprovalsNote')} />
+          <Stat
+            value={d!.risks.length}
+            label={t('home.statRisks')}
+            note={t('home.statRisksNote', { high: highOrWorse })}
+            trend={trendText}
+            to={canSeeRisks && myId ? `/risks?status=active&ownerId=${myId}&sort=residualScore&order=desc` : undefined}
+            aria={t('home.statOpen', { value: d!.risks.length, label: t('home.statRisks'), where: t('home.inRegister') })}
+          />
+          <Stat
+            value={d!.actions.length}
+            label={t('home.statActions')}
+            note={t('home.statActionsNote', { count: overdue })}
+            tone={overdue ? 'high' : undefined}
+            to={canSeeRisks ? '/risks/actions' : undefined}
+            aria={t('home.statOpen', { value: d!.actions.length, label: t('home.statActions'), where: t('home.onActions') })}
+          />
+          <Stat
+            value={outside}
+            label={t('home.statIndicators')}
+            note={t('home.statIndicatorsNote', { total: d!.indicators.length })}
+            tone={outside ? 'critical' : undefined}
+            to={canSeeRisks ? '/risks/indicators' : undefined}
+            aria={t('home.statOpen', { value: outside, label: t('home.statIndicators'), where: t('home.onIndicators') })}
+          />
+          <Stat
+            value={inbox.data?.approvals.length ?? d!.approvalsWaiting}
+            label={t('home.statApprovals')}
+            note={t('home.statApprovalsNote')}
+            to="/work?tab=approvals"
+            aria={t('home.statOpen', { value: inbox.data?.approvals.length ?? d!.approvalsWaiting, label: t('home.statApprovals'), where: t('home.inMyWork') })}
+          />
         </section>
       )}
 
@@ -183,7 +220,15 @@ export function HomePage() {
                   width={560}
                   height={420}
                 />
-                <p className="field__hint" style={{ marginTop: 12 }}>
+                <ul className="legend" aria-label={t('home.legend')}>
+                  {(['critical', 'high', 'medium', 'low'] as const).map((k) => (
+                    <li key={k}>
+                      <span className={`legend__mark legend__mark--${k}`} aria-hidden="true" />
+                      {t(`severity.${k}`)}
+                    </li>
+                  ))}
+                </ul>
+                <p className="field__hint" style={{ marginTop: 8 }}>
                   {t('home.terrainNote')} {heat.data!.unplotted > 0 && t('home.unplotted', { count: heat.data!.unplotted })}
                 </p>
               </>

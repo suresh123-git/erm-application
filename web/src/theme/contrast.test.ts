@@ -50,6 +50,9 @@ const TEXT_PAIRS: [string, string][] = [
   ['danger-text', 'danger'],
   ['sev-high', 'bg'],
   ['sev-critical', 'bg'],
+  ['sev-medium', 'bg'],
+  ['info', 'panel'],
+  ['info', 'bg'],
 ];
 
 describe.each(['light', 'dark'])('%s theme contrast', (theme) => {
@@ -60,7 +63,19 @@ describe.each(['light', 'dark'])('%s theme contrast', (theme) => {
     expect(ratio(rgb(t[fg]!, back), back)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it.each(['low', 'medium', 'high', 'critical'])('severity chip %s reads at 4.5:1 on its tint, over panel and page', (s) => {
+  it('critical chip is solid with white text at 4.5:1', () => {
+    expect(ratio(rgb(t['on-critical']!), rgb(t['sev-critical-solid']!))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('severity steps differ in lightness, not hue alone', () => {
+    const fill = (s: string) => lum(rgb(t[`sev-${s}-bg`]!, rgb(t.panel!)));
+    // Light: the solid chip is far darker than the tints; dark: far brighter. Either way it stands apart.
+    const solid = rgb(t['sev-critical-solid']!);
+    for (const s of ['medium', 'high']) expect(ratio(solid, rgb(t[`sev-${s}-bg`]!, rgb(t.panel!)))).toBeGreaterThanOrEqual(2);
+    void fill;
+  });
+
+  it.each(['low', 'medium', 'high'])('severity chip %s reads at 4.5:1 on its tint, over panel and page', (s) => {
     for (const base of ['panel', 'bg']) {
       const back = rgb(t[`sev-${s}-bg`]!, rgb(t[base]!));
       expect(ratio(rgb(t[`sev-${s}`]!), back)).toBeGreaterThanOrEqual(4.5);

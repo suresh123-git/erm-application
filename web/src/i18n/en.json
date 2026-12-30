@@ -2,7 +2,18 @@
   "app": {
     "skip": "Skip to content",
     "mainNav": "Main",
-    "moreAreas": "More areas"
+    "breadcrumb": "Breadcrumb",
+    "collapseNav": "Collapse navigation",
+    "expandNav": "Expand navigation",
+    "waiting_one": "{{count}} item waiting",
+    "waiting_other": "{{count}} items waiting",
+    "group": {
+      "workspace": "Workspace",
+      "riskMgmt": "Risk management",
+      "assurance": "Assurance",
+      "extended": "Extended",
+      "settings": "Settings"
+    }
   },
   "nav": {
     "home": "Home",
@@ -46,12 +57,12 @@
     "signOut": "Sign out"
   },
   "signin": {
-    "title": "Sign in to {{product}}",
-    "intro": "Use your organisation’s account. You’ll come back here afterwards.",
-    "button": "Sign in with your organisation",
+    "title": "Sign in to {{workspace}}",
+    "intro": "Use your {{provider}} account. You’ll come straight back here afterwards.",
+    "button": "Continue with {{provider}}",
     "notConfigured": "Sign-in isn’t set up for this site yet. An administrator needs to add the identity provider to config.json (oidc.authority).",
     "devTitle": "Development sign-in",
-    "devIntro": "This site runs against a local API in development mode. Paste a token from npm run token:dev.",
+    "devIntro": "This site runs against a local API. Paste a token made with npm run token:dev.",
     "devToken": "Development token",
     "devTokenHint": "It starts with eyJ and lasts eight hours.",
     "devButton": "Sign in",
@@ -64,7 +75,39 @@
     "signedOutBody": "You can close this tab, or sign in again.",
     "again": "Sign in again",
     "expiredTitle": "Your session has ended",
-    "expiredBody": "For your security, sign in again to carry on. Anything you haven’t saved on this page is kept until you leave it."
+    "expiredBody": "For your security, sign in again to carry on. Anything you haven’t saved on this page is kept until you leave it.",
+    "titlePlain": "Sign in",
+    "introPlain": "Use your organisation’s account. You’ll come straight back here afterwards.",
+    "buttonPlain": "Continue with your organisation",
+    "passwordStays": "Your password and second factor are checked by {{provider}}. Meridian never sees them.",
+    "passwordStaysPlain": "Your password and second factor are checked by your organisation. Meridian never sees them.",
+    "residency": "Your workspace’s data is held in India.",
+    "help": "Trouble signing in? Contact {{help}}.",
+    "helpPlain": "Trouble signing in? Ask your administrator.",
+    "operatorLink": "Platform staff use the operations console",
+    "devBadge": "Development only",
+    "expiredNotice": "Your session ended, so you’ve been signed out. Sign in again to carry on.",
+    "theme": "Appearance",
+    "access": {
+      "user_not_provisioned": {
+        "title": "You don’t have access to this workspace yet",
+        "body": "You signed in, but no one has added your account to this workspace. Ask your administrator to add you, or sign out and use another account."
+      },
+      "user_inactive": {
+        "title": "Your access has been turned off",
+        "body": "An administrator turned off your account in this workspace. If you still need access, ask them to turn it on again."
+      },
+      "mfa_required": {
+        "title": "A second factor is needed",
+        "body": "This workspace requires a second factor. Sign in again and complete the check with your authenticator or security key."
+      },
+      "tenant_inactive": {
+        "title": "This workspace isn’t available",
+        "body": "The workspace is paused or closed, so no one can sign in right now. Contact your administrator."
+      },
+      "signOut": "Sign out",
+      "signInAgain": "Sign in again"
+    }
   },
   "service": {
     "busy": "<b>The service is busy.</b> Your request will be retried automatically.",
@@ -170,7 +213,15 @@
     "terrainEmpty": "No assessed risks yet",
     "terrainEmptyBody": "Risks appear here once their residual assessment is approved.",
     "unplotted_one": "1 risk has a score but no likelihood and impact, so it isn’t placed.",
-    "unplotted_other": "{{count}} risks have a score but no likelihood and impact, so they aren’t placed."
+    "unplotted_other": "{{count}} risks have a score but no likelihood and impact, so they aren’t placed.",
+    "statOpen": ". Open {{where}}",
+    "inRegister": "them in the register",
+    "onActions": "the actions board",
+    "onIndicators": "indicators",
+    "inMyWork": "approvals in My work",
+    "trendDiff": "{{diff}} since {{date}}",
+    "trendSame": "no change since {{date}}",
+    "legend": "Colour key"
   },
   "soon": {
     "title": "{{area}} comes next",
@@ -481,7 +532,7 @@
   "admin": {
     "sections": "Administration sections",
     "overview": "Overview",
-    "intro": "Set up who can do what, how risk is scored, and how the platform connects to your other systems.",
+    "intro": "Who can do what, how risk is scored, and how Meridian connects to your other systems.",
     "s": {
       "people": "People",
       "roles": "Roles",
@@ -514,8 +565,9 @@
       "integrations": "Jira, ServiceNow, webhooks, HR feeds and chat channels.",
       "security": "Sign-ins and refusals, and proof that the audit trail is intact.",
       "data": "Full workspace export, moving configuration, and documents past retention.",
-      "keys": "Your own KMS key for this workspace's files",
-      "promotions": "Configuration sandboxes ask to promote"
+      "keys": "Your own encryption key for this workspace's files, activated by a second admin.",
+      "promotions": "Move tested configuration from the sandbox to production.",
+      "ai": "Turn suggestions on or off, set limits and read the call log."
     },
     "active": "Active",
     "everyone": "Everyone",
@@ -984,7 +1036,94 @@
     "retentionIntro": "Documents whose retention period has ended and that aren’t on legal hold. Purge them from the record they belong to.",
     "retentionNone": "Nothing past retention",
     "retentionNoneBody": "Documents appear here once their retention period ends.",
-    "retainUntil": "Retain until"
+    "retainUntil": "Retain until",
+    "find": "Find a setting",
+    "findNone": "No setting matches “{{q}}”.",
+    "fact": {
+      "people_one": "{{count}} active",
+      "people_other": "{{count}} active",
+      "roles_one": "{{count}} role",
+      "roles_other": "{{count}} roles",
+      "org_one": "{{count}} unit",
+      "org_other": "{{count}} units",
+      "objectives_one": "{{count}} objective",
+      "objectives_other": "{{count}} objectives",
+      "noneYet": "None yet",
+      "categories_one": "{{count}} category",
+      "categories_other": "{{count}} categories",
+      "scoring": "Version {{version}} active",
+      "noScoring": "No active version",
+      "workflows_one": "{{count}} definition",
+      "workflows_other": "{{count}} definitions"
+    },
+    "glance": {
+      "title": "This workspace",
+      "members": "Active members",
+      "membersNote_one": "of {{count}} person",
+      "membersNote_other": "of {{count}} people",
+      "roles": "Roles",
+      "rolesNote": "standard and custom",
+      "categories": "Risk categories",
+      "categoriesNote_one": "{{count}} at the top level",
+      "categoriesNote_other": "{{count}} at the top level",
+      "scoring": "Scoring",
+      "version": "Version {{version}}",
+      "none": "None",
+      "since": "active since {{date}}",
+      "noScoringNote": "no version is active",
+      "workflows": "Workflows",
+      "workflowsNote": "approval definitions",
+      "open": "{{value}} {{label}}. Open {{section}}",
+      "notSetUp": "Not set up yet.",
+      "noObjectives": "No objectives are recorded, so risks can't link to what the organisation aims to achieve.",
+      "addObjectives": "Add objectives"
+    },
+    "recent": {
+      "title": "Recent configuration changes",
+      "from": "From the audit trail",
+      "open": "Open audit trail",
+      "what": "{{thing}} {{action}}",
+      "fields_one": "changed {{list}}",
+      "fields_other": "changed {{list}}",
+      "system": "System"
+    },
+    "ca": {
+      "create": "created",
+      "update": "changed",
+      "delete": "removed",
+      "transition": "moved on"
+    },
+    "ct": {
+      "ROLE": "Role",
+      "SCORING_PROFILE": "Scoring version",
+      "RISK_CATEGORY": "Risk category",
+      "RISK_TEMPLATE": "Risk template",
+      "CUSTOM_FIELD_DEF": "Custom field",
+      "NUMBER_RANGE": "Numbering",
+      "ORG_UNIT": "Org unit",
+      "OBJECTIVE": "Objective",
+      "TENANT": "Workspace settings",
+      "TENANT_KEY": "Encryption key",
+      "SAML_CONNECTION": "Single sign-on",
+      "SCIM_TOKEN": "Provisioning token",
+      "WEBHOOK": "Webhook",
+      "CONNECTOR": "Connector",
+      "CHAT_CHANNEL": "Chat channel",
+      "REGULATOR_RULE": "Regulator rule",
+      "REG_FEED": "Regulatory feed"
+    },
+    "g": {
+      "access": "Access",
+      "setup": "Risk setup",
+      "platform": "Platform",
+      "securityData": "Security and data"
+    },
+    "gd": {
+      "access": "People, what they may do, and how they sign in",
+      "setup": "The structure every risk, control and report uses",
+      "platform": "Workspace defaults and connections",
+      "securityData": "Evidence of control over the workspace itself"
+    }
   },
   "risk": {
     "nav": {
@@ -1350,7 +1489,15 @@
       "mine": "Mine"
     },
     "noIndicatorsHere": "Nothing matches this filter.",
-    "viewNameTaken": "You already have a view with this name."
+    "viewNameTaken": "You already have a view with this name.",
+    "viewOptions": "View options: save this view, row density",
+    "viewOptionsShort": "View options",
+    "density": "Rows",
+    "comfortable": "Comfortable",
+    "compact": "Compact",
+    "notAssessedYet": "Not assessed yet",
+    "assess": "Assess",
+    "assessThis": "Assess {{title}}"
   },
   "ctl": {
     "nav": {

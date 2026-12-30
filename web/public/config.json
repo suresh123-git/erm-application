@@ -1,5 +1,6 @@
 {
   "authMode": "dev",
   "oidc": { "authority": "", "clientId": "erm-web", "scope": "openid profile email", "audience": "erm-api" },
-  "productName": "Meridian"
+  "productName": "Meridian",
+  "workspace": { "name": "", "provider": "", "help": "" }
 }

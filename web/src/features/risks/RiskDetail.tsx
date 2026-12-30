@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { api, data } from '../../api/client';
 import { byId, useActiveScoring, useCategories, useOrgTree } from '../../api/admin-queries';
@@ -163,6 +163,8 @@ export function AddAction({ riskId, onClose }: { riskId: string; onClose: () => 
 
 export function RiskDetailPage() {
   const { id = '' } = useParams();
+  // R1: the register's Assess link opens straight on the Assessments tab.
+  const tabParam = useSearchParams()[0].get('tab');
   const { t } = useTranslation();
   const f = useFormat();
   const perms = usePermissions();
@@ -255,6 +257,7 @@ export function RiskDetailPage() {
 
       <Tabs
         label={t('risk.sections')}
+        initial={tabParam ?? undefined}
         tabs={[
           {
             id: 'overview',

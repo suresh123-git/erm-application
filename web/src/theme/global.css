@@ -14,7 +14,9 @@ body,
 
 body {
   margin: 0;
-  background: var(--bg);
+  background-color: var(--bg);
+  background-image: var(--backdrop);
+  background-attachment: fixed;
   color: var(--text);
   font-family: var(--font-sans);
   font-size: var(--text-body);
@@ -22,15 +24,25 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* R1: links read in text colour (brass is kept for marks: active nav, focus, the logo). Links inside running
+   text keep an underline so they are still recognisable without colour. */
 a {
-  color: var(--accent);
+  color: var(--text);
   text-decoration: none;
   font-weight: 600;
 }
 a:hover {
-  color: var(--accent-strong);
+  color: var(--text);
   text-decoration: underline;
   text-underline-offset: 3px;
+  text-decoration-color: var(--accent);
+}
+p a,
+li > a:not([class]),
+.banner a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--line-strong);
 }
 
 /* Keyboard focus is always visible, in brass. */
@@ -56,9 +68,13 @@ h2 {
   font-size: var(--title-sm);
   line-height: 1.15;
 }
+/* R1: serif from 22px up only; smaller headings are sans so they stay crisp in dense screens. */
 h3 {
-  font-size: 22px;
-  line-height: 1.2;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0;
 }
 
 p {
@@ -122,6 +138,7 @@ p {
   padding: 0 var(--space-3);
   font: 600 var(--text-sm) var(--font-sans);
 }
+/* The preview's banner sits above the shell, so the rail is that much shorter there. */
 .preview-bar + div .rail {
-  top: 0;
+  height: calc(100vh - 76px);
 }

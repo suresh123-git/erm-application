@@ -38,6 +38,44 @@ describe('app shell and sign-in', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Projects' })).toBeInTheDocument();
   });
 
+  it('says why a signed-in account can’t open the workspace', async () => {
+    const problem = (status: number, code: string) => () =>
+      new Response(JSON.stringify({ code, detail: 'refused' }), { status, headers: { 'content-type': 'application/problem+json' } });
+    for (const [status, code, heading, button] of [
+      [403, 'user_not_provisioned', 'You don’t have access to this workspace yet', 'Sign out'],
+      [403, 'user_inactive', 'Your access has been turned off', 'Sign out'],
+      [401, 'mfa_required', 'A second factor is needed', 'Sign in again'],
+    ] as const) {
+      mockApi({ '/v1/me': problem(status, code), '/v1/me/permissions': problem(status, code) });
+      sessionStorage.setItem('erm.devToken', token(Math.floor(Date.now() / 1000) + 3600));
+      window.history.pushState({}, '', '/');
+      const view = render(<App config={DEV} />);
+      expect(await screen.findByRole('heading', { level: 1, name: heading })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: button })).toBeInTheDocument();
+      expect(screen.queryByRole('navigation', { name: 'Main' })).not.toBeInTheDocument();
+      view.unmount();
+      sessionStorage.clear();
+    }
+  });
+
+  it('names the workspace and provider before handing over to it', async () => {
+    mockApi({});
+    window.history.pushState({}, '', '/signin?reason=expired');
+    const config: AppConfig = {
+      ...DEV,
+      authMode: 'oidc',
+      oidc: { authority: 'https://login.example.com', clientId: 'erm-web', scope: 'openid' },
+      workspace: { name: 'Acme Financial', provider: 'Microsoft Entra ID', help: 'it-help@acme.example' },
+    };
+    render(<App config={config} />);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Sign in to Acme Financial' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Continue with Microsoft Entra ID' })).toBeInTheDocument();
+    expect(screen.getByText(/Your session ended/).closest('[role=status]')).toBeInTheDocument();
+    expect(screen.getByText(/Meridian never sees them/)).toBeInTheDocument();
+    expect(screen.getByText(/it-help@acme.example/)).toBeInTheDocument();
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+  });
+
   it('rejects an expired development token', async () => {
     backend();
     window.history.pushState({}, '', '/');

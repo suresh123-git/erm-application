@@ -23,7 +23,7 @@ export function orgOptions(units: OrgUnitRow[] | undefined, includeClosed = fals
 
 export function StatusChip({ status }: { status: string }) {
   const { t } = useTranslation();
-  return status === 'active' ? <SeverityChip band="LOW" label={t('admin.active')} /> : <SeverityChip band={null} label={t(`admin.status.${status}`, { defaultValue: status })} />;
+  return status === 'active' ? <SeverityChip status band="LOW" label={t('admin.active')} /> : <SeverityChip status band={null} label={t(`admin.status.${status}`, { defaultValue: status })} />;
 }
 
 function NewUserDialog({ onClose }: { onClose: () => void }) {
