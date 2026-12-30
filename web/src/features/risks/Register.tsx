@@ -13,6 +13,7 @@ import { useApiMutation } from '../../lib/mutate';
 import { Can, usePermissions } from '../../perm/permissions';
 import { Button } from '../../ui/Button';
 import { CheckboxField, SelectField, TextField } from '../../ui/Field';
+import { Menu } from '../../ui/Misc';
 import { FormDialog, PageHeader } from '../../ui/Page';
 import { SeverityChip } from '../../ui/SeverityChip';
 import { Empty, ErrorState } from '../../ui/States';
@@ -33,7 +34,7 @@ function useFilter(): [RiskFilter, (f: RiskFilter) => void] {
 
 export function StatusLabel({ status }: { status: string }) {
   const { t } = useTranslation();
-  return status === 'active' ? <>{t('risk.status.active')}</> : <SeverityChip band={null} label={t(`risk.status.${status}`, { defaultValue: status })} />;
+  return status === 'active' ? <>{t('risk.status.active')}</> : <SeverityChip status band={null} label={t(`risk.status.${status}`, { defaultValue: status })} />;
 }
 
 function BulkDialog({ kind, ids, onClose }: { kind: 'owner' | 'category'; ids: string[]; onClose: (done: boolean) => void }) {
@@ -85,6 +86,22 @@ export function RegisterPage() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulk, setBulk] = useState<'owner' | 'category' | null>(null);
   const [saving, setSaving] = useState(false);
+  // R1: row density, remembered in this browser.
+  const [compact, setCompact] = useState(() => {
+    try {
+      return localStorage.getItem('erm.register.density') === 'compact';
+    } catch {
+      return false;
+    }
+  });
+  const setDensity = (c: boolean) => {
+    setCompact(c);
+    try {
+      localStorage.setItem('erm.register.density', c ? 'compact' : 'comfortable');
+    } catch {
+      /* storage off: this visit only */
+    }
+  };
   const [viewName, setViewName] = useState('');
   const [shared, setShared] = useState(false);
   const units = useOrgTree();
@@ -129,6 +146,7 @@ export function RegisterPage() {
   const allSelected = rows.length > 0 && rows.every((r) => selected.has(r.id));
   const toggle = (id: string) => setSelected((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const canBulk = perms.can('RISK', 'CHANGE');
+  const canAssess = perms.can('RISK_ASSESSMENT', 'CREATE');
 
   return (
     <>
@@ -174,9 +192,44 @@ export function RegisterPage() {
             ) : null}
           </span>
         ))}
-        <button type="button" className="linkish" onClick={() => { setViewName(''); setShared(false); setSaving(true); }}>
-          {t('risk.saveView')}
-        </button>
+        <div className="pills__end">
+          <Menu
+            label={t('risk.viewOptions')}
+            button={
+              <span className="btn btn--small">
+                <span aria-hidden="true">⋯</span> {t('risk.viewOptionsShort')}
+              </span>
+            }
+          >
+            {(close) => (
+              <>
+                <button
+                  type="button"
+                  className="menu__item"
+                  onClick={() => {
+                    close();
+                    setViewName('');
+                    setShared(false);
+                    setSaving(true);
+                  }}
+                >
+                  {t('risk.saveView')}
+                </button>
+                <div className="menu__group" id="density-label">
+                  {t('risk.density')}
+                </div>
+                <div className="seg" role="group" aria-labelledby="density-label">
+                  <button type="button" aria-pressed={!compact} onClick={() => setDensity(false)}>
+                    {t('risk.comfortable')}
+                  </button>
+                  <button type="button" aria-pressed={compact} onClick={() => setDensity(true)}>
+                    {t('risk.compact')}
+                  </button>
+                </div>
+              </>
+            )}
+          </Menu>
+        </div>
       </div>
 
       <div className="panel filters">
@@ -241,7 +294,7 @@ export function RegisterPage() {
           <Empty title={t('risk.noneMatch')} body={t('risk.noneMatchBody')} />
         ) : (
           <div className="table-wrap">
-            <table className="t" aria-busy={list.isPending || undefined}>
+            <table className={`t t--register${compact ? ' t--compact' : ''}`} aria-busy={list.isPending || undefined}>
               <caption className="visually-hidden">{t('risk.register')}</caption>
               <thead>
                 <tr>
@@ -281,8 +334,23 @@ export function RegisterPage() {
                           </span>
                         </td>
                         <td>{owner(r.ownerId)}</td>
-                        <td>{r.inherentBand ? <SeverityChip band={r.inherentBand} score={num(r.inherentScore)} /> : <span className="muted">—</span>}</td>
-                        <td>{r.residualBand ? <SeverityChip band={r.residualBand} score={num(r.residualScore)} /> : <span className="muted">{t('risk.notAssessed')}</span>}</td>
+                        {r.inherentBand || r.residualBand ? (
+                          <>
+                            <td>{r.inherentBand ? <SeverityChip band={r.inherentBand} score={num(r.inherentScore)} /> : <span className="muted">—</span>}</td>
+                            <td>{r.residualBand ? <SeverityChip band={r.residualBand} score={num(r.residualScore)} /> : <span className="muted">{t('risk.notAssessed')}</span>}</td>
+                          </>
+                        ) : (
+                          <td colSpan={2}>
+                            <span className="t__assess">
+                              <span className="muted">{t('risk.notAssessedYet')}</span>
+                              {canAssess && r.status !== 'retired' && (
+                                <Link to={`/risks/${r.id}?tab=assessments`} className="btn btn--small">
+                                  {t('risk.assess')}
+                                </Link>
+                              )}
+                            </span>
+                          </td>
+                        )}
                         <td>{above.has(r.id) ? <span style={{ color: 'var(--danger)', fontWeight: 600 }}>{t('risk.above')}</span> : r.status !== 'active' ? <StatusLabel status={r.status} /> : r.residualBand ? <span className="muted">{t('risk.within')}</span> : <span className="muted">—</span>}</td>
                         <td className="num muted">{f.shortDate(r.updatedAt)}</td>
                       </tr>

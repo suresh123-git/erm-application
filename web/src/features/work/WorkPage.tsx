@@ -118,7 +118,7 @@ function Approvals() {
             sortValue: (a) => a.slaDueAt,
             render: (a) =>
               a.escalatedAt ? (
-                <SeverityChip band="HIGH" label={t('work.escalated')} />
+                <SeverityChip status band="HIGH" label={t('work.escalated')} />
               ) : a.slaDueAt ? (
                 <span className="num">
                   {f.shortDate(a.slaDueAt)} {f.time(a.slaDueAt)}
@@ -257,7 +257,7 @@ function Away() {
             { key: 'who', header: t('work.awayWho'), render: (d) => (d.delegatorId === myId ? t('work.awayYouTo', { name: name(d.delegateId) }) : t('work.awayToYou', { name: name(d.delegatorId) })) },
             { key: 'when', header: t('work.awayWhen'), render: (d) => <span className="num">{`${f.shortDate(d.validFrom)} – ${f.shortDate(d.validTo)}`}</span> },
             { key: 'reason', header: t('work.awayReason'), render: (d) => d.reason },
-            { key: 'status', header: t('work.state'), render: (d) => (d.revokedAt ? t('work.awayStatusEnded') : d.active ? <SeverityChip band="LOW" label={t('work.awayStatusActive')} /> : t('work.awayStatusPlanned')) },
+            { key: 'status', header: t('work.state'), render: (d) => (d.revokedAt ? t('work.awayStatusEnded') : d.active ? <SeverityChip status band="LOW" label={t('work.awayStatusActive')} /> : t('work.awayStatusPlanned')) },
             {
               key: 'act',
               header: t('home.action'),

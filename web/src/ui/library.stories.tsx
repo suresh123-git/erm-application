@@ -45,11 +45,11 @@ export const Fields: S = {
 export const Severity: S = {
   render: () => (
     <div style={{ display: 'flex', gap: 12 }}>
-      <SeverityChip band="LOW" score={4} />
-      <SeverityChip band="MEDIUM" score={9} />
-      <SeverityChip band="HIGH" score={16} />
-      <SeverityChip band="CRITICAL" score={20} />
-      <SeverityChip band={null} />
+      <SeverityChip status band="LOW" score={4} />
+      <SeverityChip status band="MEDIUM" score={9} />
+      <SeverityChip status band="HIGH" score={16} />
+      <SeverityChip status band="CRITICAL" score={20} />
+      <SeverityChip status band={null} />
     </div>
   ),
 };

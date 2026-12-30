@@ -110,8 +110,8 @@ describe('vendor screens', () => {
     const { container } = renderWithApp(<RegisterPage />, { path: '/vendors/outsourcing-register' });
     const ledger = await screen.findByRole('row', { name: /Ledgerline/ });
     expect(within(ledger).getAllByText('No contract').length).toBeGreaterThan(1);
-    expect(screen.getByText('Without a contract').previousSibling).toHaveTextContent('1');
-    expect(screen.getByText('With clause gaps').previousSibling).toHaveTextContent('1');
+    expect(screen.getByText('Without a contract').nextSibling).toHaveTextContent('1');
+    expect(screen.getByText('With clause gaps').nextSibling).toHaveTextContent('1');
     expect(await axeViolations(container)).toEqual([]);
   });
 

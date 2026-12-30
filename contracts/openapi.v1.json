@@ -148,6 +148,37 @@
         ]
       }
     },
+    "/v1/audit/config-changes": {
+      "get": {
+        "operationId": "AuditController_configChanges",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 10
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Audit"
+        ]
+      }
+    },
     "/v1/security-events": {
       "get": {
         "operationId": "AuditController_securityEvents",
@@ -179,6 +210,25 @@
         ],
         "tags": [
           "Audit"
+        ]
+      }
+    },
+    "/v1/admin/summary": {
+      "get": {
+        "operationId": "AdminSummaryController_summary",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Administration"
         ]
       }
     },
@@ -19076,6 +19126,25 @@
         ]
       }
     },
+    "/v1/analytics/my-trend": {
+      "get": {
+        "operationId": "AnalyticsController_myTrend",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Analytics"
+        ]
+      }
+    },
     "/v1/analytics/datasets": {
       "get": {
         "operationId": "AnalyticsController_datasets",
@@ -22533,8 +22602,7 @@
                   "finishedAt",
                   "rpoSeconds",
                   "rtoSeconds",
-                  "checks",
-                  "performedBy"
+                  "checks"
                 ]
               }
             }

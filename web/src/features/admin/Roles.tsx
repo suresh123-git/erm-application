@@ -63,7 +63,7 @@ export function RolesPage() {
                 </>
               ),
             },
-            { key: 'kind', header: t('admin.roleKind'), sortValue: (r) => Number(r.isSystem), render: (r) => (r.isSystem ? <SeverityChip band={null} label={t('admin.systemRole')} /> : t('admin.customRole')) },
+            { key: 'kind', header: t('admin.roleKind'), sortValue: (r) => Number(r.isSystem), render: (r) => (r.isSystem ? <SeverityChip status band={null} label={t('admin.systemRole')} /> : t('admin.customRole')) },
             { key: 'perms', header: t('admin.permissions'), align: 'end', sortValue: (r) => r.permissions.length, render: (r) => r.permissions.length },
             { key: 'people', header: t('admin.holders'), align: 'end', sortValue: (r) => holders(r.id), render: (r) => holders(r.id) },
           ]}

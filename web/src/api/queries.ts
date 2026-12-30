@@ -60,3 +60,12 @@ export const useCustomFields = (objectType: string) =>
     },
     select: (all) => all.filter((f) => f.active !== false),
   });
+
+/** R1: owned risks at the last month-end snapshot that records owners; nulls when there is none. */
+export const useMyTrend = (enabled: boolean) =>
+  useQuery({
+    queryKey: ['analytics', 'my-trend'],
+    enabled,
+    retry: false,
+    queryFn: async () => data<{ period: string | null; risksOwned: number | null }>(await api.GET('/v1/analytics/my-trend')),
+  });

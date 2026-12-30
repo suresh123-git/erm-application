@@ -46,7 +46,9 @@ export function Terrain({ points, levels = { likelihood: 5, impact: 5 }, contour
   const I = levels.impact;
   const X = (i: number) => ml + ((i - 0.5) / I) * pw;
   const Y = (l: number) => mt + ph - ((l - 0.5) / L) * ph;
-  const color = (s: Severity | null) => (s ? `var(--sev-${s})` : 'var(--text-3)');
+  // Critical is the solid chip colour so it steps in weight as well as hue, like the chips.
+  const color = (s: Severity | null) => (s ? `var(--dot-${s})` : 'var(--text-3)');
+  const ink = (s: Severity | null) => (s ? `var(--dot-${s}-ink)` : 'var(--halo)');
 
   // Several risks in one cell: spread them on a small ring so none hides another.
   const byCell = new Map<string, TerrainPoint[]>();
@@ -79,18 +81,12 @@ export function Terrain({ points, levels = { likelihood: 5, impact: 5 }, contour
       <svg viewBox={`0 0 ${width} ${height}`} width="100%" role={points.some((p) => p.href) ? 'group' : 'img'} aria-labelledby={`${uid}-title`} style={{ display: 'block', fontFamily: 'var(--font-sans)' }}>
         <title id={`${uid}-title`}>{title}</title>
         <defs>
-          <radialGradient id={`${uid}-g`} cx={ml + pw} cy={mt} r={Math.max(pw, ph) * 1.25} gradientUnits="userSpaceOnUse">
-            <stop offset="0" style={{ stopColor: 'var(--sev-critical)', stopOpacity: 0.55 }} />
-            <stop offset="0.3" style={{ stopColor: 'var(--sev-high)', stopOpacity: 0.35 }} />
-            <stop offset="0.58" style={{ stopColor: 'var(--sev-medium)', stopOpacity: 0.16 }} />
-            <stop offset="1" style={{ stopColor: 'var(--sev-low)', stopOpacity: 0.08 }} />
-          </radialGradient>
           <filter id={`${uid}-f`} x="-1" y="-1" width="3" height="3">
             <feGaussianBlur stdDeviation="4" />
           </filter>
         </defs>
-        <rect x={ml} y={mt} width={pw} height={ph} rx="14" fill="var(--plane)" />
-        <rect x={ml} y={mt} width={pw} height={ph} rx="14" fill={`url(#${uid}-g)`} />
+        {/* R1: a neutral plane, so the dots carry all the colour; the score contours are the map's identity. */}
+        <rect x={ml} y={mt} width={pw} height={ph} rx="14" fill="var(--plane)" stroke="var(--line)" />
         {contours.map((k) => {
           const l = L + 0.3;
           const i = k / l;
@@ -138,10 +134,9 @@ export function Terrain({ points, levels = { likelihood: 5, impact: 5 }, contour
                   <circle cx={X(p.from!.impact) + dx} cy={Y(p.from!.likelihood) + dy} r="3.5" fill="none" stroke={c} strokeOpacity="0.7" strokeWidth="1.2" />
                 </>
               )}
-              <circle cx={x1} cy={y1} r={(p.count ? 13 : 7) + 5} fill={c} opacity="0.45" filter={`url(#${uid}-f)`} />
-              <circle cx={x1} cy={y1} r={p.count ? 13 : 7} fill={c} stroke="var(--halo)" strokeWidth="2" />
+              <circle cx={x1} cy={y1} r={p.count ? 13 : 7} fill={c} stroke="var(--text)" strokeOpacity="0.55" strokeWidth="1.5" />
               {p.count !== undefined && (
-                <text x={x1} y={y1 + 4.5} textAnchor="middle" fontSize="12.5" fontWeight="700" fill="var(--halo)">
+                <text x={x1} y={y1 + 4.5} textAnchor="middle" fontSize="12.5" fontWeight="700" fill={ink(p.level)}>
                   {p.count}
                 </text>
               )}

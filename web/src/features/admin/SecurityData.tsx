@@ -41,7 +41,7 @@ function ChainChecks() {
           <div className="panel">
             <Facts
               items={[
-                [t('admin.chainResult'), verify.data.ok ? <SeverityChip key="r" band="LOW" label={t('admin.chainIntact')} /> : <SeverityChip key="r" band="CRITICAL" label={t('admin.chainBroken', { seq: verify.data.firstBadSeq ?? '?' })} />],
+                [t('admin.chainResult'), verify.data.ok ? <SeverityChip key="r" status band="LOW" label={t('admin.chainIntact')} /> : <SeverityChip key="r" status band="CRITICAL" label={t('admin.chainBroken', { seq: verify.data.firstBadSeq ?? '?' })} />],
                 [t('admin.chainChecked'), <span key="c" className="num">{verify.data.checked}</span>],
                 [t('admin.chainHead'), <span key="h" className="num" style={{ fontSize: 12 }}>{`#${verify.data.headSeq} ${verify.data.headHash.slice(0, 16)}…`}</span>],
               ]}
@@ -173,7 +173,7 @@ function Exports() {
         empty={<Empty title={t('admin.exportsNone')} />}
         columns={[
           { key: 'when', header: t('notif.when'), render: (e) => `${f.shortDate(e.createdAt)} ${f.time(e.createdAt)}` },
-          { key: 'status', header: t('work.state'), render: (e) => (e.status === 'ready' ? <SeverityChip band="LOW" label={t('admin.ready')} /> : e.status === 'failed' ? <SeverityChip band="CRITICAL" label={t('admin.failed')} /> : t('admin.building')) },
+          { key: 'status', header: t('work.state'), render: (e) => (e.status === 'ready' ? <SeverityChip status band="LOW" label={t('admin.ready')} /> : e.status === 'failed' ? <SeverityChip status band="CRITICAL" label={t('admin.failed')} /> : t('admin.building')) },
           { key: 'size', header: t('admin.size'), align: 'end', render: (e) => size(e.sizeBytes) },
           {
             key: 'act',

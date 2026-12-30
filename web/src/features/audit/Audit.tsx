@@ -2136,7 +2136,7 @@ export function AccessPage() {
                     </td>
                     <td>{unitName(g.orgUnitId)}</td>
                     <td className="num">{`${f.shortDate(g.validFrom)} – ${f.shortDate(g.validTo)}`}</td>
-                    <td>{s === 'active' ? <SeverityChip band="LOW" label={t('au.grantState.active')} /> : t(`au.grantState.${s}`)}</td>
+                    <td>{s === 'active' ? <SeverityChip status band="LOW" label={t('au.grantState.active')} /> : t(`au.grantState.${s}`)}</td>
                     <td className="num">{g.requests}</td>
                     <td>
                       <span className="form-actions">

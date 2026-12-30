@@ -122,7 +122,7 @@ export function OrganisationPage() {
                 <span className="tree__name">{u.name}</span>
                 <span className="tree__meta num">{u.code}</span>
                 <span className="tree__meta">{t(`admin.unitTypes.${u.type}`, { defaultValue: u.type })}</span>
-                {closed ? <SeverityChip band={null} label={t('admin.closedOn', { date: f.shortDate(u.validTo!) })} /> : u.validTo ? <span className="tree__meta">{t('admin.closesOn', { date: f.shortDate(u.validTo) })}</span> : null}
+                {closed ? <SeverityChip status band={null} label={t('admin.closedOn', { date: f.shortDate(u.validTo!) })} /> : u.validTo ? <span className="tree__meta">{t('admin.closesOn', { date: f.shortDate(u.validTo) })}</span> : null}
                 <span className="tree__actions">
                   {perms.can('ORG_UNIT', 'CREATE') && !closed && (
                     <Button size="small" variant="quiet" onClick={() => setDialog({ mode: 'add', unit: u })} aria-label={t('admin.addUnitUnder', { name: u.name })}>
@@ -368,7 +368,7 @@ export function CategoriesPage() {
                 {c.name}
               </span>
               <span className="tree__meta num">{c.code}</span>
-              {!c.active && <SeverityChip band={null} label={t('admin.retired')} />}
+              {!c.active && <SeverityChip status band={null} label={t('admin.retired')} />}
               {canChange && (
                 <span className="tree__actions">
                   {c.depth === 0 && (

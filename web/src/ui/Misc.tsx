@@ -1,14 +1,30 @@
+import { Link } from 'react-router';
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 
-export function Stat({ value, label, note, tone }: { value: ReactNode; label: string; note?: string; tone?: 'high' | 'critical' }) {
-  return (
-    <div className="stat">
-      <div className="stat__value" style={tone ? { color: `var(--sev-${tone})` } : undefined}>
-        {value}
-      </div>
+/** A headline number. With `to` the whole card opens the filtered view behind the number (R1). */
+export function Stat({ value, label, note, tone, to, trend, aria }: { value: ReactNode; label: string; note?: string; tone?: 'high' | 'critical'; to?: string; trend?: string; /** Extra words for screen readers, after the visible text: where the link goes. */ aria?: string }) {
+  const body = (
+    <>
       <div className="stat__label">{label}</div>
-      {note && <div className="stat__note">{note}</div>}
-    </div>
+      <div className="stat__value">{value}</div>
+      {note && (
+        <div className="stat__note" style={tone ? { color: `var(--sev-${tone})` } : undefined}>
+          {note}
+          {trend && <span className="stat__trend">{trend}</span>}
+        </div>
+      )}
+    </>
+  );
+  return to ? (
+    <Link to={to} className="stat stat--link">
+      <span className="stat__go" aria-hidden="true">
+        ↗
+      </span>
+      {body}
+      {aria && <span className="visually-hidden">{aria}</span>}
+    </Link>
+  ) : (
+    <div className="stat">{body}</div>
   );
 }
 

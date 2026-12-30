@@ -148,7 +148,7 @@ function Deliveries({ hook, onClose }: { hook: Webhook; onClose: () => void }) {
         empty={<Empty title={t('admin.deliveriesNone')} />}
         columns={[
           { key: 'event', header: t('admin.event'), render: (d) => <span className="num">{d.eventType}</span> },
-          { key: 'status', header: t('work.state'), render: (d) => (d.status === 'delivered' ? <SeverityChip band="LOW" label={t('admin.delivered')} /> : d.status === 'dead' ? <SeverityChip band="CRITICAL" label={t('admin.dead')} /> : t('admin.retrying', { n: d.attempts })) },
+          { key: 'status', header: t('work.state'), render: (d) => (d.status === 'delivered' ? <SeverityChip status band="LOW" label={t('admin.delivered')} /> : d.status === 'dead' ? <SeverityChip status band="CRITICAL" label={t('admin.dead')} /> : t('admin.retrying', { n: d.attempts })) },
           { key: 'when', header: t('notif.when'), render: (d) => `${f.shortDate(d.createdAt)} ${f.time(d.createdAt)}` },
         ]}
       />
@@ -199,7 +199,7 @@ function Webhooks({ canChange }: { canChange: boolean }) {
           empty={<Empty title={t('admin.webhooksNone')} body={t('admin.webhooksNoneBody')} />}
           columns={[
             { key: 'url', header: t('admin.webhookUrl'), width: '40%', render: (w) => (<><span className="num" style={{ overflowWrap: 'anywhere' }}>{w.url}</span><span className="t__sub">{w.eventTypes.join(', ')}</span></>) },
-            { key: 'state', header: t('work.state'), render: (w) => (w.disabledReason ? <SeverityChip band="CRITICAL" label={t('admin.webhookDisabled')} /> : w.active ? <SeverityChip band="LOW" label={t('admin.on')} /> : t('admin.off')) },
+            { key: 'state', header: t('work.state'), render: (w) => (w.disabledReason ? <SeverityChip status band="CRITICAL" label={t('admin.webhookDisabled')} /> : w.active ? <SeverityChip status band="LOW" label={t('admin.on')} /> : t('admin.off')) },
             {
               key: 'act',
               header: t('home.action'),

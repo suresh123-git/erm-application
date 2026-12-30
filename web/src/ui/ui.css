@@ -6,10 +6,10 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  min-height: var(--target);
-  padding: 0 var(--space-5);
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--line);
+  min-height: 38px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-button);
+  border: 1px solid var(--line-strong);
   background: transparent;
   color: var(--text);
   font: 600 var(--text-md) / 1 var(--font-sans);
@@ -19,6 +19,12 @@
 }
 .btn:hover:not(:disabled) {
   border-color: var(--text-3);
+}
+/* Touch screens keep 44px targets. */
+@media (pointer: coarse) {
+  .btn {
+    min-height: var(--target);
+  }
 }
 .btn--primary {
   background: var(--primary-bg);
@@ -36,12 +42,13 @@
 }
 .btn--quiet {
   border-color: transparent;
-  color: var(--accent);
+  color: var(--text-2);
   padding: 0 var(--space-3);
 }
 .btn--quiet:hover:not(:disabled) {
   border-color: transparent;
-  color: var(--accent-strong);
+  color: var(--text);
+  background: var(--hover-row);
 }
 .btn--small {
   min-height: var(--target); /* compact look, same 44px target */
@@ -193,27 +200,36 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* ---------- Severity chip ---------- */
+/* ---------- Severity and status chip (R1: one component everywhere) ---------- */
+/* Severity rises in weight as well as colour: Low is an outline, Critical is solid. Square marker for severity,
+   round dot for status (.chip--status), always with the word. */
 .chip {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 3px 10px 3px 8px;
-  border-radius: var(--radius-pill);
+  min-height: 24px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
   font-size: var(--text-xs);
   font-weight: 600;
+  line-height: 1;
   white-space: nowrap;
 }
 .chip__dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 3px;
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 2px;
   background: currentColor;
-  box-shadow: 0 0 var(--glow-strength) currentColor;
+}
+.chip--status .chip__dot {
+  border-radius: 50%;
 }
 .chip--low {
   color: var(--sev-low);
   background: var(--sev-low-bg);
+  border-color: var(--sev-low);
 }
 .chip--medium {
   color: var(--sev-medium);
@@ -224,12 +240,24 @@
   background: var(--sev-high-bg);
 }
 .chip--critical {
+  color: var(--on-critical);
+  background: var(--sev-critical-solid);
+}
+.chip--status.chip--critical {
   color: var(--sev-critical);
   background: var(--sev-critical-bg);
+}
+.chip--status.chip--low {
+  border-color: transparent;
+}
+.chip--info {
+  color: var(--info);
+  background: var(--info-bg);
 }
 .chip--neutral {
   color: var(--text-2);
   background: var(--raised);
+  border-color: var(--line);
 }
 
 /* ---------- Tabs ---------- */
@@ -521,52 +549,97 @@
 }
 
 /* Secondary navigation: a quiet list on the left of an area. */
+/* R1: an area's sections are tabs under the page title. The page's own wrapper steps aside (display: contents)
+   so the page header can sit above the tabs without every page changing its markup. */
 .area {
-  display: grid;
-  grid-template-columns: 220px 1fr;
-  gap: var(--space-6);
-  align-items: start;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.area > div {
+  display: contents;
+}
+.area > div > .page-head {
+  order: -2;
+}
+.area > .subnav {
+  order: -1;
 }
 .subnav {
-  position: sticky;
-  top: var(--space-5);
-  display: grid;
+  display: flex;
   gap: 2px;
+  margin: 0 0 var(--space-5);
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+  scrollbar-width: thin;
 }
 .subnav__link {
   display: flex;
   align-items: center;
   min-height: 40px;
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-nav);
+  padding: 0 12px;
+  margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
   font-size: var(--text-md);
   font-weight: 500;
   color: var(--text-2);
+  white-space: nowrap;
 }
 .subnav__link:hover {
-  background: var(--panel);
   color: var(--text);
   text-decoration: none;
+  border-bottom-color: var(--line-strong);
 }
 .subnav__link[aria-current='page'] {
-  background: var(--panel);
   color: var(--text);
   font-weight: 600;
-  box-shadow: inset 3px 0 0 var(--accent);
+  border-bottom-color: var(--accent);
+}
+/* Administration keeps a slim list beside its inner pages: sixteen sections are too many for tabs. */
+.area--list {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: var(--space-6);
+  align-items: start;
+}
+.area--list > div {
+  display: block;
+  min-width: 0;
+}
+.area--list > .subnav {
+  position: sticky;
+  top: 90px;
+  display: grid;
+  gap: 1px;
+  margin: 0;
+  border: 0;
+  overflow: visible;
+}
+.area--list .subnav__link {
+  min-height: 34px;
+  margin: 0;
+  border: 0;
+  border-radius: 8px;
+  font-size: var(--text-sm);
+}
+.area--list .subnav__link:hover {
+  background: var(--hover-row);
+}
+.area--list .subnav__link[aria-current='page'] {
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--line), inset 3px 0 0 var(--accent);
 }
 @media (max-width: 960px) {
-  .area {
+  .area--list {
     grid-template-columns: 1fr;
   }
-  .subnav {
+  .area--list > .subnav {
     position: static;
     display: flex;
     overflow-x: auto;
-    gap: var(--space-2);
   }
-  .subnav__link {
+  .area--list .subnav__link {
     white-space: nowrap;
-    min-height: var(--target);
   }
 }
 
@@ -842,19 +915,25 @@
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  min-height: 36px;
-  padding: 0 var(--space-4);
-  border-radius: var(--radius-pill);
+  min-height: 34px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-button);
   border: 1px solid var(--line);
   background: var(--panel);
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--text-2);
 }
-.pill[aria-pressed='true'] {
-  border-color: var(--accent);
+.pill:hover {
+  border-color: var(--line-strong);
   color: var(--text);
-  box-shadow: inset 0 0 0 1px var(--accent);
+}
+/* R1: the chosen view is shown in ink, not brass, so brass stays a mark rather than a state colour. */
+.pill[aria-pressed='true'] {
+  border-color: var(--primary-bg);
+  background: var(--primary-bg);
+  color: var(--primary-text);
+  font-weight: 600;
 }
 .pill:focus-visible {
   outline: 2px solid var(--accent);
@@ -889,7 +968,7 @@
 }
 .filters__row {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
   gap: var(--space-3);
   padding: var(--space-4);
   border-bottom: 1px solid var(--line);
@@ -912,8 +991,44 @@
   border-bottom: 1px solid var(--line);
   font-size: var(--text-sm);
 }
+.selbar {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
 .selbar b {
-  color: var(--accent);
+  color: var(--text);
+}
+.pills__end {
+  margin-left: auto;
+}
+.t__assess .btn {
+  min-height: 30px;
+  padding: 0 10px;
+}
+.t__assess {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.t--compact td {
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+.t--compact .t__sub {
+  display: inline;
+  margin-left: 6px;
+}
+/* The register's column headings stay in view while scrolling on wide screens (the page scrolls, not the table). */
+@media (min-width: 1100px) {
+  .filters:has(.t--register),
+  .filters .table-wrap:has(.t--register) {
+    overflow: visible;
+  }
+  .t--register thead th {
+    position: sticky;
+    top: 84px;
+    z-index: 2;
+    background: var(--panel);
+  }
 }
 
 /* ---------- F3 risk area ---------- */
@@ -1761,14 +1876,13 @@
   gap: var(--space-2);
   margin-bottom: var(--space-3) !important;
 }
-.chip {
-  display: inline-flex;
-  align-items: center;
+.chips > .chip {
   gap: 2px;
   padding: 0 0 0 var(--space-3);
   border: 1px solid var(--line);
   border-radius: var(--radius-pill);
   font-size: var(--text-sm);
+  font-weight: 500;
   margin: 0 !important;
 }
 tr.is-off td {
@@ -2805,7 +2919,7 @@ fieldset.checks.ai-items,
   font-weight: 600;
 }
 .banner a {
-  color: var(--accent-strong);
+  color: var(--text);
 }
 
 /* F11: the operator console. An inverted band says "operations", never a customer workspace. */
@@ -2862,4 +2976,305 @@ fieldset.checks.ai-items,
     padding-left: var(--space-4);
     padding-right: var(--space-4);
   }
+}
+
+/* ---------- Administration overview (R1) ---------- */
+.admin-home .page-head__actions {
+  align-items: center;
+}
+.admin-find {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: 240px;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-field);
+  background: var(--panel);
+  color: var(--text-3);
+}
+.admin-find input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text);
+  font: 400 var(--text-sm) var(--font-sans);
+}
+.admin-find:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.glance {
+  margin-bottom: var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--raised);
+}
+.glance__title {
+  padding: 14px 20px 0;
+  font: 600 var(--text-sm) var(--font-sans);
+  color: var(--text-2);
+}
+.glance__facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  margin: 0;
+  padding: 10px 4px 16px;
+}
+.glance__facts > div {
+  padding: 4px 16px;
+  border-left: 1px solid var(--line);
+  display: grid;
+  gap: 2px;
+}
+.glance__facts dt {
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+.glance__facts dd {
+  margin: 0;
+}
+.glance__value {
+  font-size: 22px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+.glance__value a {
+  font-weight: 600;
+}
+.glance__note {
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+.glance__notice {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--line);
+  font-size: var(--text-sm);
+  color: var(--text-2);
+}
+.glance__notice svg,
+.glance__notice b {
+  color: var(--info);
+}
+.glance__notice a {
+  margin-left: auto;
+}
+.recent {
+  margin-bottom: var(--space-6);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--panel);
+}
+.recent__head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 16px 20px 10px;
+  font-size: var(--text-sm);
+  color: var(--text-3);
+}
+.recent__head h2 {
+  font: 600 15px var(--font-sans);
+  color: var(--text);
+}
+.recent__head a {
+  margin-left: auto;
+  font-weight: 500;
+  color: var(--text-2);
+}
+.recent__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.recent__list li {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr) minmax(120px, auto);
+  gap: 16px;
+  align-items: center;
+  padding: 10px 20px;
+  border-top: 1px solid var(--line);
+  font-size: var(--text-sm);
+}
+.recent__list time {
+  color: var(--text-3);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+.recent__list b {
+  font-weight: 600;
+}
+.recent__fields {
+  color: var(--text-2);
+}
+.recent__who {
+  color: var(--text-2);
+  font-size: 12.5px;
+  text-align: right;
+}
+.admin-group {
+  margin-bottom: var(--space-6);
+}
+.admin-group__head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+.admin-group__head span {
+  font-size: var(--text-sm);
+  color: var(--text-3);
+}
+.admin-none {
+  color: var(--text-2);
+}
+/* Navigation card: the whole card is the link; icon tile, chevron that turns brass on hover. */
+.navcards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 12px;
+}
+.navcard {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) 16px;
+  gap: 14px;
+  align-items: start;
+  min-height: 96px;
+  padding: 16px 16px 16px 18px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  color: inherit;
+  font-weight: 400;
+  transition: border-color 120ms var(--ease), background 120ms var(--ease);
+}
+.navcard:hover {
+  text-decoration: none;
+  border-color: var(--line-strong);
+}
+.navcard__icon {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  color: var(--text-2);
+}
+.navcard__body {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.navcard__body b {
+  font-size: 15px;
+  font-weight: 600;
+}
+.navcard__body span {
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  color: var(--text-2);
+}
+.navcard__body small {
+  font-size: 12.5px;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+.navcard__go {
+  color: var(--text-3);
+  margin-top: 2px;
+  transition: color 120ms var(--ease);
+}
+.navcard:hover .navcard__go {
+  color: var(--accent);
+}
+@media (max-width: 700px) {
+  .recent__list li {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+  .recent__who {
+    text-align: left;
+  }
+  .glance__facts {
+    grid-template-columns: 1fr 1fr;
+  }
+  .admin-find {
+    width: 100%;
+  }
+}
+
+/* ---------- Stat cards as links, map legend (R1) ---------- */
+.stat {
+  position: relative;
+}
+.stat--link {
+  color: inherit;
+  font-weight: 400;
+  transition: border-color 120ms var(--ease);
+}
+.stat--link:hover {
+  text-decoration: none;
+  border-color: var(--line-strong);
+}
+.stat__go {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  color: var(--text-3);
+  font-size: 14px;
+}
+.stat--link:hover .stat__go {
+  color: var(--accent);
+}
+.stat__trend {
+  margin-left: auto;
+  padding-left: 8px;
+  color: var(--text-3);
+}
+.stat__note {
+  display: flex;
+  align-items: center;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-xs);
+  color: var(--text-2);
+}
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.legend__mark {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.legend__mark--critical {
+  background: var(--dot-critical);
+}
+.legend__mark--high {
+  background: var(--dot-high);
+}
+.legend__mark--medium {
+  background: var(--dot-medium);
+}
+.legend__mark--low {
+  background: var(--dot-low);
 }

@@ -36,7 +36,7 @@ export const DATASETS: Record<string, Dataset> = {
     },
     sources: { RISK: 'self', ASSESSMENT: 'SELECT risk_id FROM assessment WHERE id = ANY($1)', ACTION_PLAN: "SELECT parent_id FROM action_plan WHERE id = ANY($1) AND parent_type = 'risk'", CONTROL: 'SELECT risk_id FROM risk_control WHERE control_id = ANY($1)' },
     select: `SELECT r.id, r.org_unit_id, jsonb_build_object(
-        'risk_no', r.risk_no, 'title', r.title, 'status', r.status, 'treatment', r.treatment, 'category', c.code, 'org_unit', o.name, 'owner', u.name,
+        'risk_no', r.risk_no, 'title', r.title, 'status', r.status, 'treatment', r.treatment, 'category', c.code, 'org_unit', o.name, 'owner', u.name, 'owner_id', r.owner_id,
         'inherent_score', inh.score, 'inherent_band', inh.band_code, 'residual_score', res.score, 'residual_band', res.band_code,
         'appetite_breached', EXISTS (SELECT 1 FROM appetite_breach b WHERE b.tenant_id = r.tenant_id AND b.risk_id = r.id AND b.status = 'open'),
         'controls', (SELECT count(*) FROM risk_control rc WHERE rc.tenant_id = r.tenant_id AND rc.risk_id = r.id),

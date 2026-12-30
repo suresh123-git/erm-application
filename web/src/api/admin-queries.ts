@@ -150,3 +150,36 @@ export const useOrphanedWork = () =>
 export function byId<T extends { id: string }>(rows: T[] | undefined) {
   return new Map((rows ?? []).map((r) => [r.id, r]));
 }
+
+/** R1: counts for the Administration overview; each fact is null when the person can't open that section. */
+export interface AdminSummary {
+  visible: string[];
+  members: { active: number; total: number } | null;
+  roles: number | null;
+  riskCategories: { total: number; topLevel: number } | null;
+  scoring: { name: string; version: number; effectiveFrom: string | null } | null;
+  workflows: number | null;
+  orgUnits: number | null;
+  objectives: number | null;
+}
+export const useAdminSummary = () =>
+  useQuery({ queryKey: ['admin', 'summary'], queryFn: async () => data<AdminSummary>(await api.GET('/v1/admin/summary')), retry: false });
+
+export interface ConfigChange {
+  id: string;
+  objectType: string;
+  objectId: string;
+  action: 'create' | 'update' | 'delete' | 'transition';
+  occurredAt: string;
+  actorId: string | null;
+  actorName: string | null;
+  fields: string[];
+}
+/** The latest changes to workspace configuration, from the audit trail (field names only, never values). */
+export const useConfigChanges = (enabled: boolean, limit = 5) =>
+  useQuery({
+    queryKey: ['admin', 'config-changes', limit],
+    enabled,
+    retry: false,
+    queryFn: async () => data<ConfigChange[]>(await api.GET('/v1/audit/config-changes', { params: { query: { limit } } })),
+  });

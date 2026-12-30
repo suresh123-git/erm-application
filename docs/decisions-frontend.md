@@ -200,3 +200,15 @@ Every successful platform change and every attempt refused for lack of a role go
 
 ## ADR-131 Long platform operations stay on operations hosts
 Tenant database moves and recovery drills run from scripts on an operations host and report their results to the API; the console shows them and the command to run, but doesn't start them, so a copy or failover never depends on a browser tab staying open.
+
+## ADR-132 R1 redesign: refine ink and brass, don't replace it
+Suresh approved the "Final" direction on the design canvas (30 Dec 2026) after comparing a refined, a glass and a corrected glass version. The identity stays: navy, muted blue-grey, Instrument Serif titles, Hanken Grotesk text, brass. What changes is structure and discipline: grouped sidebar, breadcrumbs, tabs under the title instead of a second column, one status chip, and token values tuned for contrast in both themes. Same token names, so every screen picked the change up without being rewritten.
+
+## ADR-133 Glass for the shell, solid surfaces for content
+The sidebar and top bar are frosted glass over a quiet contour backdrop. Cards, tables and dialogs stay on near-solid surfaces: light glass barely reads as glass, blur over long tables costs time on older laptops, and rows must stay sharp. People who ask for reduced transparency get solid chrome.
+
+## ADR-134 Severity steps in weight, brass is a mark
+Severity colours were the same lightness in light mode (Critical, High and Medium within 0.005 of each other), so they relied on hue. They now step: Low is an outline, Medium a light amber, High a stronger orange, Critical a solid red chip with white text; the contrast test checks the solid chip stands apart from the tints in both themes. Map dots use their own lighter set with a dark edge. Warning moved to a yellower amber, and brass is used only for marks (active nav, tabs, focus, the logo), never for text, links or badges, so it can't be read as "medium". Links are text colour; links in running text keep an underline. Severity chips have a square marker; status chips (states such as Active or Delivered) a round dot.
+
+## ADR-135 Administration overview reads real counts, and only what each person may open
+`GET /v1/admin/summary` returns the workspace facts in one call. It needs the same administrative permissions as the navigation, and each fact is null unless the person holds the right that opens that section, so the page never shows what the section would refuse. Recent configuration changes come from the existing audit ledger (`GET /v1/audit/config-changes`, AUDIT_LOG/DISPLAY): which kind of record, the action, who, and field names, never values. Home's "since" line on owned risks comes from the last month-end snapshot that records owners (`GET /v1/analytics/my-trend`); with no such snapshot it shows nothing rather than a guess.

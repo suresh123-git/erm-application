@@ -215,7 +215,7 @@ export function ScoringPage() {
                 </button>
               ),
             },
-            { key: 'status', header: t('work.state'), render: (p) => (p.status === 'active' ? <SeverityChip band="LOW" label={t('admin.active')} /> : t(`admin.pstatus.${p.status}`, { defaultValue: p.status })) },
+            { key: 'status', header: t('work.state'), render: (p) => (p.status === 'active' ? <SeverityChip status band="LOW" label={t('admin.active')} /> : t(`admin.pstatus.${p.status}`, { defaultValue: p.status })) },
             { key: 'from', header: t('admin.effectiveFrom'), render: (p) => (p.effectiveFrom ? f.date(p.effectiveFrom) : '—') },
           ]}
         />
