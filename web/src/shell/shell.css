@@ -26,14 +26,35 @@
   -webkit-backdrop-filter: blur(22px) saturate(160%);
   overflow: hidden;
 }
-/* The links scroll in their own area, so the profile below never covers one. */
+/* The links scroll in their own area, so the profile below never covers one. The scrollbar stays out of sight
+   (wheel, touch and keyboard still scroll) and shows thin only while the pointer is over the rail; a fade at the
+   bottom says there is more below. */
 .rail__scroll {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  scrollbar-width: thin;
   margin-right: -6px;
-  padding: 0 6px 4px 0;
+  padding: 0 6px 28px 0;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+}
+.rail__scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.rail__scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.rail__scroll::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 3px;
+}
+.rail:hover .rail__scroll {
+  scrollbar-color: var(--line-strong) transparent;
+}
+.rail:hover .rail__scroll::-webkit-scrollbar-thumb {
+  background: var(--line-strong);
 }
 .rail__brand {
   display: flex;
