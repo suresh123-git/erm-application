@@ -153,13 +153,14 @@
 .auth__below a {
   color: var(--text-2);
 }
-.auth__seg {
+.auth__below .auth__seg {
   margin: 0;
   background: var(--glass);
   border: 1px solid var(--glass-line);
 }
-.auth__seg button {
+.auth__below .auth__seg button {
   min-height: 32px;
+  padding: 0 12px;
   font-size: var(--text-xs);
 }
 
